@@ -15,7 +15,9 @@ export interface Task {
   need: number;
   /** For traps: all moves that keep the position. */
   safe?: string[];
-  /** The strength at which half of the people get it right in a game. */
+  /** The strength in games of those who get it right half of the time. */
   level: number;
+  /** Real people solved it, so the level is measured and not calculated. */
+  measured?: boolean;
   motif: Motif | null;
 }

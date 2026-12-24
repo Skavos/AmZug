@@ -35,11 +35,12 @@ describe('Über Monate', () => {
   it('jeder Tag beginnt mit einer Runde', () => { const s: Save = { ...place(fresh()), done: [{ k: 'game', d: dayOf(MON) }] }; expect(next(s, MON + DAY).do).toBe('round'); });
   it('die Spielstärke findet die wahre und folgt ihr', () => {
     const off: number[] = [], gained: number[] = [];
-    for (let i = 0; i < 12; i++) { const p: Person = { m: 1000, by: {} }, { s } = career(p, 950, 4, 20 + i, 2.5); off.push(s.rating.m - p.m); gained.push(s.rating.m - 1000); }
-    const rms = Math.sqrt(off.reduce((a, b) => a + b * b, 0) / off.length);
-    expect(rms).toBeLessThan(150);
-    expect(gained.filter((x) => x > 60).length).toBeGreaterThanOrEqual(10);
+    let real = 0; const mean = (x: number[]): number => x.reduce((a, b) => a + b, 0) / x.length;
+    for (let i = 0; i < 24; i++) { const p: Person = { m: 1000, by: {} }, { s } = career(p, 950, 4, 20 + i, 2.5); off.push(s.rating.m - p.m); gained.push(s.rating.m - 1000); real += (p.m - 1000) / 24; }
+    expect(Math.sqrt(mean(off.map((x) => x * x)))).toBeLessThan(130);
+    // Somebody who improves by 50 a month sees more than half of it at once, and nearly everybody sees a clear step.
+    expect(mean(gained) / real).toBeGreaterThan(0.5); expect(gained.filter((x) => x > 60).length / 24).toBeGreaterThan(0.75);
   });
-  it('wer besser wird, erreicht neue Stationen und öffnet Meisterpartien', () => { const a = career({ m: 900, by: {} }, 950, 1, 3), b = career({ m: 900, by: {} }, 950, 5, 3, 3); expect(openClassics(b.s)).toBeGreaterThan(openClassics(a.s)); });
+  it('wer besser wird, erreicht neue Stationen und öffnet Meisterpartien', () => { const open = (months: number, grow: number): number => [3, 4, 5, 6].reduce((n, seed) => n + openClassics(career({ m: 900, by: {} }, 950, months, seed, grow).s), 0); expect(open(5, 3)).toBeGreaterThan(open(1, 0)); });
   it('der Spielstand bleibt klein und kommt unverändert zurück', () => { const { s } = career({ m: 1200, by: {} }, 1300, 8, 4), t = JSON.stringify(s); expect(t.length).toBeLessThan(400_000); expect(read(t)).toEqual(s); });
 });

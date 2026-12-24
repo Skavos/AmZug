@@ -1,16 +1,15 @@
-import { did, learned, makeFocus, makeRound, next, openingLesson, place, placing, PLACING, practiceStrength, finished, solved, type Item } from '../src/core/plan.ts';
+import { did, learned, makeFocus, makeRound, next, openingLesson, place, placing, PLACING, practiceStrength, finished, solved, stated, type Item } from '../src/core/plan.ts';
 import { STATIONS } from '../src/core/foes.ts';
 import { expected, lossAt } from '../src/core/rating.ts';
 import { rng, type Rng } from '../src/core/rng.ts';
 import { fresh, trim, type Save } from '../src/core/save.ts';
-import { newSkill } from '../src/core/skill.ts';
 import type { Motif } from '../src/core/why.ts';
 import { DAY, MON, paper, solves, type Person } from './helpers.ts';
 
 export const big = paper(9000, rng(1));
 /** Somebody starts the app, says how well he plays and solves the first tasks. */
 export function start(p: Person, said: number, r: Rng): Save {
-  let s: Save = { ...fresh(), skill: newSkill(said, 250) };
+  let s: Save = { ...fresh(), skill: stated(said) };
   for (let n = 0; n < PLACING; n++) { const it = placing(s, big, r, n)!; s = solved(s, it, { right: r() < solves(p, (it as Item & { k: 'task' }).task), helped: false, seconds: 12 }, MON); }
   return place(s);
 }

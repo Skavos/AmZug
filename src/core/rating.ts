@@ -7,8 +7,8 @@ export const LOW = 300, HIGH = 2700;
 const STEP = 20, GRID = Array.from({ length: (HIGH - LOW) / STEP + 1 }, (_, i) => LOW + i * STEP);
 /** Above: no number yet. Below: no "etwa" any more. */
 export const SURE = 110;
-/** What a game adds in doubt, and a day. */
-const DRIFT = 18, PER_DAY = 8, WIDEST = 260;
+/** What a game adds in doubt, and a day. With 18 somebody who improves by 50 a month saw it much too late, from 34 on the number jumps too much for everybody else. */
+const DRIFT = 26, PER_DAY = 8, WIDEST = 260;
 
 export const newRating = (m: number, sd = 260): Rating => ({ m, sd, n: 0 });
 export const expected = (me: number, foe: number): number => 1 / (1 + 10 ** ((foe - me) / 400));

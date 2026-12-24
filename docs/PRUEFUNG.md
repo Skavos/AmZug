@@ -5,7 +5,7 @@
 ## Stimmt, was die App sagt?
 | Frage | Wie geprüft | Wo |
 |---|---|---|
-| Sind die Lösungen der Aufgaben gute Züge? | Stockfish rechnet jede der 2877 Lösungen mit einer tieferen Suche nach als die App | `tools/audit.ts` |
+| Sind die Lösungen der Aufgaben gute Züge? | Stockfish rechnet tiefer nach als die App, bei allen Fallen und jeder zwölften Chance. Die Chancen hat Lichess schon einmal gründlich geprüft | `tools/audit.ts` |
 | Ist der empfohlene Zug gut, und ist „Halt“ berechtigt? | Die App läuft im Browser mit ihren eigenen Motoren, Stockfish prüft danach viel tiefer | `tools/advice.ts` |
 | Sind die eigenen Eröffnungszüge gut? | Keiner gibt mehr als 6 von 100 Punkten her | `openings.test.ts` |
 | Stimmt der Grund zu jedem Eröffnungszug? | Jedes „deckt“, „greift an“, „fesselt“, „öffnet“ wird am Brett nachgesehen | `openings.test.ts` |
@@ -16,7 +16,7 @@
 | Stimmt der Rückblick nach ganzen Partien? | 18 Partien von 700 bis 1700, danach tiefer nachgerechnet. Sechs davon laufen bei jedem Test mit | `truth.test.ts` |
 
 **Gemessen am 24. Dezember 2026** (Punkte: So viele von 100 holen Menschen im Schnitt aus einer Stellung.)
-- Aufgaben: Die Lösungen liegen im Schnitt 0,4 Punkte unter dem besten Zug. 17 Aufgaben waren nicht eindeutig genug und sind draußen.
+- Aufgaben: Es sind 9622, davon 1379 Fallen. In 2058 nachgerechneten liegen die Lösungen im Schnitt 0,7 von 100 Punkten unter dem besten Zug. 34 sahen zuerst zweifelhaft aus und wurden zwanzigmal so lange gerechnet, danach blieben 2 schwache Fallen übrig. Sie sind draußen.
 - Empfohlene Züge: 480 Stellungen aus Partien von 700 bis 1700. Der Rat liegt im Schnitt etwa 1,1 Punkte unter dem besten Zug. Das ist gewollt, denn unter gleich guten Zügen nimmt die App den, der am leichtesten zu finden ist.
 - Halt: 62 Mal, davon kein Mal zu Unrecht. Kein grober Fehler ging ohne Halt durch.
 - **Gefunden und behoben:** In einer von 240 Stellungen riet die App zu einem Zug, der die Dame verliert. Der Motor hatte Reste früherer Suchen im Speicher. Jetzt beginnt jede Suche leer, und jeder Rat und jeder Halt wird aus der Sicht des Gegners gegengeprüft. In den nächsten 240 Stellungen lag der Rat nur in zwei fast leeren, verlorenen Endspielen daneben.
@@ -30,11 +30,13 @@
 
 Die Eigenarten ändern die Stärke kaum: In 1854 Partien lagen neun von zehn Gegnern im Schnitt höchstens 32 Punkte neben ihrer Zahl, das ist im Rahmen des Zufalls. Emil spielt etwa 50 Punkte stärker, als dasteht. Zwischen zwei Stationen liegen 150.
 
-Die Zahlen passen grob zu Lichess, auf etwa 150 Punkte genau. Bei Chess.com liegen dieselben Leute meist niedriger.
+Die Einstufung nimmt nur Aufgaben, deren Schwierigkeit an echten Leuten gemessen ist. Die Zahlen passen grob zu Lichess, auf etwa 150 Punkte genau. Bei Chess.com liegen dieselben Leute meist niedriger.
 
 ## Lernt man damit?
 Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so verhält, wie es die Studien nahelegen, mit simulierten Leuten über Wochen und Monate (`plan`, `career`, `weak`, `aim`, `repertoire`):
+- Die Einstufung mit zehn Aufgaben liegt meist gut 100 Punkte neben der wahren Stärke. Wer sich vorher um 600 verschätzt, wird fast so gut gefunden (165 daneben, vorher 250).
 - Etwa drei von vier neuen Aufgaben gelingen, auch wenn jemand besser wird.
+- Die Spielstärke folgt: Wer in vier Monaten 210 Punkte besser wird, sieht davon im Schnitt 130, neun von zehn sehen einen klaren Anstieg. Schneller ginge nur mit größeren Sprüngen nach jeder Partie.
 - Fehler kommen nach einem Tag wieder, dann seltener. Nach drei Wochen Pause wartet kein Berg.
 - Die genannten Schwachstellen sind die wirklichen, und wer sie übt, wird dort schneller besser als mit gemischten Runden.
 - In Übungspartien holt man zwischen einem und zwei Dritteln der Punkte. Nach zwei Niederlagen wird der Gegner leichter.

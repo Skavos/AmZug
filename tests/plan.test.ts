@@ -6,7 +6,7 @@ import { expected } from '../src/core/rating.ts';
 import { rng } from '../src/core/rng.ts';
 import { fresh, read, type Save } from '../src/core/save.ts';
 import { chance, newSkill, strengthIn } from '../src/core/skill.ts';
-import { DAY, MON, type Person } from './helpers.ts';
+import { bank, DAY, MON, type Person } from './helpers.ts';
 import { big, days, PEOPLE, start } from './people.ts';
 
 describe('Einstufung', () => {
@@ -28,6 +28,20 @@ describe('Passend schwer', () => {
       expect(right / n, name).toBeGreaterThan(TARGET[ease] - 0.075);
       expect(right / n, name).toBeLessThan(TARGET[ease] + 0.075);
     }
+  });
+  it('Chancen und Fallen passen beide, auch wenn jemand das eine viel besser kann oder Fallen falsch eingeschätzt sind', () => {
+    for (const traps of [-350, 350]) {
+      const p: Person = { m: 1200, by: {}, traps }, hit = { chance: [0, 0], trap: [0, 0] }; let off = 0;
+      for (let i = 0; i < 12; i++) { const r = rng(70 + i); let s = days(start(p, 950, r), p, 0, 12, 2, r); s = days(s, p, 12, 14, 2, r, (it, ok) => { if (it.k === 'task' && !it.back) { hit[it.task.kind][0]!++; hit[it.task.kind][1]! += +ok; } }); off += (s.skill.all.m - p.m) / 12; }
+      for (const k of ['chance', 'trap'] as const) { expect(hit[k][0]!).toBeGreaterThan(100); expect(Math.abs(hit[k][1]! / hit[k][0]! - TARGET.normal), `${k} ${traps}`).toBeLessThan(0.09); }
+      expect(Math.abs(off), String(traps)).toBeLessThan(70);
+    }
+  });
+  it('häufige Motive kommen öfter, seltene kommen trotzdem', () => {
+    const b = bank(), n: Record<string, number> = {}, r = rng(1), s = { ...fresh(), skill: newSkill(1200, 80) };
+    for (let i = 0; i < 1200; i++) { const t = b.pick(s.skill, {}, { target: 0.75, kind: 'chance' }, r)!; n[t.motif ?? 'none'] = (n[t.motif ?? 'none'] ?? 0) + 1; }
+    expect(n.free!).toBeGreaterThan(n.pin! * 2); for (const k of ['fork', 'pin', 'skewer', 'discovered', 'double', 'smothered', 'backRank', 'guardGone', 'offer', 'trapped', 'promotes']) expect(n[k] ?? 0, k).toBeGreaterThan(8);
+    expect(Math.max(...Object.values(n)) / 1200).toBeLessThan(0.4);
   });
   it('eine Schwäche wird gefunden und öfter geübt', () => {
     const p: Person = { m: 1200, by: { pin: -250 } }, n: Record<string, number> = {}, base: Record<string, number> = {};
@@ -61,9 +75,13 @@ describe('Runden', () => {
     for (const x of rounds) expect(x.filter((i) => i.back).length).toBeLessThanOrEqual(DUE_MOST);
   });
   it('beginnen und enden mit etwas Neuem, bringen dasselbe Motiv fast nie zweimal nacheinander', () => {
-    let same = 0, n = 0;
-    for (const x of rounds) { expect(x[0]!.back).toBe(false); expect(x.at(-1)!.back).toBe(false); for (let i = 1; i < x.length; i++) { const a = x[i - 1]!, b = x[i]!; n++; if (a.k === 'task' && b.k === 'task' && a.task.motif === b.task.motif) same++; } }
-    expect(same / n).toBeLessThan(0.2);
+    let same = 0, n = 0; for (const x of rounds) { expect(x[0]!.back).toBe(false); expect(x.at(-1)!.back).toBe(false); }
+    for (let k = 0; k < 8; k++) {
+      const r = rng(30 + k); let q = start(p, 950, r);
+      for (let d = 0; d < 10; d++) { const x = makeRound(q, big, now(d), r), m = x.map((i) => (i.k === 'task' ? i.task.motif ?? 'none' : i.id)), most = Math.max(...m.map((y) => m.filter((z) => z === y).length)); for (let i = 1; i < m.length; i++) { n++; if (m[i] === m[i - 1]) same++; } same -= Math.max(0, most * 2 - m.length - 1); q = days(q, p, d, 1, 2, r); }
+    }
+    // Apart from rounds that are mostly one motif, because its mistakes all come back that day.
+    expect(same / n).toBeLessThan(0.04);
   });
   it('fangen leichter an und haben eine Kopfnuss', () => {
     const first = rounds.map((x) => chance(s.skill, (x[0] as Item & { k: 'task' }).task)), last = rounds.map((x) => { const t = x.filter((i) => !i.back).at(-2) as Item & { k: 'task' }; return chance(s.skill, t.task); }), mean = (x: number[]): number => x.reduce((a, b) => a + b, 0) / x.length;

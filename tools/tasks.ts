@@ -1,6 +1,6 @@
 /**
  * Makes tasks from games between human-like players: where somebody slips, there is a trap, and right after it a chance.
- * `node tools/tasks.ts <seconds> <first seed> > file`. Every line is one task as JSON.
+ * `node tools/tasks.ts <seconds> <first seed> <file> [traps]`. Every line is one task as JSON. With `traps` only those: chances now come from Lichess.
  */
 import { appendFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -15,7 +15,7 @@ import { win } from '../src/core/win.ts';
 import { maia, Stock, type Line } from './engines.ts';
 import { HAVE, think } from './matches.ts';
 
-const NETS = [1100, 1300, 1500, 1700, 1900], W = (l: Line | undefined): number => (l ? win(l.cp) : 0);
+export const NETS = [1100, 1300, 1500, 1700, 1900]; const W = (l: Line | undefined): number => (l ? win(l.cp) : 0);
 /** The strength at which the chance is one half, from how likely each network finds it. */
 export function levelOf(p: readonly number[], guess = 0): number {
   let best = 0, err = Infinity;
@@ -86,13 +86,13 @@ if (isMainThread && import.meta.main) {
   const [secs = 60, seed = 1] = process.argv.slice(2, 4).map(Number), file = process.argv[4]!, stop = Date.now() + secs * 1000;
   let n = 0;
   await Promise.all([0, 1, 2, 3].map((w) => new Promise<void>((done) => {
-    const t = new Worker(new URL(import.meta.url), { workerData: { tasks: true, w, seed, stop } });
+    const t = new Worker(new URL(import.meta.url), { workerData: { tasks: true, w, seed, stop, only: process.argv[5] === 'traps' } });
     t.on('message', (m: string) => { appendFileSync(file, m + '\n'); n++; });
     t.on('exit', () => done());
   })));
   console.log(n);
 } else if (!isMainThread && workerData?.tasks) {
-  const { w, seed, stop } = workerData as { w: number; seed: number; stop: number }, net = await maia(...HAVE), sf = new Stock({ Hash: 32 }), known = new Set<string>();
+  const { w, seed, stop, only } = workerData as { w: number; seed: number; stop: number; only: boolean }, net = await maia(...HAVE), sf = new Stock({ Hash: 32 }), known = new Set<string>();
   for (let g = 0; Date.now() < stop; g++) {
     const id = seed + g * 4 + w, r = rng(id), mid = 700 + r() * 1300, a = mindOf(mid + r() * 300), b = mindOf(mid + r() * 300);
     const h = [read(START)], played: string[] = [], seen = [keyOf(h[0]!)];
@@ -108,7 +108,7 @@ if (isMainThread && import.meta.main) {
       before = v;
       if (!slip || h.length < 7) continue;
       const found: (Omit<Task, 'id'> | null)[] = [await trap(h.slice(0, -1), played.at(-2)!, net, sf)];
-      if (!ending(now)) found.push(await chance(h, played.at(-1)!, net, sf));
+      if (!only && !ending(now)) found.push(await chance(h, played.at(-1)!, net, sf));
       for (const t of found) if (t) {
         const key = keyOf(after(read(t.fen), t.line[0]!));
         if (known.has(key)) continue;

@@ -53,7 +53,8 @@ function wrong(c: Claim, fen: string, line: readonly string[], paid = 0): string
     case 'guardGone': { const s = states[2]!; const at = line[0]!.slice(2, 4) as Sq; return ok(isAt(a, at, c.role, them) && a.attackers(sq(c.target), them).includes(at) && Boolean(s.get(sq(c.target))), 'hat nicht gedeckt'); }
     case 'trapped': return ok(isAt(b, sq(c.sq), c.role, them) && b.moves({ square: sq(c.sq), verbose: true }).every((m) => { const x = new Other(b.fen()); x.move(m); return takes(x, m.to); }) && b.attackers(sq(c.sq), us).length > 0, 'hat ein sicheres Feld');
     case 'promotes': return ok(line.some((m, i) => i % 2 === 0 && m[4] === P[c.role]), 'wird nicht umgewandelt');
-    case 'offer': return ok(line[1]!.slice(2, 4) === to && isAt(b, to, c.role, us), 'wird nicht genommen');
+    // A pawn taken in passing disappears from beside the square the other pawn lands on.
+    case 'offer': return ok(isAt(b, to, c.role, us) && states[2]!.get(to)?.color !== us, 'wird nicht genommen');
     case 'wins': {
       const sum = (r: Role[]): number => r.reduce((s, x) => s + V[P[x]], 0), told = sum(c.won) - sum(c.lost);
       return ok(told > 0 && states.some((s) => count(s, us) - count(a, us) - paid === told), 'Rechnung stimmt nicht');

@@ -14,7 +14,7 @@ npm run dev
 npm test
 npm run build
 ```
-Werkzeuge in `tools/`: `tasks.ts` und `pack.ts` machen Aufgaben, `scenes.ts` Stellungen für Kurzpartien, `matches.ts` und `habits.ts` messen die Gegner, `audit.ts` prüft alle Lösungen nach, `loss.ts` die Fehler je Zug, `walk.mjs` geht im Browser durch die App, `icons.mjs` zeichnet die Symbole. Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen.
+Werkzeuge in `tools/`: `lichess.ts`, `tasks.ts` und `pack.ts` machen Aufgaben, `scenes.ts` Stellungen für Kurzpartien, `matches.ts` und `habits.ts` messen die Gegner, `audit.ts` prüft alle Lösungen nach, `loss.ts` die Fehler je Zug, `walk.mjs` geht im Browser durch die App, `icons.mjs` zeichnet die Symbole. Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen.
 
 ## Lizenz
 GPL-3.0-or-later, siehe [LICENSE](LICENSE). Enthalten sind Stockfish und Maia Chess (GPL-3.0), chessops (GPL-3.0), ts-fsrs (MIT) und die Schrift Gidole (OFL). Links stehen in der App unter „Quellen und Lizenzen“.

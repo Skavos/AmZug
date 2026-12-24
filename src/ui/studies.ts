@@ -56,6 +56,7 @@ export const CREDITS: { name: string; what: string; license: string; url: string
   { name: 'Maia Chess', what: 'Weiß, welche Züge Leute einer Stärke spielen.', license: 'GPL-3.0', url: 'https://github.com/CSSLab/maia-chess' },
   { name: 'chessops', what: 'Kennt die Regeln.', license: 'GPL-3.0', url: 'https://github.com/niklasf/chessops' },
   { name: 'ts-fsrs', what: 'Rechnet aus, wann etwas wiederkommt.', license: 'MIT', url: 'https://github.com/open-spaced-repetition/ts-fsrs' },
-  { name: 'Lichess Openings', what: 'Die Namen der Eröffnungen.', license: 'CC0', url: 'https://github.com/lichess-org/chess-openings' },
+  { name: 'Aufgaben von Lichess', what: 'Die meisten Aufgaben, und wie schwer sie für Menschen sind.', license: 'CC0', url: 'https://database.lichess.org/#puzzles' },
+  { name: 'Eröffnungsnamen von Lichess', what: 'Die Namen der Eröffnungen.', license: 'CC0', url: 'https://github.com/lichess-org/chess-openings' },
   { name: 'Gidole', what: 'Die Schrift.', license: 'SIL Open Font License', url: 'https://github.com/larsenwork/Gidole' },
 ];

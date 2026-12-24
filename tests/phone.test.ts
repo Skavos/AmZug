@@ -118,6 +118,14 @@ describe.runIf(HAS)('Am Handy', () => {
     await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p); const a = await answers(p); await move(p, a.wrong);
     const n = await p.evaluate(() => document.getAnimations().length); await p.waitForSelector('[data-is=nochmal]'); expect(n + await p.evaluate(() => document.getAnimations().length)).toBe(0);
   }, { calm: true }));
+  it('eine Sicherung kommt als Datei oder als Text zurück, eine falsche ändert nichts, und alles lässt sich zurücknehmen', () => on(async (p) => {
+    await settle(p, 1080); const was = await p.evaluate(() => JSON.stringify((window as any).app.save)), old = JSON.stringify({ ...JSON.parse(was), tasks: 4321 }), n = (): Promise<number> => p.evaluate(() => (window as any).app.save.tasks);
+    await p.evaluate(() => (window as any).app.settings()); await p.getByText('Einfügen').tap(); const file = p.locator('input[type=file]'), note = p.locator('main [role=status]').last();
+    await file.setInputFiles({ name: 'dagobert.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"dagobert-backup"}') }); await p.waitForFunction(() => document.body.textContent!.includes('Das ist keine Sicherung von Am Zug.')); expect(await n()).toBe(JSON.parse(was).tasks);
+    await file.setInputFiles({ name: 'amzug.json', mimeType: 'application/json', buffer: Buffer.from(old) }); await p.waitForFunction(() => document.body.textContent!.includes('Geladen.')); expect(await n()).toBe(4321); expect(await p.evaluate(() => JSON.parse(localStorage.getItem('amzug')!).tasks)).toBe(4321);
+    await note.getByText('Rückgängig').tap(); expect(await n()).toBe(JSON.parse(was).tasks);
+    await p.getByText('Einfügen').tap(); await p.locator('textarea').fill(old); await p.getByText('Laden', { exact: true }).tap(); expect(await n()).toBe(4321);
+  }));
   it('ein kaputter oder fremder Speicher hält die App nicht auf, und fremde Schlüssel bleiben', () => on(async (p) => {
     const key = await p.evaluate(async () => (await (window as any).part('src/core/save.ts')).KEY as string);
     await p.evaluate((k) => { localStorage.setItem(k, '{"v":1,"games":7,'); localStorage.setItem('looping', 'x'); }, key); await p.reload(); await p.waitForSelector('main'); expect(await p.locator('h1').innerText()).toBe('Am Zug'); expect(await p.evaluate(() => localStorage.getItem('looping'))).toBe('x');

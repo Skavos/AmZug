@@ -1,7 +1,7 @@
 {
   "name": "amzug",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Schach mit Aufgaben und Gegnern, die zur eigenen Stärke passen",
   "license": "GPL-3.0-or-later",

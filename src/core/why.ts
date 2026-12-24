@@ -83,7 +83,9 @@ export function achieves(pos: Chess, line: readonly string[], mate: number | nul
         else if (VALUE[f] > VALUE[k] && (f === 'king' || worth(front, role)) && r.line[1] && moveOf(next, r.line[1]).from === front && collects(back, mover)) out.push({ k: 'skewer', by: mover, role, front, frontRole: f, back, backRole: k });
       }
     }
-    for (const sq of hit) if (collects(sq) && trapped(next, sq)) out.push({ k: 'trapped', role: b.getRole(sq)!, sq });
+    // Taken where it stands, or on the square it runs to.
+    const run = r.line[1] ? moveOf(next, r.line[1]) : null;
+    for (const sq of hit) if ((collects(sq) || (run?.from === sq && r.takes[2]?.at === run.to)) && trapped(next, sq)) out.push({ k: 'trapped', role: b.getRole(sq)!, sq });
   }
   // What stood behind the moved piece.
   const checkers = attackers(b, b.kingOf(them)!, us);

@@ -1,8 +1,8 @@
 import { STATIONS } from '../core/foes.ts';
 import { dayOf } from '../core/memory.ts';
 import { shown } from '../core/rating.ts';
-import { did, example, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, type Item } from '../core/plan.ts';
-import { newSkill, strengthIn } from '../core/skill.ts';
+import { did, example, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, stated, type Item } from '../core/plan.ts';
+import { strengthIn } from '../core/skill.ts';
 import { NAME, type Motif } from '../core/why.ts';
 import type { App } from './app.ts';
 import { ask, demo } from './ask.ts';
@@ -58,7 +58,7 @@ export function end(app: App, ...top: (HTMLElement | null)[]): void {
 /** First start: one question, ten tasks, then a place on the line. */
 export function welcome(app: App): void {
   const el = h('main', { class: 'welcome' }, h('h1', {}, 'Am Zug'), h('p', { class: 'lead' }, 'Aufgaben und Gegner, die zu deiner Stärke passen.'), h('h2', {}, 'Wie gut spielst du?'),
-    h('div', { class: 'list' }, LEVELS.map((l) => h('button', { class: 'row', onclick: () => { app.store({ ...app.save, skill: newSkill(l.m, 250) }); void placement(app); } }, h('b', {}, l.label)))),
+    h('div', { class: 'list' }, LEVELS.map((l) => h('button', { class: 'row', onclick: () => { app.store({ ...app.save, skill: stated(l.m) }); void placement(app); } }, h('b', {}, l.label)))),
     h('p', { class: 'soft' }, 'Danach kommen zehn Aufgaben. Sie werden schwerer oder leichter, bis sie passen.'));
   app.show('start', el);
 }

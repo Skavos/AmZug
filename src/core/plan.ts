@@ -14,7 +14,7 @@ import type { Motif, Said } from './why.ts';
 import { share, type Mood } from './scenes.ts';
 import { shuffle, type Rng } from './rng.ts';
 import { kindOf, type Book, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
-import { chance, learn } from './skill.ts';
+import { chance, learn, newSkill, type Skill } from './skill.ts';
 import type { Task } from './tasks.ts';
 
 /** Everything that decides what comes next. No clock, no counting of days in a row, no backlog: only what helps most now. */
@@ -49,7 +49,7 @@ function itemOf(s: Save, bank: Bank, id: string): Item | null {
 }
 /**
  * Eight tasks: what is due, spread over the round, and new ones that fit. It starts with something likely to work and
- * has one that asks for more. The same motif never comes twice in a row, telling them apart is part of the task.
+ * has one that asks for more. The same motif hardly ever comes twice in a row, telling them apart is part of the task.
  */
 export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
   const opening = { n: 0 }, back: Item[] = [];
@@ -71,8 +71,15 @@ export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
   // New ones first and last, what comes back in between.
   const out: Item[] = [], mid = shuffle(back, r), first = fresh.shift(), end = fresh.pop();
   if (first) out.push(first);
-  while (fresh.length || mid.length) { const a = mid.shift(), b = fresh.shift(); if (a) out.push(a); if (b) out.push(b); }
+  const same = (a: Item, b?: Item): boolean => a.k === 'task' && b?.k === 'task' && a.task.motif === b.task.motif;
+  while (fresh.length || mid.length) {
+    const b = fresh.shift(), k = mid.findIndex((x) => !same(x, out.at(-1)) && !same(x, b)), [a] = mid.splice(Math.max(0, k), 1);
+    if (a) out.push(a); if (b) out.push(b);
+  }
   if (end) out.push(end);
+  // Where the same motif still meets itself, two in the middle change places if that helps.
+  const twins = (): number => out.filter((x, i) => same(x, out[i + 1])).length, swap = (i: number, j: number): void => { [out[i], out[j]] = [out[j]!, out[i]!]; };
+  for (let i = 1; i < out.length - 1; i++) for (let j = i + 1; j < out.length - 1; j++) { const n = twins(); swap(i, j); if (twins() >= n) swap(i, j); }
   return out;
 }
 
@@ -135,7 +142,7 @@ export function solved(s: Save, it: Item, t: Try, now: number): Save {
   let skill = s.skill, seen = s.seen;
   if (it.k === 'task') {
     // Solved again after days says more about memory than about sight, so it counts for the skill only the first time.
-    if (!it.back) { skill = learn(skill, { level: it.task.level, motif: it.task.motif }, right); seen = { ...seen, [it.task.id]: day }; }
+    if (!it.back) { skill = learn(skill, it.task, right); seen = { ...seen, [it.task.id]: day }; }
     if (old || !right) cards[it.id] = { slip: review(old?.slip ?? null, how, now) };
   } else cards[it.id] = { ...old, slip: review(old?.slip ?? null, how, now) };
   const c = cards[it.id];
@@ -153,9 +160,11 @@ export const LEVELS = [
   { id: 'verein', label: 'Ich spiele im Verein oder viel online', m: 1700 },
 ] as const;
 export const PLACING = 10;
+/** What somebody says about himself is a rough hint. Taken for less certain than it is, the ten tasks find even those who are 600 off (tried 250 to 500). */
+export const stated = (m: number): Skill => newSkill(m, 400);
 /** Tasks for the first round are chosen so that the answer says most: about as likely right as wrong, a little easier because it is the first impression. */
 export function placing(s: Save, bank: Bank, r: Rng, n: number): Item | null {
-  const t = bank.pick(s.skill, s.seen, { target: n < 2 ? 0.75 : 0.6 }, r);
+  const t = bank.pick(s.skill, s.seen, { target: n < 2 ? 0.75 : 0.6, kind: 'chance', measured: true }, r);
   return t && { k: 'task', id: `t:${t.id}`, task: t, back: false };
 }
 export function place(s: Save): Save {

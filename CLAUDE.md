@@ -32,9 +32,10 @@ Weiß, Schwarz, ein Blau. Blau gefüllt ist nur die eine Hauptaktion, kein Gelb.
 - Vite, TypeScript strict, ohne Framework (`h()` in `dom.ts`), chessops, ts-fsrs, Vitest. Motoren: Stockfish als WebAssembly, Maia über einen eigenen kleinen Rechenkern (`net.wasm`).
 - `src/core` reine Logik ohne Browser (Tests Pflicht), `src/ui` Oberfläche. Alles, was der Zufall entscheidet, bekommt ihn übergeben (`Rng`).
 - `KEY` und `FORMAT` in `save.ts` nie ändern. Neue Felder bekommen beim Lesen einen Ersatz (`read`).
-- Aufgaben entstehen mit `tools/tasks.ts` und `tools/pack.ts`. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe.
+- Chancen kommen aus der freien Sammlung von Lichess (`tools/lichess.ts`), Fallen aus denselben Partien einen Zug früher und aus Partien zwischen den Gegnern (`tools/tasks.ts`), `tools/pack.ts` bringt beide auf die Skala der Partien und mischt die Motive gleichmäßig. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe.
 - Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): mit `tools/matches.ts` und `tools/habits.ts` neu messen.
-- Ändern sich Aufgaben: `tools/audit.ts` prüft jede Lösung mit einer tieferen Suche nach.
+- Die Rohdaten der Aufgaben liegen gepackt in `data/roh.tar.xz` (`tar xJf data/roh.tar.xz -C data`), nach Änderungen neu packen. Zweifelhafte kommen in `raw/aussortiert.txt`, `tools/pack.ts` lässt sie weg.
+- Ändern sich Aufgaben: `tools/audit.ts 12` prüft alle Fallen und jede zwölfte Chance mit einer tieferen Suche nach (in sechs Teilen je 2 bis 3 Minuten).
 - Alle Apps unter derselben Adresse teilen sich den Speicher: nur Eigenes anfassen.
 - Lizenz GPL-3.0, weil die Motoren es verlangen.
 - Vor jedem Commit: `npm test`, `npm run build`.

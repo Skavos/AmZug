@@ -31,7 +31,7 @@ describe.runIf(HAS)('Fertige App', () => {
   const save = (p: Page): Promise<any> => p.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), KEY);
   /** Plays any legal move for the side below. */
   const any = async (p: Page, n: number): Promise<void> => {
-    const men = p.locator('.board .man'), own = await p.evaluate(() => (/Schwarz am Zug|mit Schwarz/.test(document.querySelector('.desk')!.textContent!) ? 'black' : 'white'));
+    const men = p.locator('.board .man'), own = await p.evaluate(() => (document.querySelector('.board')!.textContent!.trim().startsWith('1') ? 'black' : 'white'));
     const all = await men.evaluateAll((l, own) => l.map((m, i) => [i, (m as HTMLElement).dataset.p!.startsWith(own)] as const).filter((x) => x[1]).map((x) => x[0]), own);
     for (let k = 0; k < all.length; k++) {
       const m = men.nth(all[(n * 7 + k) % all.length]!), r = await m.boundingBox(); if (!r) continue;

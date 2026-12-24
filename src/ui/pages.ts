@@ -118,7 +118,11 @@ export function standing(app: App): HTMLElement {
 export function settings(app: App): HTMLElement {
   const s = (): Save => app.save, again = (): void => app.settings();
   const pick = (label: string, value: boolean, set: (v: boolean) => void): HTMLElement => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(value), onclick: () => { set(!value); again(); } }, h('b', {}, label), h('i', {}));
-  const field = h('textarea', { 'aria-label': 'Sicherung', spellcheck: 'false', autocapitalize: 'off' }), note = h('p', { role: 'status' }), paste = h('div', { hidden: true }, field, alt('Laden', () => { const x = read(field.value); if (!x) { note.textContent = 'Das ist keine Sicherung von Am Zug.'; return; } const old = app.save; app.store(x); note.replaceChildren('Geladen. ', plain('Rückgängig', () => { app.store(old); again(); })); }));
+  const field = h('textarea', { 'aria-label': 'Sicherung', spellcheck: 'false', autocapitalize: 'off' }), note = h('p', { role: 'status' });
+  const load = (text: string): void => { const x = read(text); if (!x) { note.textContent = 'Das ist keine Sicherung von Am Zug.'; return; } const old = app.save; app.store(x); note.replaceChildren('Geladen. ', plain('Rückgängig', () => { app.store(old); again(); })); };
+  // The way back from Nextcloud: fetch the file there, choose it here.
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'Datei mit der Sicherung', onchange: () => { void file.files?.[0]?.text().then(load, () => { note.textContent = 'Die Datei lässt sich nicht lesen.'; }); file.value = ''; } });
+  const paste = h('div', { hidden: true }, field, h('div', { class: 'two' }, alt('Datei wählen', () => file.click()), alt('Laden', () => load(field.value))), file);
   const ease: [Ease, string, string][] = [['locker', 'Locker', 'Etwa 85 von 100 Aufgaben gelingen'], ['normal', 'Normal', 'Etwa 75 von 100 Aufgaben gelingen'], ['fordernd', 'Fordernd', 'Etwa 65 von 100 Aufgaben gelingen']];
   return h('main', { class: 'page' }, bar('Einstellungen', () => app.home()),
     h('section', {}, h('h2', {}, 'Wie schwer'), h('div', { class: 'three', role: 'radiogroup', 'aria-label': 'Wie schwer' }, ease.map(([id, name]) => h('button', { role: 'radio', 'aria-checked': String(s().ease === id), onclick: () => { app.store({ ...s(), ease: id }); again(); } }, name))), h('p', { class: 'soft' }, `${ease.find((e) => e[0] === s().ease)![2]}. Auch deine Gegner richten sich danach.`)),

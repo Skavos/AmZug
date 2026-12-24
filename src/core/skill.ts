@@ -5,30 +5,31 @@ import type { Motif } from './why.ts';
  * each with its uncertainty. Every solved or missed task moves them by Bayes' rule (logistic model as in chess ratings).
  */
 export interface Belief { m: number; v: number }
-export interface Skill { all: Belief; by: Partial<Record<Motif, Belief & { n: number; right: number }>>; }
+export interface Skill { all: Belief; by: Partial<Record<Motif, Belief & { n: number; right: number }>>; /** How much better somebody is at avoiding traps than at finding chances. How hard chances are was measured with people, for traps it is only calculated. */ traps?: Belief }
 
 const S = 400 / Math.LN10;
 /** How different motifs usually are within one person. */
-const SPREAD = 110;
+const SPREAD = 110, UNSURE = 250;
 /** Everybody learns, so nothing is ever known for good. */
 const DRIFT = 5, PER_DAY = 14, WIDEST = 260;
 
 export const newSkill = (m: number, sd = 230): Skill => ({ all: { m, v: sd * sd }, by: {} });
 export const part = (s: Skill, k: Motif | null): Belief => (k && s.by[k]) || { m: 0, v: SPREAD * SPREAD };
+const caution = (s: Skill, kind: Item['kind']): Belief => (kind === 'trap' ? s.traps ?? { m: 0, v: UNSURE * UNSURE } : { m: 0, v: 0 });
 export const strengthIn = (s: Skill, k: Motif | null): number => s.all.m + part(s, k).m;
 
-export interface Item { level: number; motif: Motif | null; /** Share that gets it right without seeing anything. */ guess?: number }
+export interface Item { level: number; motif: Motif | null; kind?: 'chance' | 'trap'; /** Share that gets it right without seeing anything. */ guess?: number }
 /** The chance that this player gets it right. The uncertainty pulls it towards the middle. */
 export function chance(s: Skill, t: Item): number {
-  const g = t.guess ?? 0, k = part(s, t.motif), v = s.all.v + k.v;
-  const z = (s.all.m + k.m - t.level) / S / Math.sqrt(1 + (Math.PI * v) / (8 * S * S));
+  const g = t.guess ?? 0, k = part(s, t.motif), c = caution(s, t.kind), v = s.all.v + k.v + c.v;
+  const z = (s.all.m + k.m + c.m - t.level) / S / Math.sqrt(1 + (Math.PI * v) / (8 * S * S));
   return g + (1 - g) / (1 + Math.exp(-z));
 }
 export function learn(s: Skill, t: Item, right: boolean): Skill {
-  const g = t.guess ?? 0, k = part(s, t.motif), va = s.all.v + DRIFT ** 2, vk = k.v + DRIFT ** 2;
-  const q = 1 / (1 + Math.exp(-(s.all.m + k.m - t.level) / S)), p = g + (1 - g) * q, slope = ((1 - g) * q * (1 - q)) / S;
-  const gain = slope / (slope * slope * (va + vk) + p * (1 - p)), miss = (right ? 1 : 0) - p;
-  const next: Skill = { all: { m: s.all.m + va * gain * miss, v: va * (1 - va * gain * slope) }, by: { ...s.by } };
+  const g = t.guess ?? 0, k = part(s, t.motif), c = caution(s, t.kind), va = s.all.v + DRIFT ** 2, vk = k.v + DRIFT ** 2, vc = c.v && c.v + DRIFT ** 2;
+  const q = 1 / (1 + Math.exp(-(s.all.m + k.m + c.m - t.level) / S)), p = g + (1 - g) * q, slope = ((1 - g) * q * (1 - q)) / S;
+  const gain = slope / (slope * slope * (va + vk + vc) + p * (1 - p)), miss = (right ? 1 : 0) - p;
+  const next: Skill = { all: { m: s.all.m + va * gain * miss, v: va * (1 - va * gain * slope) }, by: { ...s.by }, ...(vc ? { traps: { m: c.m + vc * gain * miss, v: vc * (1 - vc * gain * slope) } } : s.traps && { traps: s.traps }) };
   if (t.motif) {
     const old = s.by[t.motif];
     next.by[t.motif] = { m: k.m + vk * gain * miss, v: Math.min(SPREAD ** 2, vk * (1 - vk * gain * slope)), n: (old?.n ?? 0) + 1, right: (old?.right ?? 0) + +right };
@@ -40,9 +41,9 @@ export function learn(s: Skill, t: Item, right: boolean): Skill {
   return next;
 }
 /** The level a task needs for this chance, the other way round from `chance`. */
-export function levelFor(s: Skill, k: Motif | null, p: number): number {
-  const b = part(s, k), v = s.all.v + b.v;
-  return s.all.m + b.m - Math.log(p / (1 - p)) * S * Math.sqrt(1 + (Math.PI * v) / (8 * S * S));
+export function levelFor(s: Skill, k: Motif | null, p: number, kind?: Item['kind']): number {
+  const b = part(s, k), c = caution(s, kind), v = s.all.v + b.v + c.v;
+  return s.all.m + b.m + c.m - Math.log(p / (1 - p)) * S * Math.sqrt(1 + (Math.PI * v) / (8 * S * S));
 }
 /** After a break the app is less sure. It does not assume anything was forgotten. */
 export const rest = (s: Skill, days: number): Skill => ({ ...s, all: { ...s.all, v: Math.min(WIDEST ** 2, s.all.v + PER_DAY ** 2 * Math.max(0, days)) } });

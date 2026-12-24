@@ -59,13 +59,13 @@ export function pinnedTo(b: Board, sq: Square): { by: Square; behind: Square } |
   }
   return null;
 }
-/** Whether a piece has no square, and no trade, where it does not get lost. */
+/** Whether a piece loses something wherever it goes, even counting what it takes on the way. */
 export function trapped(pos: Chess, sq: Square): boolean {
   const role = pos.board.getRole(sq), side = pos.board.getColor(sq);
   if (!role || !side || role === 'king' || role === 'pawn' || pos.turn !== side) return false;
   for (const to of pos.dests(sq)) {
     const taken = pos.board.getRole(to), next = after(pos, uciOf(pos, { from: sq, to }));
-    if (exchange(next, to) < VALUE[role] - 1 - (taken ? 1 : 0) || (taken && VALUE[taken] >= VALUE[role])) return false;
+    if (exchange(next, to) - (taken ? VALUE[taken] : 0) < 2) return false;
   }
   return true;
 }
