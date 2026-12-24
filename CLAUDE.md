@@ -15,7 +15,7 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 
 ## Verbote (Konflikt melden, nicht still umsetzen)
 1. **Nichts Falsches sagen.** Jeder Satz über eine Stellung wird aus dem Brett berechnet und ist getestet (`why.ts`). Lässt sich nichts Sicheres sagen, zeigt die App nur den Zug.
-2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe.
+2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe. Ausnahme auf Wunsch des Nutzers: die Runde „Schwachstellen“. Dort ist jede vierte Aufgabe etwas anderes.
 3. Keine Serien, Punkte, Münzen, Tagesziele, Erinnerungen, Käufe. Kein Rückstand in Zahlen.
 4. Hilfe zählt nie für die Spielstärke. Nur Wertungspartien zählen.
 5. Der Gegner kennt nur das Brett. Seine Stärke steht vor der Partie fest und ändert sich darin nicht.
@@ -23,4 +23,14 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 7. Keine Uhr im Training. Nachdenken hilft auf jeder Stufe.
 
 ## Wörter
-Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe), Aufgabe, Runde (8 Aufgaben), Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Sicherung. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Sicherung. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.
+
+## Technik
+- Vite, TypeScript strict, ohne Framework (`h()` in `dom.ts`), chessops, ts-fsrs, Vitest. Motoren: Stockfish als WebAssembly, Maia über einen eigenen kleinen Rechenkern (`net.wasm`).
+- `src/core` reine Logik ohne Browser (Tests Pflicht), `src/ui` Oberfläche. Alles, was der Zufall entscheidet, bekommt ihn übergeben (`Rng`).
+- `KEY` und `FORMAT` in `save.ts` nie ändern. Neue Felder bekommen beim Lesen einen Ersatz (`read`).
+- Aufgaben entstehen mit `tools/tasks.ts` und `tools/pack.ts`. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe.
+- Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): mit `tools/matches.ts` neu messen.
+- Alle Apps unter derselben Adresse teilen sich den Speicher: nur Eigenes anfassen.
+- Lizenz GPL-3.0, weil die Motoren es verlangen.
+- Vor jedem Commit: `npm test`, `npm run build`.

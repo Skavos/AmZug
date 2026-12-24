@@ -1,0 +1,191 @@
+import { after, ending, fenOf, keyOf, other, read, say, START, type Chess, type Color } from '../core/chess.ts';
+import type { Line } from '../core/engines.ts';
+import { answer, stationById } from '../core/foes.ts';
+import { halt } from '../core/halt.ts';
+import { LOOK, merit, points, suited } from '../core/judge.ts';
+import { finished, keep, kindNext, moods, nextStation, ownOf, practiceStrength, reached, shortScore, stopsOf } from '../core/plan.ts';
+import { shown } from '../core/rating.ts';
+import { evaluate, number, positions, review } from '../core/review.ts';
+import { rng } from '../core/rng.ts';
+import { kindOf, type Game, type Kind, type Live } from '../core/save.ts';
+import { brief, course, pickScene, SHORT, stands } from '../core/scenes.ts';
+import type { App } from './app.ts';
+import { bar, face, flaps, go, plain, stop, wagons, wait } from './bits.ts';
+import { sqOf } from './board.ts';
+import { curve } from './charts.ts';
+import { Desk, type Key } from './desk.ts';
+import { h } from './dom.ts';
+import { engines, later } from './engines.ts';
+import { end } from './round.ts';
+import { sound } from './sound.ts';
+import { ask } from './ask.ts';
+import { colour, COURSE, END, foeName, GAME, inMoves, result } from './words.ts';
+
+/** Before a game: against whom, and which kind. */
+export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): void {
+  const x = stationById(id)!, last = app.save.games.findLast((g) => !g.short), side: Color = last ? other(last.side) : 'white', own = practiceStrength(app.save);
+  const begin = (k: Kind): void => {
+    const l = { start: START, moves: [], side, times: [], foe: id, strength: k === 'rated' ? x.strength : own, rated: k === 'rated', seed: Math.floor(app.rng() * 2 ** 31), helped: 0 };
+    if (k !== 'short') { app.store({ ...app.save, live: l }); app.do({ do: 'resume' }); return; }
+    void app.scenes().then((all) => {
+      const c = pickScene(all, app.save.practice.m, moods(app.save), app.save.games.flatMap((g) => (g.short ? [g.short.scene] : [])), app.rng);
+      app.store({ ...app.save, live: { ...l, start: c.fen, side: read(c.fen).turn, short: { scene: c.id, from: c.from } } });
+      app.do({ do: 'resume' });
+    }, () => app.stuck());
+  };
+  const kind = (k: Kind, text: string, min: number): HTMLElement => h('button', { class: `row ${k === rec ? 'lit' : ''}`, onclick: () => begin(k) }, h('b', {}, GAME[k]), h('span', {}, text), h('em', {}, `${min} Min.`));
+  app.show('partie', h('main', { class: 'page' }, bar('Partie', () => app.home()),
+    h('section', { class: 'who' }, face(id), h('div', {}, h('h2', {}, x.name), h('p', {}, x.note))),
+    h('div', { class: 'list' },
+      kind('short', `${SHORT} Züge aus der Mitte einer Partie. ${x.name} spielt mit Stärke ${own}, passend zu dir.`, 4),
+      kind('practice', `Eine ganze Partie mit ${colour(side)}, auch gegen Stärke ${own}. Bei groben Fehlern kommt Halt, Tipps sind erlaubt.`, 15),
+      kind('rated', `Mit ${colour(side)} gegen die feste Stärke ${x.strength}, ohne Hilfe. Zählt für Spielstärke und Strecke.`, 15))));
+}
+
+/** Plays the running game to its end. Every move is stored, so nothing is lost when the app closes. */
+export async function play(app: App): Promise<void> {
+  const l0 = app.save.live!, foe = stationById(l0.foe)!, d = new Desk(l0.side), hist: Chess[] = positions(l0);
+  const seen = hist.map(keyOf), look = new Map<number, Promise<Line | null>>();
+  const open = app.board(d.el, foe.name, d.top, () => app.home());
+  d.top.querySelector('h1')!.before(face(foe.id));
+  /** Own moves played. A short game shows how many are left, so its end is no surprise. */
+  const own = (): number => live().moves.filter((_, i) => hist[i]!.turn === l0.side).length;
+  const label = (): void => { const n = own(); d.top.lastElementChild!.replaceChildren(h('span', { class: 'soft' }, `Stärke ${l0.strength}`), live().short ? wagons(Array.from({ length: SHORT }, (_, i) => (i < n ? 'gut' : i === n ? 'jetzt' : 'offen')), `${n} von ${SHORT} Zügen`) : h('span', { class: 'soft' }, GAME[kindOf(l0)])); };
+  /** What the engine thinks of position `n`. Asked ahead, so nobody waits for it. */
+  const eye = (n: number): Promise<Line | null> => {
+    let p = look.get(n);
+    if (!p) { const pos = hist[n]!; p = pos.isEnd() ? Promise.resolve(null) : later.lines(fenOf(pos), LOOK).then((x) => x[0] ?? null, () => null); look.set(n, p); }
+    return p;
+  };
+  const live = (): Live => app.save.live!;
+  const put = (uci: string, seconds?: number): void => {
+    const x = live();
+    hist.push(after(hist.at(-1)!, uci)); seen.push(keyOf(hist.at(-1)!));
+    app.store({ ...app.save, live: { ...x, moves: [...x.moves, uci], times: seconds === undefined ? x.times : [...x.times, Math.round(seconds * 10) / 10] } }); label();
+  };
+  const words = (n: number): string => (n > 0 ? `${foe.name}: ${say(hist[n - 1]!, live().moves[n - 1]!)}` : '');
+  label();
+  d.board.set(hist.at(-1)!); d.board.track(live().moves.at(-1) ?? null);
+  const start = l0.short && brief({ id: '', mood: l0.short.from >= 60 ? 'vorn' : l0.short.from <= 40 ? 'hinten' : 'gleich', level: 0, from: l0.short.from, fen: l0.start });
+  let over: { score: number; end: string } | null = null;
+  const decided = (): typeof over => { const e = ending(hist.at(-1)!, seen); return e ? { score: e === 'mate' ? (hist.at(-1)!.turn === l0.side ? 0 : 1) : 0.5, end: e } : null; };
+
+  while (!(over ??= decided())) {
+    const pos = hist.at(-1)!, n = hist.length - 1;
+    if (live().short && pos.turn === l0.side && own() >= SHORT) {
+      const to = await eye(n).then((e) => (e ? points(e) : null)), from = live().short!.from;
+      if (!open()) return;
+      const how = to === null ? null : course(from, to);
+      d.say(how ? COURSE[how] : `${SHORT} Züge gespielt`, to === null ? '' : `Am Anfang standest du ${stands(from)}, jetzt ${stands(to)}.`, how === 'schlechter' ? 'ruhe' : 'frei'); sound(how === 'schlechter' ? 'halb' : 'frei');
+      if (await d.press({ is: 'fertig', label: 'Auswertung', kind: 'go' }, { is: 'weiter', label: 'Zu Ende spielen', kind: 'plain' }) === 'fertig') { over = { score: to === null ? 0.5 : shortScore(from, to), end: 'short' }; break; }
+      if (!open()) return;
+      const { short: _, ...rest } = live(); app.store({ ...app.save, live: rest }); label();
+    }
+    if (pos.turn !== l0.side) {
+      d.say(`${foe.name} denkt nach`); d.put([], () => undefined);
+      const t = performance.now();
+      let uci: string;
+      try { uci = await answer({ strength: l0.strength, habit: foe.habit, steer: true }, hist.slice(-8), engines, rng(l0.seed + n), n); }
+      catch { d.say('Der Gegner fehlt noch', 'Er wird einmal aus dem Netz geladen. Danach geht alles offline.', 'halt'); await d.press({ is: 'neu', label: 'Noch einmal', kind: 'go' }); if (!open()) return; continue; }
+      await wait(Math.max(0, 650 - (performance.now() - t)));
+      if (!open()) return;
+      const hit = pos.board.occupied.has(sqOf(uci.slice(2, 4)));
+      d.board.go(uci); sound(hit ? 'schlag' : 'zug'); put(uci); void eye(n + 1);
+      continue;
+    }
+    void eye(n);
+    if (start && !n) d.say(start.head, `${start.text} ${colour(l0.side)} ist am Zug.`); else d.say(pos.isCheck() ? 'Schach' : 'Du bist am Zug', words(n));
+    const t = performance.now(), keys: Key<'tipp' | 'zeig' | 'mehr'>[] = [...(l0.rated ? [] : [{ is: 'tipp', label: 'Tipp', kind: 'plain' }] as const), { is: 'mehr', label: 'Beenden', kind: 'plain' }];
+    let x = await d.move(...keys);
+    if (!open()) return;
+    if ('key' in x && x.key === 'tipp') {
+      app.store({ ...app.save, live: { ...live(), helped: live().helped + 1 } });
+      d.say('Du bist am Zug', 'Moment.');
+      const a = await suited(hist, app.save.rating.m, engines, await eye(n) ?? undefined).catch(() => null);
+      if (!open()) return;
+      if (a) { d.board.glow([sqOf(a.uci.slice(0, 2))]); d.say('Du bist am Zug', 'Diese Figur hat einen guten Zug.'); }
+      x = await d.move({ is: 'zeig', label: 'Zug zeigen', kind: 'plain' }, { is: 'mehr', label: 'Beenden', kind: 'plain' });
+      if (!open()) return;
+      if ('key' in x && x.key === 'zeig' && a) { d.board.track(a.uci, 'gruen'); d.say(say(pos, a.uci), merit(pos, a.line).text); x = await d.move({ is: 'mehr', label: 'Beenden', kind: 'plain' }); if (!open()) return; }
+      d.board.glow([]);
+    }
+    if ('key' in x) { over = await leave(d, foe.name, async () => { const e = await eye(n); return n > 50 && e !== null && Math.abs(points(e) - 50) < 9; }); if (!open()) return; d.board.track(live().moves.at(-1) ?? null); continue; }
+    const uci = x.uci, seconds = (performance.now() - t) / 1000, hit = pos.board.occupied.has(sqOf(uci.slice(2, 4)));
+    d.board.go(uci); sound(hit ? 'schlag' : 'zug'); d.put([], () => undefined);
+    if (!l0.rated) {
+      d.say(' ');
+      const stopIt = await halt(hist, uci, app.save.rating.m, engines, await eye(n) ?? undefined).catch(() => null);
+      if (!open()) return;
+      if (stopIt) {
+        d.say('Halt', `Siehst du, was ${foe.name} jetzt hat?`, 'halt'); sound('halt');
+        app.store(keep({ ...app.save, live: { ...live(), helped: live().helped + 1 } }, ownOf(hist, uci, live().moves.at(-1) ?? null, { better: stopIt.advice.uci, good: stopIt.advice.good, findable: stopIt.advice.findable }, stopIt.said, stopIt.gain, app.save, foe.id, Date.now()), Date.now()));
+        let k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'zeigen', label: 'Zeigen', kind: 'alt' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' });
+        if (!open()) return;
+        if (k === 'zeigen') { d.board.go(stopIt.reply, 'rot'); sound('schlag'); d.say('Halt', stopIt.said.text, 'halt'); k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' }); if (!open()) return; }
+        if (k === 'zurueck') { d.board.set(pos); d.board.track(live().moves.at(-1) ?? null); continue; }
+        d.board.set(after(pos, uci)); d.board.track(uci);
+      }
+    }
+    put(uci, seconds); void eye(n + 1);
+  }
+  await close(app, d, hist, look, over, open);
+}
+async function leave(d: Desk, name: string, level: () => Promise<boolean>): Promise<{ score: number; end: string } | null> {
+  d.say('Partie beenden?', 'Du kannst sie auch später fortsetzen, sie bleibt gespeichert.');
+  const k = await d.press({ is: 'nein', label: 'Weiterspielen', kind: 'go' }, { is: 'remis', label: 'Remis anbieten', kind: 'alt' }, { is: 'auf', label: 'Aufgeben', kind: 'plain' });
+  if (k === 'auf') return { score: 0, end: 'resign' };
+  if (k === 'nein') return null;
+  if (await level()) return { score: 0.5, end: 'draw' };
+  d.say('Kein Remis', `${name} spielt weiter.`); await wait(1300);
+  return null;
+}
+
+async function close(app: App, d: Desk, hist: Chess[], look: Map<number, Promise<Line | null>>, over: { score: number; end: string }, open: () => boolean): Promise<void> {
+  const l = app.save.live!, now = Date.now(), old = app.save;
+  sound(over.score === 1 ? 'station' : 'halb');
+  const word = over.end === 'short' ? 'Kurzpartie' : result(over.score);
+  d.say(word, `${END[over.end]}.`, over.score === 1 ? 'frei' : 'ruhe');
+  d.put([], () => undefined);
+  if (over.end !== 'short') await wait(900);
+  let accuracy: { loss: number; moves: number } | null = null, line: number[] | undefined, stops: Game['stops'];
+  if (hist.length > 8) try {
+    const have = await Promise.all(hist.map((_, i) => look.get(i) ?? Promise.resolve(undefined)));
+    d.say(word, 'Die Partie wird durchgesehen.', over.score === 1 ? 'frei' : 'ruhe');
+    const values = await evaluate(hist, engines, have), rv = await review(l, app.save.rating.m, engines, values);
+    accuracy = rv.accuracy; line = rv.curve; stops = stopsOf(app.save, hist, l, rv, now);
+  } catch { /* Without the engine there is no look back, the result counts all the same. */ }
+  app.store(finished(app.save, { ...over, accuracy, ...(line ? { curve: line } : {}), ...(stops ? { stops } : {}) }, now));
+  if (open()) told(app, old);
+}
+
+/** After a game: the result, what it changed, and how it went. */
+function told(app: App, old: App['save']): void {
+  const s = app.save, g = s.games.at(-1)!, a = shown(old.rating), b = shown(s.rating), won = reached(s) > reached(old), next = nextStation(s);
+  const p = g.short, how = p?.to !== undefined && g.end === 'short' ? COURSE[course(p.from, p.to)] : g.end === 'short' ? 'Gespielt' : result(g.score);
+  const kids: (HTMLElement | null)[] = [
+    h('section', { class: 'result' }, flaps(how, '', 'word'), h('p', {}, g.end === 'short' && p?.to !== undefined ? `Kurzpartie gegen ${foeName(g.foe)}. Am Anfang standest du ${stands(p.from)}, am Ende ${stands(p.to)}.` : `gegen ${foeName(g.foe)} in ${inMoves(Math.ceil(g.moves.length / 2))}. ${END[g.end]}.`)),
+    won ? h('section', { class: 'reach' }, h('h2', {}, `Station ${foeName(g.foe)} erreicht`), h('div', { class: 'strip' }, stop(stationById(g.foe)!, 'hinter'), next ? stop(next, 'naechste') : null)) : null,
+    g.rated && b ? h('section', { class: 'power' }, h('h2', {}, 'Spielstärke'), h('div', {}, flaps(String(b.value), a ? String(a.value) : String(b.value)), a && a.value !== b.value ? h('b', { class: 'num' }, `${b.value > a.value ? '+' : '−'}${Math.abs(b.value - a.value)}`) : null)) : null,
+    g.curve ? h('section', {}, h('h2', {}, 'Verlauf'), curve(g)) : null,
+  ];
+  if (g.stops?.length) app.show('ergebnis', h('main', { class: 'end' }, ...kids, h('div', { class: 'keys' }, go('Rückblick', () => void again(app), `${g.stops.length === 1 ? 'Eine Stelle' : `${g.stops.length} Stellen`} zum Nachspielen`), plain('Genug für jetzt', () => app.home()))));
+  else end(app, ...kids, h('p', {}, g.moves.length > 16 ? 'Diesmal gibt es nichts nachzuspielen.' : ''));
+}
+
+/** The places of the last game that are worth it, to be solved and not only read. */
+export async function again(app: App): Promise<void> {
+  const g = app.save.games.at(-1)!, stops = g.stops ?? [], d = new Desk(g.side), open = app.board(d.el, 'Rückblick', d.top);
+  for (const [i, x] of stops.entries()) {
+    d.top.lastElementChild!.replaceChildren(h('b', {}, `Zug ${number(x.ply)}`), h('span', { class: 'soft' }, x.turning ? 'hier kippte die Partie' : `Stelle ${i + 1} von ${stops.length}`));
+    await ask(d, { k: 'own', id: '', own: x.own, back: false });
+    if (!open()) return;
+  }
+  app.store({ ...app.save, games: app.save.games.map((y) => (y === app.save.games.at(-1) ? { ...y, looked: true } : y)) });
+  const from = stops.find((x) => x.turning) ?? stops[0];
+  end(app, h('section', { class: 'result' }, h('h2', {}, 'Rückblick fertig'), h('p', {}, `${stops.length === 1 ? 'Die Stelle kommt' : 'Die Stellen kommen'} morgen in deiner Runde wieder.`)),
+    from ? h('section', {}, h('button', { class: 'row', onclick: () => {
+      const n = from.ply, { start, moves: m, side, foe, strength } = g;
+      app.store({ ...app.save, live: { start, moves: m.slice(0, n), side, times: g.times.slice(0, Math.floor(n / 2)), foe, strength, rated: false, seed: Math.floor(app.rng() * 2 ** 31), helped: 0 } });
+      void play(app);
+    } }, h('b', {}, `Ab Zug ${number(from.ply)} noch einmal spielen`), h('span', {}, 'Als Übungspartie, mit deinem besseren Zug.'))) : null);
+}

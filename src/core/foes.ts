@@ -50,8 +50,8 @@ const bend = (c: readonly Choice[], pos: Chess, habit: Habit, ply: number): Choi
 
 export interface Foe { strength: number; habit: Habit; /** Plays into the openings the player is learning, as long as they last. */ steer: boolean }
 /** The opponent's move. It sees the board and nothing else: not the player's level, not the result so far. */
-export async function answer(foe: Foe, h: readonly Chess[], e: Engines, r: Rng): Promise<string> {
-  const pos = h.at(-1)!, mind = mindOf(foe.strength), me: Color = pos.turn, ply = h.length - 1;
+export async function answer(foe: Foe, h: readonly Chess[], e: Engines, r: Rng, ply = h.length - 1): Promise<string> {
+  const pos = h.at(-1)!, mind = mindOf(foe.strength), me: Color = pos.turn;
   const all = await e.policy(mind.level, h, mind.heat), book = foe.steer && REPLIES.get(`${me === 'white' ? 'black' : 'white'}:${keyOf(pos)}`);
   if (book) {
     const known = all.filter((c) => book.has(c.uci)), share = known.reduce((s, c) => s + c.p, 0);

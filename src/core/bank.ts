@@ -12,7 +12,7 @@ export function unpack(line: string): Task {
   return { id, kind: kind === 'c' ? 'chance' : 'trap', fen, line: moves.split(' '), need: Number(need), level: Number(level), motif: (motif || null) as Motif | null, ...(safe ? { safe: safe.split(' ') } : {}) };
 }
 
-export interface Want { /** Share of people like this player that should get it right. */ target: number; kind?: 'chance' | 'trap'; /** Motifs that should not come right now. */ not?: readonly (Motif | null)[] }
+export interface Want { /** Share of people like this player that should get it right. */ target: number; kind?: 'chance' | 'trap'; /** Motifs that should not come right now. */ not?: readonly (Motif | null)[]; /** Nothing but these. Null when there is none left that fits. */ only?: readonly Motif[] }
 /** All tasks, sorted by level. */
 export class Bank {
   readonly all: Task[];
@@ -29,7 +29,7 @@ export class Bank {
     let best: Task | null = null;
     const range = new Map<Motif | null, { low: number; high: number; weight: number }>();
     // Never more than this off the wish. Only when nothing is left it opens further.
-    for (const width of [0.06, 0.12, 0.25, 1]) {
+    for (const width of w.only ? [0.08, 0.16, 0.24] : [0.06, 0.12, 0.25, 1]) {
       range.clear();
       const of = (k: Motif | null): { low: number; high: number; weight: number } => {
         let x = range.get(k);
@@ -40,7 +40,7 @@ export class Bank {
         let sum = 0;
         for (const t of this.all) {
           const x = of(t.motif);
-          if (t.level < x.low || t.level > x.high || seen[t.id] !== undefined || (strict && ((w.kind && t.kind !== w.kind) || w.not?.includes(t.motif)))) continue;
+          if (t.level < x.low || t.level > x.high || seen[t.id] !== undefined || (w.only && !w.only.includes(t.motif!)) || (strict && ((w.kind && t.kind !== w.kind) || w.not?.includes(t.motif)))) continue;
           sum += x.weight;
           if (r() * sum < x.weight) best = t;
         }

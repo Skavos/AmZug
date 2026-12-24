@@ -5,7 +5,7 @@ export const CLASSICS: Classic[] = [
   { id: 'legal', name: 'Das Seekadettenmatt', players: ['Légal', 'Saint Brie'], where: 'Paris, um 1750', side: 'white', from: 8,
     story: 'Eine der ältesten Fallen: Die Dame wird stehen gelassen, drei leichte Figuren setzen matt.',
     moves: 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#' },
-  { id: 'greco', name: 'Grecos Angriff', players: ['Greco', 'Unbekannt'], where: 'Um 1620', side: 'white', from: 6,
+  { id: 'greco', name: 'Grecos Angriff', players: ['Greco', 'Unbekannt'], where: 'um 1620', side: 'white', from: 6,
     story: 'Greco schrieb solche Kurzpartien als Lehrstücke auf. Diese ist rund 400 Jahre alt.',
     moves: 'e4 b6 d4 Bb7 Bd3 f5 exf5 Bxg2 Qh5+ g6 fxg6 Nf6 gxh7+ Nxh5 Bg6#' },
   { id: 'reti', name: 'Matt in elf Zügen', players: ['Réti', 'Tartakower'], where: 'Wien 1910', side: 'white', from: 14,

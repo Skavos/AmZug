@@ -6,10 +6,13 @@ import { STATIONS, stationById, type Station } from './foes.ts';
 import { dayOf, isDue, outcome, recall, review, settled, type Slip } from './memory.ts';
 import { OPENINGS } from './openings.ts';
 import { expected, rate, rested } from './rating.ts';
+import { STRONGEST, WEAKEST } from './player.ts';
 import { NODES, nodeById, readLine, type Node } from './repertoire.ts';
-import type { Moment, Review } from './review.ts';
+import type { Review } from './review.ts';
+import type { Motif, Said } from './why.ts';
+import { share, type Mood } from './scenes.ts';
 import { shuffle, type Rng } from './rng.ts';
-import type { Ease, Game, Own, Save } from './save.ts';
+import { kindOf, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
 import { chance, learn } from './skill.ts';
 import type { Task } from './tasks.ts';
 
@@ -72,6 +75,44 @@ export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
   return out;
 }
 
+// ---- Weak points ----
+/** Enough tasks to say something about a motif. */
+export const ENOUGH = 5;
+/**
+ * The motifs that hold the player back most: missed more often than the rest, and the cause of own mistakes in games.
+ * Empty as long as the app does not know enough.
+ */
+export function weak(s: Save, now: number, n = 2): Motif[] {
+  const known = Object.entries(s.skill.by).filter(([, x]) => x.n >= ENOUGH) as [Motif, { m: number }][], day = dayOf(now);
+  if (known.length < 3) return [];
+  const slips = (m: Motif): number => Math.min(5, Object.values(s.cards).filter((c) => c.own && c.own.motif === m && day - c.own.day < 60).length);
+  return known.map(([m, x]) => ({ m, w: x.m - 12 * slips(m) })).sort((a, b) => a.w - b.w).slice(0, n).map((x) => x.m);
+}
+/**
+ * Eight tasks for chosen motifs. A quarter are others on purpose: whoever knows what is coming only learns to carry it
+ * out, and in a game nobody says which motif is on the board.
+ */
+export function makeFocus(s: Save, bank: Bank, motifs: readonly Motif[], now: number, r: Rng): Item[] {
+  const out: Item[] = [], seen = { ...s.seen }, target = TARGET[s.ease];
+  const own = due(s, now).filter((id) => { const o = s.cards[id]!.own; return o && o.motif && motifs.includes(o.motif); }).slice(0, 2);
+  for (let i = 0; i < ROUND; i++) {
+    const id = i % 3 === 1 ? own.shift() : undefined, back = id && itemOf(s, bank, id);
+    if (back) { out.push(back); continue; }
+    const strange = i % 4 === 2, want = motifs[(i + Math.floor(i / 4)) % motifs.length]!;
+    const t = (strange ? null : bank.pick(s.skill, seen, { target, only: [want] }, r) ?? bank.pick(s.skill, seen, { target, only: motifs }, r)) ?? bank.pick(s.skill, seen, { target, not: motifs }, r);
+    if (!t) break;
+    seen[t.id] = 1;
+    out.push({ k: 'task', id: `t:${t.id}`, task: t, back: false });
+  }
+  return out;
+}
+/** Below this a solved example first helps more than trying. Above it only takes time. */
+export const EXAMPLE = 1300;
+export function example(s: Save, bank: Bank, motifs: readonly Motif[], r: Rng): (Item & { k: 'task' }) | null {
+  const m = motifs.find((x) => s.skill.all.m + (s.skill.by[x]?.m ?? 0) < EXAMPLE), t = m && bank.pick(s.skill, s.seen, { target: 0.88, only: [m], kind: 'chance' }, r);
+  return t && t.kind === 'chance' ? { k: 'task', id: `t:${t.id}`, task: t, back: false } : null;
+}
+
 /** Position to solve, the move that led to it, all accepted moves and the one to show. */
 export interface Quiz { fen: string; last: string | null; side: Color; good: string[]; show: string }
 export function quizOf(it: Item): Quiz {
@@ -118,7 +159,7 @@ export function placing(s: Save, bank: Bank, r: Rng, n: number): Item | null {
 }
 export function place(s: Save): Save {
   const m = s.skill.all.m, entry = [...STATIONS].reverse().find((x) => x.strength <= m - 60) ?? STATIONS[0]!;
-  return { ...s, placed: Math.round(m), entry: entry.id, rating: { m, sd: 230, n: 0 } };
+  return { ...s, placed: Math.round(m), entry: entry.id, rating: { m, sd: 230, n: 0 }, practice: { m: m + 60, sd: 230, n: 0 } };
 }
 
 // ---- Opponents ----
@@ -135,6 +176,18 @@ export function foeFor(s: Save): Station {
   return [...STATIONS].sort((a, b) => off(a) - off(b))[0]!;
 }
 export const hopes = (s: Save, x: Station): number => expected(s.rating.m, x.strength);
+/**
+ * In practice games the opponent plays exactly as strong as it helps now, whoever sits there. It follows the results of
+ * practice games alone, because help makes the player stronger there. Rated games have fixed strengths instead.
+ */
+export const practiceStrength = (s: Save): number => Math.round(Math.max(WEAKEST, Math.min(STRONGEST, s.practice.m + OFFSET[s.ease] - 60 * Math.min(3, Math.max(0, lostInRow(s) - 1)))) / 10) * 10;
+/** Most people stop after a loss. From the second in a row on, the next opponent is a little easier than the results alone say. */
+export function lostInRow(s: Save): number { const i = s.games.findLastIndex((g) => g.score > 0.35); return s.games.length - 1 - i; }
+/** The people for practice take turns among those nearby, so different styles come up. */
+export function partnerFor(s: Save): Station {
+  const aim = practiceStrength(s), near = [...STATIONS].sort((a, b) => Math.abs(a.strength - aim) - Math.abs(b.strength - aim)).slice(0, 4), recent = s.games.slice(-3).map((g) => g.foe);
+  return near.find((x) => !recent.includes(x.id)) ?? near[0]!;
+}
 
 // ---- Openings ----
 /** What is learned first: one answer for the most frequent situations, then the rest. */
@@ -192,38 +245,57 @@ export const classicFor = (s: Save): string | null => CLASSICS.slice(0, openClas
 // ---- After a game ----
 /** The level of an own mistake, from how many people a bit above the player find the way out. */
 export const levelFrom = (strength: number, findable: number): number => { const f = Math.max(0.03, Math.min(0.97, findable)); return Math.round(strength + 200 - 400 * Math.log10(f / (1 - f))); };
-export function ownCards(s: Save, g: Game, fens: readonly string[], rv: Review, now: number): Save {
-  const cards = { ...s.cards }, slip = (): Slip => ({ due: dayOf(now) + 1, s: 1, d: 6, n: 1, lapses: 0, last: now });
-  for (const m of rv.moments) {
-    const at = Math.max(0, m.ply - 1), id = `m:${fens[m.ply]!.split(' ').slice(0, 2).join(' ')}`;
-    if (cards[id]) continue;
-    cards[id] = { slip: slip(), own: ownOf(m, fens[at]!, m.ply > 0 ? g.moves[m.ply - 1]! : null, s.rating.m, dayOf(now), g.foe) };
-  }
-  return { ...s, cards };
+/** An own mistake as something to solve again. `h` holds the positions up to the one in which it happened. */
+export function ownOf(h: readonly Chess[], played: string, last: string | null, a: { better: string; good: string[]; findable: number }, why: Said, gain: Said, s: Save, foe: string, now: number): Own {
+  return { fen: fenOf(h[Math.max(0, h.length - 2)]!), last: h.length > 1 ? last : null, played, better: a.better, good: a.good, why: why.text, gain: gain.text, motif: gain.motif ?? why.motif, level: levelFrom(s.rating.m, a.findable), day: dayOf(now), foe };
 }
-const ownOf = (m: Moment, fen: string, last: string | null, strength: number, day: number, foe: string): Own => ({ fen, last, played: m.played, better: m.better, good: m.good, why: m.why, gain: m.gain, motif: m.motif, level: levelFrom(strength, m.findable), day, foe });
+/** Keeps it for tomorrow. The same position is only kept once. */
+export function keep(s: Save, own: Own, now: number): Save {
+  const pos = own.last ? after(readFen(own.fen), own.last) : readFen(own.fen), id = `m:${keyOf(pos)}`, slip: Slip = { due: dayOf(now) + 1, s: 1, d: 6, n: 1, lapses: 0, last: now };
+  return s.cards[id]?.own ? s : { ...s, cards: { ...s.cards, [id]: { slip, own } } };
+}
+/** The places of a finished game that are worth it. */
+export const stopsOf = (s: Save, h: readonly Chess[], g: Pick<Game, 'moves' | 'foe'>, rv: Review, now: number): NonNullable<Game['stops']> =>
+  rv.moments.map((m) => ({ ply: m.ply, turning: m.turning, own: ownOf(h.slice(0, m.ply + 1), m.played, m.ply ? g.moves[m.ply - 1]! : null, m, { motif: m.motif, text: m.why }, { motif: m.motif, text: m.gain }, s, g.foe, now) }));
 
-export interface Finish { score: number; end: string; /** Null when the game was too short to say anything. */ accuracy: { loss: number; moves: number } | null }
+/** The score of a short game: what became of the position. */
+export const shortScore = share;
+/** Which kind of short game helps most: whoever lets leads slip gets more of them to keep. */
+export function moods(s: Save): Record<Mood, number> {
+  const g = s.games.slice(-40).filter((x) => !x.short && x.high !== undefined), led = g.filter((x) => x.high! >= 78);
+  return { gleich: 1.4, vorn: led.length >= 3 ? 0.6 + 2 * led.filter((x) => x.score < 1).length / led.length : 1, hinten: 0.8 };
+}
+export interface Finish { score: number; end: string; /** Null when the game was too short to say anything. */ accuracy: { loss: number; moves: number } | null; curve?: number[]; stops?: Game['stops'] }
 /** Only games without help move the strength. Beating somebody in one of those also opens the station. */
 export function finished(s: Save, f: Finish, now: number): Save {
   const l = s.live;
   if (!l) return s;
-  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, ...play } = l;
-  const game: Game = { ...play, day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: false };
-  let { rating, days, stations } = s;
+  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, short, ...play } = l, to = f.curve?.at(-1);
+  const game: Game = { ...play, day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}) };
+  let { rating, practice, days, stations } = s;
   if (l.rated) {
-    rating = rate(rated(s, now), foe.strength, f.score, f.accuracy ?? undefined);
+    rating = rate(rated(s, now), l.strength, f.score, f.accuracy ?? undefined);
+    // What a rated game shows is true for practice as well, though less directly.
+    practice = { ...practice, m: practice.m + 0.6 * (rating.m - s.rating.m) };
     days = [...days.filter((x) => x.d !== day), { d: day, r: Math.round(rating.m) }];
     const old = stations[foe.id] ?? { tries: 0, won: null };
     stations = { ...stations, [foe.id]: { tries: old.tries + 1, won: old.won ?? (f.score === 1 ? day : null) } };
   }
-  return did({ ...s, live: null, games: [...s.games, game], rating, days, stations }, 'game', now);
+  // Follows quickly: somebody has a good week, a bad day, or found out how the app works.
+  else {
+    const x = rate({ ...practice, sd: Math.max(NIMBLE, practice.sd) }, l.strength, f.score);
+    // Eight moves say less than a whole game.
+    practice = short ? { ...x, m: (x.m + practice.m) / 2 } : x;
+  }
+  const next = (f.stops ?? []).reduce<Save>((x, y) => keep(x, y.own, now), { ...s, live: null, games: [...s.games, game], rating, practice, days, stations });
+  return did(next, 'game', now);
 }
+const NIMBLE = 125;
 const rated = (s: Save, now: number): Save['rating'] => (s.last ? rested(s.rating, dayOf(now) - s.last) : s.rating);
 
 // ---- What comes next ----
 export type Step =
-  | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'round' } | { do: 'game'; foe: string; rated: boolean }
+  | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'round' } | { do: 'focus'; motifs: Motif[] } | { do: 'game'; foe: string; kind: Kind }
   | { do: 'opening'; id: string } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
 /**
  * The one button. A round to warm up, a game, a look back at it, and now and then something new. After a game that ended
@@ -234,16 +306,21 @@ export function next(s: Save, now: number): Step {
   if (s.live) return { do: 'resume' };
   const g = s.games.at(-1), today = dayOf(now), done = s.done, last = done.at(-1);
   if (g && !g.looked) return { do: 'look' };
-  if (!last || last.d !== today) return { do: 'round' };
-  const since = done.slice(done.findLastIndex((x) => x.k === 'game') + 1), rounds = since.filter((x) => x.k === 'round').length;
+  if (!last || last.d !== today) return roundNext(s, now);
+  const since = done.slice(done.findLastIndex((x) => x.k === 'game') + 1), rounds = since.filter((x) => x.k === 'round' || x.k === 'focus').length;
   const lessons = done.slice(-4).filter((x) => x.k === 'opening' || x.k === 'ending' || x.k === 'classic').length;
   if (!lessons && done.length >= 2) { const l = lesson(s, now, g); if (l) return l; }
-  if (!rounds) return { do: 'round' };
-  const foe = foeFor(s);
-  return { do: 'game', foe: foe.id, rated: ratedNext(s) };
+  if (!rounds) return roundNext(s, now);
+  return gameNext(s);
 }
-/** Practice and rated games take turns, the first one is for getting to know each other. */
-export const ratedNext = (s: Save): boolean => { const g = s.games.at(-1); return Boolean(g && !g.rated); };
+/** Every fourth round is for the weak points. The mixed ones already have more of them. */
+function roundNext(s: Save, now: number): Step {
+  const last = s.done.filter((x) => x.k === 'round' || x.k === 'focus').slice(-3), w = weak(s, now);
+  return w.length && last.length === 3 && last.every((x) => x.k === 'round') ? { do: 'focus', motifs: w } : { do: 'round' };
+}
+/** Practice, rated and short games take turns. The first one is for getting to know each other. */
+export const kindNext = (s: Save): Kind => { const g = s.games.at(-1); return !g ? 'practice' : ({ practice: 'rated', rated: 'short', short: 'practice' } as const)[kindOf(g)]; };
+export const gameNext = (s: Save): Step & { do: 'game' } => { const kind = kindNext(s); return { do: 'game', foe: (kind === 'rated' ? foeFor(s) : partnerFor(s)).id, kind }; };
 function lesson(s: Save, now: number, g: Game | undefined): Step | null {
   const o = openingLesson(s), e = endingFor(s, now), c = classicFor(s), kinds = s.done.filter((x) => ['opening', 'ending', 'classic'].includes(x.k)).map((x) => x.k);
   const options: { step: Step; w: number }[] = [];

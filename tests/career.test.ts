@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { dayOf } from '../src/core/memory.ts';
+import { next, openClassics, place } from '../src/core/plan.ts';
+import { expected } from '../src/core/rating.ts';
+import { fresh, read, type Save } from '../src/core/save.ts';
+import { DAY, MON, type Person } from './helpers.ts';
+import { career, HELP, PEOPLE } from './people.ts';
+
+describe('Mal gewinnt man, mal verliert man', () => {
+  for (const [name, p0, said] of PEOPLE) it(name, () => {
+    let longest = 0, n = 0, sum = 0, first = 0;
+    for (let i = 0; i < 8; i++) {
+      const p = { ...p0, by: p0.by }, { s } = career(p, said, 3, 70 + i, 1), games = s.games.filter((g) => !g.rated);
+      let run = 0;
+      for (const [k, g] of games.entries()) { sum += g.score; n++; if (k < 6) first += g.score; run = g.score === 0 ? run + 1 : 0; longest = Math.max(longest, run); }
+    }
+    // The aim is a little more than half of the points.
+    expect(sum / n).toBeGreaterThan(0.48); expect(sum / n).toBeLessThan(0.62);
+    // Fits early on already, and nobody loses endlessly.
+    expect(first / 48).toBeGreaterThan(0.36); expect(first / 48).toBeLessThan(0.74);
+    expect(longest).toBeLessThanOrEqual(7);
+  });
+  it('ohne Anpassung wäre es deutlich schlechter', () => {
+    // The same people against somebody of the strength they named at the start.
+    const off = PEOPLE.map(([, p, said]) => Math.abs(expected(p.m + HELP, said) - 0.55));
+    expect(off.reduce((a, b) => a + b, 0) / off.length).toBeGreaterThan(0.15);
+  });
+});
+describe('Über Monate', () => {
+  it('kommt alles vor, Runden und Partien am meisten', () => {
+    const { steps, seen } = career({ m: 1050, by: {} }, 950, 4, 5), n = (k: string): number => steps.filter((x) => x === k).length / steps.length;
+    for (const k of ['round', 'game', 'opening', 'ending', 'classic']) expect(seen).toContain(k);
+    expect(n('round')).toBeGreaterThan(0.3); expect(n('game')).toBeGreaterThan(0.2); expect(n('opening') + n('ending') + n('classic')).toBeGreaterThan(0.1); expect(n('opening') + n('ending') + n('classic')).toBeLessThan(0.35);
+  });
+  it('jeder Tag beginnt mit einer Runde', () => { const s: Save = { ...place(fresh()), done: [{ k: 'game', d: dayOf(MON) }] }; expect(next(s, MON + DAY).do).toBe('round'); });
+  it('die Spielstärke findet die wahre und folgt ihr', () => {
+    const off: number[] = [], gained: number[] = [];
+    for (let i = 0; i < 12; i++) { const p: Person = { m: 1000, by: {} }, { s } = career(p, 950, 4, 20 + i, 2.5); off.push(s.rating.m - p.m); gained.push(s.rating.m - 1000); }
+    const rms = Math.sqrt(off.reduce((a, b) => a + b * b, 0) / off.length);
+    expect(rms).toBeLessThan(150);
+    expect(gained.filter((x) => x > 60).length).toBeGreaterThanOrEqual(10);
+  });
+  it('wer besser wird, erreicht neue Stationen und öffnet Meisterpartien', () => { const a = career({ m: 900, by: {} }, 950, 1, 3), b = career({ m: 900, by: {} }, 950, 5, 3, 3); expect(openClassics(b.s)).toBeGreaterThan(openClassics(a.s)); });
+  it('der Spielstand bleibt klein und kommt unverändert zurück', () => { const { s } = career({ m: 1200, by: {} }, 1300, 8, 4), t = JSON.stringify(s); expect(t.length).toBeLessThan(400_000); expect(read(t)).toEqual(s); });
+});

@@ -152,7 +152,7 @@ const EINEN: Record<Role, string> = { pawn: 'einen Bauern', knight: 'einen Sprin
 const ZWEI: Record<Role, string> = { pawn: 'zwei Bauern', knight: 'zwei Springer', bishop: 'zwei Läufer', rook: 'zwei Türme', queen: 'zwei Damen', king: '' };
 const up = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
 const list = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} und ${xs.at(-1)}`);
-function several(roles: Role[], one: Record<Role, string>): string {
+export function several(roles: Role[], one: Record<Role, string>): string {
   const seen = [...new Set(roles)];
   return list(seen.map((r) => { const n = roles.filter((x) => x === r).length; return n === 1 ? one[r] : n === 2 ? ZWEI[r] : `${n} ${ZWEI[r].slice(5)}`; }));
 }
@@ -160,6 +160,15 @@ function several(roles: Role[], one: Record<Role, string>): string {
 export const NAME: Record<Motif, string> = {
   mate: 'Matt', backRank: 'Grundreihe', smothered: 'Ersticktes Matt', free: 'Ungedeckt', fork: 'Gabel', pin: 'Fesselung', skewer: 'Spieß', discovered: 'Abzug',
   double: 'Doppelschach', guardGone: 'Verteidiger weg', trapped: 'Gefangen', promotes: 'Umwandlung', offer: 'Opfer',
+};
+/** What a motif is, in one or two sentences. */
+export const MEANS: Record<Motif, string> = {
+  mate: 'Der König ist angegriffen und kommt nicht mehr weg.', backRank: 'Der König steht hinter seinen eigenen Bauern fest. Turm oder Dame setzt ihn auf der letzten Reihe matt.',
+  smothered: 'Der Springer setzt matt, weil dem König die eigenen Figuren im Weg stehen.', free: 'Eine Figur ist nicht oder zu wenig gedeckt. Wer sie schlägt, gewinnt etwas.',
+  fork: 'Eine Figur greift zwei oder mehr auf einmal an. Meist lässt sich nur eine retten.', pin: 'Eine Figur kann nicht weg, weil dahinter etwas Wertvolleres steht.',
+  skewer: 'Eine wertvolle Figur muss weg, und dahinter steht noch eine.', discovered: 'Eine Figur zieht weg und macht der Figur dahinter den Weg frei.',
+  double: 'Zwei Figuren geben gleichzeitig Schach. Dann hilft nur ein Zug mit dem König.', guardGone: 'Eine Figur, die etwas deckt, wird geschlagen. Danach ist es ungedeckt.',
+  trapped: 'Eine Figur wird angegriffen und hat kein sicheres Feld mehr.', promotes: 'Ein Bauer kommt durch und wird zu einer neuen Figur.', offer: 'Du gibst etwas her und bekommst mehr zurück.',
 };
 const RANK: Claim['k'][] = ['smothered', 'backRank', 'fork', 'skewer', 'pin', 'tied', 'double', 'discovered', 'trapped', 'guardGone', 'promotes', 'offer', 'free', 'dear', 'mate', 'mating', 'wins'];
 /** The claim that says most, and the name it goes by. */

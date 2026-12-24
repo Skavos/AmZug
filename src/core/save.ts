@@ -13,9 +13,13 @@ export type Ease = 'locker' | 'normal' | 'fordernd';
 export interface Own { fen: string; last: string | null; played: string; better: string; good: string[]; why: string; gain: string; motif: Motif | null; level: number; day: number; foe: string }
 /** Something that comes back: `id` is `t:` and a task, `o:` and an opening move, `m:` and an own mistake. */
 export interface Card { slip: Slip; own?: Own }
-export interface Game extends Play { foe: string; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean }
-export interface Live extends Play { foe: string; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number }
-export type Doing = 'round' | 'game' | 'opening' | 'ending' | 'classic';
+/** A game from the middle on: where it started and how it stood. Seen from the player, in points of a hundred. */
+export interface Short { scene: string; from: number; to?: number }
+export type Kind = 'short' | 'practice' | 'rated';
+export const kindOf = (g: { rated: boolean; short?: Short }): Kind => (g.rated ? 'rated' : g.short ? 'short' : 'practice');
+export interface Game extends Play { short?: Short; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
+export interface Live extends Play { short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number }
+export type Doing = 'round' | 'focus' | 'game' | 'opening' | 'ending' | 'classic';
 
 export interface Save {
   format: typeof FORMAT;
@@ -27,6 +31,8 @@ export interface Save {
   ease: Ease;
   skill: Skill;
   rating: Rating;
+  /** How well the player does in practice games, where help is allowed. Only used to choose the strength of the opponent. */
+  practice: Rating;
   /** Strength at the end of each day with a rated game. */
   days: { d: number; r: number }[];
   /** Day on which anything was done last. */
@@ -50,7 +56,7 @@ export interface Save {
   buzz: boolean;
 }
 export const fresh = (): Save => ({
-  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), days: [], last: 0, cards: {}, seen: {}, openings: [], endings: {}, classics: {},
+  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), practice: newRating(1000), days: [], last: 0, cards: {}, seen: {}, openings: [], endings: {}, classics: {},
   stations: {}, games: [], live: null, done: [], pace: 14, tasks: 0, sound: true, buzz: true,
 });
 
@@ -70,6 +76,7 @@ export function read(text: string | null): Save | null {
   if (!STATIONS.some((x) => x.id === s.entry)) s.entry = f.entry;
   if (!['locker', 'normal', 'fordernd'].includes(s.ease)) s.ease = 'normal';
   if (!isRecord(s.rating) || !num(s.rating.m) || !num(s.rating.sd) || !num(s.rating.n)) s.rating = f.rating;
+  if (!isRecord(s.practice) || !num(s.practice.m) || !num(s.practice.sd) || !num(s.practice.n)) s.practice = { ...s.rating };
   if (!isRecord(s.skill) || !isRecord(s.skill.all) || !num(s.skill.all.m) || !num(s.skill.all.v) || !isRecord(s.skill.by)) s.skill = f.skill;
   s.cards = keep<Card>(s.cards, (c) => isRecord(c) && isSlip(c.slip) && (!c.own || (Array.isArray(c.own.good) && typeof c.own.fen === 'string')));
   s.endings = keep<{ slip: Slip; done: number }>(s.endings, (e) => isRecord(e) && isSlip(e.slip));
@@ -78,13 +85,13 @@ export function read(text: string | null): Save | null {
   s.seen = keep<number>(s.seen, num);
   for (const k of ['days', 'openings', 'games', 'done'] as const) if (!Array.isArray(s[k])) (s[k] as unknown[]) = [];
   s.games = s.games.filter((g) => isRecord(g) && Array.isArray(g.moves) && Array.isArray(g.times) && typeof g.start === 'string');
-  if (!isRecord(s.live) || !Array.isArray(s.live.moves) || !Array.isArray(s.live.times)) s.live = null;
+  if (!isRecord(s.live) || !Array.isArray(s.live.moves) || !Array.isArray(s.live.times) || !num(s.live.strength)) s.live = null;
   for (const k of ['last', 'pace', 'tasks'] as const) if (!num(s[k])) s[k] = f[k];
   return s;
 }
 /** All apps share the browser's storage, so old things go once they no longer help. */
-export const KEEP_GAMES = 150;
+export const KEEP_GAMES = 150, KEEP_LOOKS = 12;
 export function trim(s: Save, now: number): Save {
   const day = dayOf(now), seen = Object.entries(s.seen).filter(([, d]) => day - d < 200);
-  return { ...s, games: s.games.slice(-KEEP_GAMES), done: s.done.slice(-20), days: s.days.slice(-400), seen: Object.fromEntries(seen) };
+  return { ...s, games: s.games.slice(-KEEP_GAMES).map((g, i, all) => { if (i >= all.length - KEEP_LOOKS || !g.curve) return g; const { curve: _, stops: __, ...rest } = g; return rest; }), done: s.done.slice(-20), days: s.days.slice(-400), seen: Object.fromEntries(seen) };
 }

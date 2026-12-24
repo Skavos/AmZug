@@ -1,37 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { STATIONS } from '../src/core/foes.ts';
 import { dayOf } from '../src/core/memory.ts';
-import { DUE_MOST, did, due, finished, foeFor, learned, LEVELS, makeRound, next, openClassics, openingLesson, place, placing, PLACING, ROUND, solved, TARGET, type Item } from '../src/core/plan.ts';
+import { DUE_MOST, due, foeFor, LEVELS, makeRound, place, PLACING, ROUND, solved, TARGET, type Item } from '../src/core/plan.ts';
 import { expected } from '../src/core/rating.ts';
-import { rng, type Rng } from '../src/core/rng.ts';
-import { fresh, read, trim, type Save } from '../src/core/save.ts';
+import { rng } from '../src/core/rng.ts';
+import { fresh, read, type Save } from '../src/core/save.ts';
 import { chance, newSkill, strengthIn } from '../src/core/skill.ts';
-import { DAY, MON, paper, solves, type Person } from './helpers.ts';
-
-const big = paper(9000, rng(1));
-/** Somebody starts the app, says how well he plays and solves the first tasks. */
-function start(p: Person, said: number, r: Rng): Save {
-  let s: Save = { ...fresh(), skill: newSkill(said, 250) };
-  for (let n = 0; n < PLACING; n++) { const it = placing(s, big, r, n)!; s = solved(s, it, { right: r() < solves(p, (it as Item & { k: 'task' }).task), helped: false, seconds: 12 }, MON); }
-  return place(s);
-}
-/** Plays rounds and answers as this person would. Things that come back are known with the chance memory gives them. */
-function days(s: Save, p: Person, from: number, n: number, perDay: number, r: Rng, watch?: (it: Item, right: boolean) => void): Save {
-  for (let d = 0; d < n; d++) for (let k = 0; k < perDay; k++) {
-    const now = MON + (from + d) * DAY + k * 6e5;
-    for (const it of makeRound(s, big, now, r)) {
-      const right = it.k === 'task' ? r() < (it.back ? 0.88 : solves(p, it.task)) : r() < 0.85;
-      watch?.(it, right);
-      s = solved(s, it, { right, helped: false, seconds: 8 + r() * 15 }, now);
-    }
-    s = did(s, 'round', now);
-  }
-  return s;
-}
-const PEOPLE: [string, Person, number][] = [
-  ['Anfänger, schätzt sich richtig ein', { m: 620, by: {} }, 650], ['Anfänger, überschätzt sich', { m: 700, by: {} }, 1300], ['Gelegenheitsspieler', { m: 1000, by: { fork: -200 } }, 950],
-  ['Geübter, unterschätzt sich', { m: 1500, by: { mate: 150 } }, 950], ['Vereinsspieler', { m: 1850, by: { discovered: -180 } }, 1700],
-];
+import { DAY, MON, type Person } from './helpers.ts';
+import { big, days, PEOPLE, start } from './people.ts';
 
 describe('Einstufung', () => {
   for (const [name, p, said] of PEOPLE) it(`${name}: nach ${PLACING} Aufgaben ungefähr richtig, nach einer Woche genau`, () => {
@@ -119,45 +95,6 @@ describe('Gegner', () => {
   it('die Strecke steigt in gleichmäßigen Schritten', () => { for (let i = 1; i < STATIONS.length; i++) { const d = STATIONS[i]!.strength - STATIONS[i - 1]!.strength; expect(d).toBeGreaterThanOrEqual(150); expect(d).toBeLessThanOrEqual(200); } });
 });
 
-/** Four months of the whole app: rounds, games, lessons. */
-function career(p: Person, said: number, months: number, seed: number, grow = 0): { s: Save; steps: string[]; seen: Set<string> } {
-  const r = rng(seed); let s = start(p, said, r); const steps: string[] = [], seen = new Set<string>();
-  for (let d = 0; d < months * 30; d++) {
-    if (r() < 0.3) continue; // Not every day.
-    p.m += grow;
-    for (let k = 0; k < 3; k++) {
-      const now = MON + d * DAY + k * 6e5, x = next(s, now); steps.push(x.do); seen.add(x.do);
-      if (x.do === 'round') s = days(s, p, d, 1, 1, r);
-      else if (x.do === 'game') {
-        const f = STATIONS.find((y) => y.id === x.foe)!, w = r(), e = expected(p.m, f.strength), score = w < e - 0.05 ? 1 : w < e + 0.05 ? 0.5 : 0;
-        s = { ...s, live: { start: '', moves: ['e2e4'], side: 'white', times: [], foe: x.foe, rated: x.rated, seed: 1, helped: 0 } };
-        s = finished(s, { score, end: 'mate', accuracy: null }, now);
-        s = { ...s, games: s.games.map((g) => ({ ...g, looked: true })) };
-      } else if (x.do === 'opening') { const l = openingLesson(s, x.id)!; for (const n of l.nodes) s = learned(s, n, true, now); s = did(s, 'opening', now); }
-      else if (x.do === 'ending') { s = { ...s, endings: { ...s.endings, [x.id]: { slip: { due: d + 1e5, s: 9, d: 5, n: 1, lapses: 0, last: now }, done: 1 } } }; s = did(s, 'ending', now); }
-      else if (x.do === 'classic') { s = did({ ...s, classics: { ...s.classics, [x.id]: { found: 3, of: 6 } } }, 'classic', now); }
-    }
-    s = trim(s, MON + d * DAY);
-  }
-  return { s, steps, seen };
-}
-describe('Über Monate', () => {
-  it('kommt alles vor, Runden und Partien am meisten', () => {
-    const { steps, seen } = career({ m: 1050, by: {} }, 950, 4, 5), n = (k: string): number => steps.filter((x) => x === k).length / steps.length;
-    for (const k of ['round', 'game', 'opening', 'ending', 'classic']) expect(seen).toContain(k);
-    expect(n('round')).toBeGreaterThan(0.3); expect(n('game')).toBeGreaterThan(0.2); expect(n('opening') + n('ending') + n('classic')).toBeGreaterThan(0.1); expect(n('opening') + n('ending') + n('classic')).toBeLessThan(0.35);
-  });
-  it('jeder Tag beginnt mit einer Runde', () => { const s: Save = { ...place(fresh()), done: [{ k: 'game', d: dayOf(MON) }] }; expect(next(s, MON + DAY).do).toBe('round'); });
-  it('die Spielstärke findet die wahre und folgt ihr', () => {
-    const off: number[] = [], gained: number[] = [];
-    for (let i = 0; i < 12; i++) { const p: Person = { m: 1000, by: {} }, { s } = career(p, 950, 4, 20 + i, 2.5); off.push(s.rating.m - p.m); gained.push(s.rating.m - 1000); }
-    const rms = Math.sqrt(off.reduce((a, b) => a + b * b, 0) / off.length);
-    expect(rms).toBeLessThan(150);
-    expect(gained.filter((x) => x > 60).length).toBeGreaterThanOrEqual(10);
-  });
-  it('wer besser wird, erreicht neue Stationen und öffnet Meisterpartien', () => { const a = career({ m: 900, by: {} }, 950, 1, 3), b = career({ m: 900, by: {} }, 950, 5, 3, 3); expect(openClassics(b.s)).toBeGreaterThan(openClassics(a.s)); });
-  it('der Spielstand bleibt klein und kommt unverändert zurück', () => { const { s } = career({ m: 1200, by: {} }, 1300, 8, 4), t = JSON.stringify(s); expect(t.length).toBeLessThan(400_000); expect(read(t)).toEqual(s); });
-});
 describe('Spielstand', () => {
   it('Fremdes wird abgelehnt, Kaputtes einzeln ersetzt', () => {
     expect(read(null)).toBeNull(); expect(read('{')).toBeNull(); expect(read('{"format":"kilo"}')).toBeNull(); expect(read('[]')).toBeNull();
