@@ -85,6 +85,8 @@ export async function review(p: Play & { halts?: { n: number; cause: Cause }[] }
   const found: (Moment & { w: number })[] = [];
   for (const { i, w } of candidates) {
     const a = await suited(h.slice(0, i + 1), strength, e, v[i]!), why = reproach(h[i]!, p.moves[i]!, v[i + 1] ?? null), gain = merit(h[i]!, a.line);
+    // The better move has to be clearly better after the closer look too.
+    if (a.worth - curve[i + 1]! < limit * 0.6) continue;
     // Nobody at this level sees it, and nothing can be said about it: showing it teaches nothing.
     if (a.good.includes(p.moves[i]!) || (a.findable < 0.08 && !why.text) || (!why.text && !gain.text)) continue;
     const t = p.times[mine.indexOf(i)];

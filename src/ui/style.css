@@ -84,7 +84,7 @@ h1 { font-size: 30px; line-height: 1.1; } h2 { font-size: 20px; line-height: 1.2
 .say { display: grid; grid-template-columns: 52px 1fr; gap: 14px; padding: 14px 16px 0; min-height: 112px; align-items: start; } .say h2 { font-size: 24px; min-height: 29px; } .say p { margin-top: 3px; font-size: 17px; line-height: 1.35; }
 .signal { width: 52px; height: 79px; margin-top: -5px; } .mast { stroke: var(--ink); stroke-width: 5; } .foot { stroke-width: 6; } .plate { fill: #fdfdf7; stroke: #14181a; stroke-width: 2.5; } .edge { stroke: var(--red-lamp); stroke-width: 5; fill: none; } .arm { transform-origin: 20px 20px; transition: transform 380ms cubic-bezier(.3, 1.5, .5, 1); } .lamp { fill: var(--board); stroke: var(--ink); stroke-width: 2.5; transition: fill 160ms; }
 [data-aspect=frei] .arm { transform: rotate(-42deg); } [data-aspect=frei] .lamp { fill: var(--green-lamp); } [data-aspect=halt] .lamp { fill: var(--red-lamp); }
-.desk .keys { padding: 10px 16px 0; min-height: 64px; }
+.desk .keys { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); min-height: 64px; }
 
 /* ---- Pages ---- */
 .bar { display: flex; align-items: center; height: 60px; margin: 0 0 0 -12px; } .bar h1 { font-size: 24px; }
@@ -115,7 +115,7 @@ details { border-top: 1px solid var(--seam); padding: 2px 0; } summary { min-hei
 /* ---- What a game showed ---- */
 .sums li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--seam); } .sums li + li { margin-top: 0; } .sums b { line-height: 1.2; } .sums small { grid-column: 1; font-size: 15px; line-height: 1.25; color: var(--soft); } .sums em { grid-area: 1 / 2 / span 2; display: flex; align-items: center; gap: 6px; font-size: 20px; font-variant-numeric: tabular-nums; } .sums .tick { color: var(--green); } .sums li:not(:has(small)) em { grid-row: 1; }
 .aim { gap: 4px !important; }
-.end .keys { position: sticky; bottom: 0; background: var(--panel); padding-bottom: calc(12px + env(safe-area-inset-bottom)); margin-bottom: calc(-16px - env(safe-area-inset-bottom)); }
+main > .keys { position: sticky; bottom: 0; z-index: 2; background: var(--panel); padding-bottom: calc(12px + env(safe-area-inset-bottom)); margin-bottom: calc(-16px - env(safe-area-inset-bottom)); }
 
 /* ---- A good move runs along the track, a wagon is coupled on. Short, and only then. ---- */
 @media (prefers-reduced-motion: no-preference) {

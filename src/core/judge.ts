@@ -2,7 +2,7 @@ import type { Chess } from 'chessops/chess';
 import { after, ending, fenOf, say } from './chess.ts';
 import type { Engines, Line } from './engines.ts';
 import { achieves, blame, fails, praise, type Said } from './why.ts';
-import { win } from './win.ts';
+import { cpOf, win } from './win.ts';
 
 /** How deep the app looks. Enough to be right about everything a club player can see, quick enough for a phone. */
 export const LOOK = 'depth 13';
@@ -15,10 +15,15 @@ export async function kept(next: Chess, e: Engines): Promise<{ points: number; r
   const reply = (await e.lines(fenOf(next), LOOK))[0]!;
   return { points: 100 - points(reply), reply };
 }
+/** Two searches of the same position differ by a few points. More than that means that one of them missed something. */
+export const DOUBT = 10;
 /** What a move gave away, in points of a hundred. Both sides of the comparison come from searches of the same depth. */
 export interface Verdict { loss: number; best: Line; reply: Line | null; before: number; after: number }
 export async function judge(pos: Chess, uci: string, e: Engines, best?: Line): Promise<Verdict> {
-  const b = best ?? (await e.lines(fenOf(pos), LOOK))[0]!, k = await kept(after(pos, uci), e), before = points(b);
+  const b = best ?? (await e.lines(fenOf(pos), LOOK))[0]!, k = await kept(after(pos, uci), e);
+  let before = points(b);
+  // Before anybody is stopped, the better move has to prove itself from the other side as well.
+  if (uci !== b.uci && before - k.points > DOUBT) before = Math.min(before, (await kept(after(pos, b.uci), e)).points);
   return { loss: uci === b.uci ? 0 : Math.max(0, before - k.points), best: b, reply: k.reply, before, after: k.points };
 }
 
@@ -30,7 +35,7 @@ export const GOOD = 6;
 /** From here on it is a serious mistake. Stronger players are measured by smaller ones. */
 export const slip = (strength: number): number => (strength < 1200 ? 22 : strength < 1600 ? 18 : 14);
 
-export interface Advice { uci: string; /** How many people a bit above the player's level find a good move here. */ findable: number; /** How many of them avoid a serious mistake here. */ safe: number; good: string[]; line: Line }
+export interface Advice { uci: string; /** How many people a bit above the player's level find a good move here. */ findable: number; /** How many of them avoid a serious mistake here. */ safe: number; good: string[]; line: Line; /** What it is worth after both searches. */ worth: number }
 /**
  * The move worth learning here: of all good ones the one that people slightly above the player's level find most often.
  * If the engine's first choice is far better than what they see, that is said by a low `findable`.
@@ -41,11 +46,18 @@ export async function suited(h: readonly Chess[], strength: number, e: Engines, 
   const all = await e.lines(fenOf(pos), LOOK, look.length + 1), seen = new Map(all.map((l) => [l.uci, l]));
   const missing = look.filter((u) => !seen.has(u));
   if (missing.length) for (const l of await e.lines(fenOf(pos), LOOK, missing.length, missing)) seen.set(l.uci, l);
-  const top = Math.max(...[...seen.values()].map(points)), good = [...seen.values()].filter((l) => top - points(l) < GOOD);
   const p = (u: string): number => c.find((x) => x.uci === u)?.p ?? 0;
-  good.sort((a, b) => p(b.uci) - p(a.uci));
+  let top = 0, good: Line[] = [];
+  const sure = new Set<string>();
+  // The move is only recommended once a search from the other side agrees. Otherwise the next one is looked at.
+  for (;;) {
+    top = Math.max(...[...seen.values()].map(points)); good = [...seen.values()].filter((l) => top - points(l) < GOOD).sort((a, b) => p(b.uci) - p(a.uci));
+    const l = good[0]!; if (sure.has(l.uci)) break;
+    const k = await kept(after(pos, l.uci), e); sure.add(l.uci);
+    if (points(l) > k.points) seen.set(l.uci, { ...l, mate: points(l) - k.points > DOUBT ? null : l.mate, cp: cpOf(k.points) });
+  }
   const known = [...seen.values()].reduce((s, l) => s + p(l.uci), 0), safe = [...seen.values()].filter((l) => top - points(l) < slip(strength)).reduce((s, l) => s + p(l.uci), 0);
-  return { uci: good[0]!.uci, safe: known > 0 ? safe / known : 1, findable: good.reduce((s, l) => s + p(l.uci), 0), good: good.map((l) => l.uci), line: good[0]! };
+  return { uci: good[0]!.uci, safe: known > 0 ? safe / known : 1, findable: good.reduce((s, l) => s + p(l.uci), 0), good: good.map((l) => l.uci), line: good[0]!, worth: points(good[0]!) };
 }
 
 /** Why this move was a mistake, in one or two sentences. Empty when nothing certain can be said. */

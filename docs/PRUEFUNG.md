@@ -12,6 +12,14 @@
 | Stimmen die Sätze zu Fehlern und guten Zügen? | Jeder Satz wird aus dem Brett berechnet und an Hand gebauter Stellungen und aller Aufgaben geprüft | `why.test.ts` |
 | Sind die Endspiele gewonnen oder zu halten? | Tiefe Suche | `content.test.ts` |
 | Stimmt „du stehst besser“ am Anfang einer Kurzpartie? | Tiefe Suche | `scenes.test.ts` |
+| Hält der Rat auch einem zweiten Blick stand? | Ein Motor, der sich irrt, darf keinen falschen Rat auslösen | `judge.test.ts` |
+| Stimmt der Rückblick nach ganzen Partien? | 18 Partien von 700 bis 1700, danach tiefer nachgerechnet. Sechs davon laufen bei jedem Test mit | `truth.test.ts` |
+
+**Gemessen am 24. Dezember 2026** (Punkte: So viele von 100 holen Menschen im Schnitt aus einer Stellung.)
+- Aufgaben: Die Lösungen liegen im Schnitt 0,4 Punkte unter dem besten Zug. 17 Aufgaben waren nicht eindeutig genug und sind draußen.
+- Empfohlene Züge: 480 Stellungen aus Partien von 700 bis 1700. Der Rat liegt im Schnitt etwa 1,1 Punkte unter dem besten Zug. Das ist gewollt, denn unter gleich guten Zügen nimmt die App den, der am leichtesten zu finden ist.
+- Halt: 62 Mal, davon kein Mal zu Unrecht. Kein grober Fehler ging ohne Halt durch.
+- **Gefunden und behoben:** In einer von 240 Stellungen riet die App zu einem Zug, der die Dame verliert. Der Motor hatte Reste früherer Suchen im Speicher. Jetzt beginnt jede Suche leer, und jeder Rat und jeder Halt wird aus der Sicht des Gegners gegengeprüft. In den nächsten 240 Stellungen lag der Rat nur in zwei fast leeren, verlorenen Endspielen daneben.
 
 ## Stimmt die Spielstärke?
 | Frage | Wie geprüft | Wo |
@@ -19,6 +27,8 @@
 | Sind die Gegner so stark, wie dasteht? | Hunderte Partien gegeneinander, daraus die Stärken berechnet | `tools/matches.ts` |
 | Verändert die Eigenart eines Gegners seine Stärke? | Jeder spielt gegen dieselbe Stärke ohne Eigenart | `tools/habits.ts` |
 | Findet die App die wahre Stärke eines Spielers? | Simulierte Leute von 500 bis 2000 spielen über Monate | `career.test.ts` |
+
+Die Eigenarten ändern die Stärke kaum: In 1854 Partien lagen neun von zehn Gegnern im Schnitt höchstens 32 Punkte neben ihrer Zahl, das ist im Rahmen des Zufalls. Emil spielt etwa 50 Punkte stärker, als dasteht. Zwischen zwei Stationen liegen 150.
 
 Die Zahlen passen grob zu Lichess, auf etwa 150 Punkte genau. Bei Chess.com liegen dieselben Leute meist niedriger.
 

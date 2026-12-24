@@ -31,7 +31,8 @@ class Fish {
     const j = this.now = this.jobs.shift() ?? null;
     if (!j) return;
     this.found = [];
-    for (const m of [`setoption name MultiPV value ${j.n}`, `position fen ${j.fen}`, `go ${j.limit}${j.only.length ? ` searchmoves ${j.only.join(' ')}` : ''}`]) this.w!.postMessage(m);
+    // Forgets what it saw before. Leftovers from other positions once made it praise a move that loses the queen.
+    for (const m of ['ucinewgame', `setoption name MultiPV value ${j.n}`, `position fen ${j.fen}`, `go ${j.limit}${j.only.length ? ` searchmoves ${j.only.join(' ')}` : ''}`]) this.w!.postMessage(m);
   }
   private hear(l: string): void {
     if (l === 'uciok') { this.ready = true; this.go(); return; }

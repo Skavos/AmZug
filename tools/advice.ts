@@ -32,13 +32,13 @@ const s = await open(), said = await Promise.all([0, 1, 2].map(async (w) => {
   return mine.map((c, i) => ({ ...c, ...out[i]! }));
 }));
 await s.close();
-const all = said.flat(), value = async (p: Chess, uci: string): Promise<number> => { const q = after(p, uci), e = ending(q); return e ? (e === 'mate' ? 100 : 50) : 100 - win((await sf.lines(fenOf(q), 'nodes 600000'))[0]!.cp); };
+const all = said.flat(), value = async (sf: Stock, p: Chess, uci: string): Promise<number> => { const q = after(p, uci), e = ending(q); return e ? (e === 'mate' ? 100 : 50) : 100 - win((await sf.lines(fenOf(q), 'nodes 600000'))[0]!.cp); };
 let sum = 0, worst = 0; const over: string[] = [], wrong: string[] = [], missed: string[] = []; let halts = 0;
-for (const c of all) {
-  const p = read(c.fens.at(-1)!), top = win((await sf.lines(fenOf(p), 'nodes 600000'))[0]!.cp), l = Math.max(0, top - (await value(p, c.advice))), own = Math.max(0, top - (await value(p, c.uci))), bar = slip(c.level);
+await Promise.all([sf, new Stock({ Hash: 32 }), new Stock({ Hash: 32 })].map(async (sf, w) => { for (const c of all.filter((_, i) => i % 3 === w)) {
+  const p = read(c.fens.at(-1)!), top = win((await sf.lines(fenOf(p), 'nodes 600000'))[0]!.cp), l = Math.max(0, top - (await value(sf, p, c.advice))), own = Math.max(0, top - (await value(sf, p, c.uci))), bar = slip(c.level);
   sum += l; worst = Math.max(worst, l); if (l > 10) over.push(`${fenOf(p)}  Rat ${say(p, c.advice)} kostet ${l.toFixed(0)}`);
   if (c.loss >= bar) { halts++; if (own < bar / 2) wrong.push(`${fenOf(p)}  Halt bei ${say(p, c.uci)}, App ${c.loss.toFixed(0)}, tief ${own.toFixed(0)}`); } else if (own > bar * 1.6) missed.push(`${fenOf(p)}  kein Halt bei ${say(p, c.uci)}, App ${c.loss.toFixed(0)}, tief ${own.toFixed(0)}`);
-}
+} sf.quit(); }));
 console.log(`${all.length} Stellungen. Der empfohlene Zug kostet im Schnitt ${(sum / all.length).toFixed(2)} von 100 Punkten, höchstens ${worst.toFixed(0)}. Mehr als 10: ${over.length}. Halt: ${halts}, davon zu Unrecht ${wrong.length}. Grobe Fehler ohne Halt: ${missed.length}.`);
 for (const x of [...over, ...wrong, ...missed]) console.log(x);
-sf.quit(); process.exit(0);
+process.exit(0);

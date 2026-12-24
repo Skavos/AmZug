@@ -39,7 +39,7 @@ export class Stock {
           found[Number(get('multipv') ?? 1) - 1] = { uci: pv[0]!, mate: mate === undefined ? null : Number(mate), cp: mate === undefined ? Number(get('cp')) : Math.sign(Number(mate) || -1) * 10000, pv, depth: Number(get('depth')) };
         } else if (l.startsWith('bestmove')) { this.hear = null; ok(found.filter(Boolean)); }
       };
-      this.say(`setoption name MultiPV value ${n}`);
+      this.say('ucinewgame'); this.say(`setoption name MultiPV value ${n}`);
       this.say(`position fen ${fen}`);
       this.say(`go ${limit}${only.length ? ` searchmoves ${only.join(' ')}` : ''}`);
     });
