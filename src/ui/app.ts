@@ -92,7 +92,7 @@ export class App {
       case 'round': go(round(this)); break;
       case 'focus': go(round(this, x.motifs)); break;
       case 'game': choose(this, x.foe, x.kind); break;
-      case 'opening': go(opening(this, x.id)); break;
+      case 'opening': go(opening(this, x.id, x.line)); break;
       case 'ending': go(endgame(this, x.id)); break;
       case 'classic': go(classic(this, x.id)); break;
     }
@@ -100,6 +100,7 @@ export class App {
   stuck(): void { this.show('ergebnis', pages.trouble(this)); }
   line(): void { this.show('strecke', pages.line(this)); }
   openings(): void { this.show('eroeffnungen', pages.openings(this)); }
+  opening(id: string): void { this.show('eroeffnungen', pages.opening(this, id), () => this.openings()); }
   endings(): void { this.show('endspiele', pages.endings(this)); }
   classics(): void { this.show('meister', pages.classics(this)); }
   standing(): void { this.show('stand', pages.standing(this)); }

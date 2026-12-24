@@ -21,7 +21,7 @@ export const STUDIES: { topic: string; list: Study[] }[] = [
     { so: 'Sonst kommt die Erklärung nach deinem Versuch', found: 'Erst versuchen, dann erklärt bekommen wirkt besser als umgekehrt (g = 0,36).', by: 'Sinha und Kapur 2021', url: 'https://ouci.dntb.gov.ua/works/4KnMgZq7' },
   ] },
   { topic: 'Rückmeldung', list: [
-    { so: 'Nach einer Aufgabe kommt sie sofort und mit Grund', found: 'Wer sofort erfährt, was falsch war, kommt am schnellsten ans Ziel.', by: 'Corbett und Anderson', url: 'https://www.public.asu.edu/~kvanlehn/ITScourse2009/Readings/Anderson%20Corbett%20Koedinger%20Pelletier%201995.pdf' },
+    { so: 'Nach einer Aufgabe kommt sie sofort und mit Grund', found: 'Wer sofort erfährt, was falsch war, lernt am schnellsten.', by: 'Corbett und Anderson', url: 'https://www.public.asu.edu/~kvanlehn/ITScourse2009/Readings/Anderson%20Corbett%20Koedinger%20Pelletier%201995.pdf' },
     { so: 'Nach einer Wertungspartie kommt sie erst am Ende', found: 'Ob sofort oder später besser ist, geht in 39 Studien auseinander. Darum gibt es beides.', by: 'Smith und Kimball 2010', url: 'https://www.ou.edu/memorylab/pdfs/SmithKimball_2010_LearningFromFeedback_ms.pdf' },
     { so: 'Halt stellt eine Frage, bevor er etwas zeigt', found: 'Sich selbst etwas zu erklären hilft beim Lernen (g = 0,55).', but: 'Meist mit Studierenden geprüft.', by: 'Bisra u. a. 2018', url: 'https://doi.org/10.1007/s10648-018-9434-x' },
   ] },
@@ -34,7 +34,7 @@ export const STUDIES: { topic: string; list: Study[] }[] = [
   { topic: 'Dranbleiben', list: [
     { so: 'Es gibt keine Serien und keine Tagesziele', found: 'Eine gerissene Serie nimmt Lust, am meisten, wenn man sich selbst die Schuld gibt.', but: 'Kurze Serien im Versuch.', by: 'Silverman und Barasch 2023', url: 'https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions' },
     { so: 'Nach einer Niederlage steht etwas Kurzes bereit', found: 'Viele hören gerade nach einer Niederlage auf, andere spielen dann, bis sie gewinnen.', but: 'Daten von Chess.com, kein Versuch.', by: 'Avoyan u. a. 2020', url: 'https://www.cesifo.org/DocDL/cesifo1_wp8603.pdf' },
-    { so: 'Das nächste Ziel ist immer zu sehen', found: 'Kurz vor einem Bestwert spielen Leute länger, danach hören sie eher auf. Das zeigen 133 Millionen Schachpartien.', by: 'Anderson und Green 2018', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5828569' },
+    { so: 'Der Abstand zur nächsten Station ist immer zu sehen', found: 'Kurz vor einem Bestwert spielen Leute länger, danach hören sie eher auf. Das zeigen 133 Millionen Schachpartien.', by: 'Anderson und Green 2018', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5828569' },
     { so: 'Es gibt keine Kisten, Münzen und Erinnerungen', found: 'Können, freie Wahl und passende Aufgaben tragen gesunde Begeisterung. Druck führt eher zu zwanghafter.', but: 'Befragungen.', by: 'Przybylski u. a. 2009', url: 'https://cyberpsychology.eu/article/download/13600/32650/32119' },
   ] },
 ];

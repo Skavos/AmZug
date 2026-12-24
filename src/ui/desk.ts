@@ -20,6 +20,7 @@ export class Desk {
   private readonly below = h('div', { class: 'below' });
 
   constructor(side: Color) {
+    if (import.meta.env.DEV) Object.assign(window, { desk: this });
     this.board = new Board(side);
     this.frame.append(this.board.el);
     this.el = h('main', { class: 'desk' }, this.top, this.frame, h('section', { class: 'say', 'aria-live': 'polite' }, this.signal.el, h('div', {}, this.head, this.text, this.below)), this.keys);

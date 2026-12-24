@@ -56,7 +56,7 @@ export function end(app: App, ...top: (HTMLElement | null)[]): void {
 
 /** First start: one question, ten tasks, then a place on the line. */
 export function welcome(app: App): void {
-  const el = h('main', { class: 'welcome' }, h('h1', {}, 'Am Zug'), h('p', { class: 'lead' }, 'Schach, das sich dir anpasst.'), h('h2', {}, 'Wie gut spielst du?'),
+  const el = h('main', { class: 'welcome' }, h('h1', {}, 'Am Zug'), h('p', { class: 'lead' }, 'Aufgaben und Gegner, die zu deiner Stärke passen.'), h('h2', {}, 'Wie gut spielst du?'),
     h('div', { class: 'list' }, LEVELS.map((l) => h('button', { class: 'row', onclick: () => { app.store({ ...app.save, skill: newSkill(l.m, 250) }); void placement(app); } }, h('b', {}, l.label)))),
     h('p', { class: 'soft' }, 'Danach kommen zehn Aufgaben. Sie werden schwerer oder leichter, bis sie passen.'));
   app.show('start', el);
@@ -73,5 +73,5 @@ async function placement(app: App): Promise<void> {
   }
   app.store(did(place(app.save), 'round', Date.now()));
   const s = app.save, about = String(Math.round(s.rating.m / 50) * 50), first = STATIONS.find((x) => x.id === s.entry)!;
-  end(app, h('section', { class: 'result' }, h('p', {}, 'Du spielst etwa wie'), flaps(about, '1000'), h('p', {}, `Deine Strecke beginnt bei ${first.name}. Jede gewonnene Wertungspartie bringt dich eine Station weiter.`), h('p', { class: 'soft' }, 'Die Zahl ist eine erste Schätzung. Nach ein paar Partien stimmt sie genauer.')));
+  end(app, h('section', { class: 'result' }, h('p', {}, 'Deine Spielstärke ist etwa'), flaps(about, '1000'), h('p', {}, `Deine Strecke beginnt bei ${first.name}. Jede gewonnene Wertungspartie bringt dich eine Station weiter.`), h('p', { class: 'soft' }, 'Die Zahl ist eine erste Schätzung. Nach ein paar Partien stimmt sie genauer.')));
 }

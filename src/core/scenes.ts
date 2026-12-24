@@ -43,7 +43,7 @@ const EINEN_MEHR: Record<Role, string> = { ...DEN, pawn: 'einen Bauern', knight:
 const EIN: Record<Role, string> = { pawn: 'ein Bauer', knight: 'ein Springer', bishop: 'ein Läufer', rook: 'ein Turm', queen: 'eine Dame', king: '' };
 
 /** How a position stands, in words. */
-export const stands = (points: number): string => (points >= 88 ? 'klar besser' : points >= 60 ? 'besser' : points > 40 ? 'ausgeglichen' : points > 12 ? 'schlechter' : 'klar schlechter');
+export const stands = (points: number): string => (points > 88 ? 'klar besser' : points >= 60 ? 'besser' : points > 40 ? 'ausgeglichen' : points >= 12 ? 'schlechter' : 'klar schlechter');
 /** Less than this nobody notices over the board. */
 export const SAME = 8;
 export type Course = 'besser' | 'gehalten' | 'schlechter';

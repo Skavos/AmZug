@@ -4,16 +4,16 @@ import { CLASSICS } from './classics.ts';
 import { ENDINGS } from './endings.ts';
 import { STATIONS, stationById, type Station } from './foes.ts';
 import { dayOf, isDue, outcome, recall, review, settled, type Slip } from './memory.ts';
-import { OPENINGS } from './openings.ts';
+import { fits, OPENINGS, type Opening, type Play } from './openings.ts';
 import { expected, rate, rested } from './rating.ts';
 import { STRONGEST, WEAKEST } from './player.ts';
-import { NODES, nodeById, readLine, type Node } from './repertoire.ts';
+import { nodeAt, nodeById, readLine, type Node } from './repertoire.ts';
 import type { Review } from './review.ts';
 import { follow, type Tally } from './aim.ts';
 import type { Motif, Said } from './why.ts';
 import { share, type Mood } from './scenes.ts';
 import { shuffle, type Rng } from './rng.ts';
-import { kindOf, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
+import { kindOf, type Book, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
 import { chance, learn } from './skill.ts';
 import type { Task } from './tasks.ts';
 
@@ -37,7 +37,7 @@ export type Item =
 /** What is due, the most forgotten first, own mistakes before all else. */
 export function due(s: Save, now: number): string[] {
   const rank = (id: string): number => (id[0] === 'm' ? 0 : id[0] === 'o' ? 1 : 2);
-  return Object.entries(s.cards).filter(([id, c]) => isDue(c.slip, now) && (id[0] !== 'm' || c.own) && (id[0] !== 'o' || nodeById(id.slice(2)) !== undefined))
+  return Object.entries(s.cards).filter(([id, c]) => isDue(c.slip, now) && (id[0] !== 'm' || c.own) && (id[0] !== 'o' || learns(s, nodeById(id.slice(2)))))
     .map(([id, c]) => ({ id, r: recall(c.slip, now) + rank(id) * 0.12 })).sort((a, b) => a.r - b.r).map((x) => x.id);
 }
 function itemOf(s: Save, bank: Bank, id: string): Item | null {
@@ -198,42 +198,84 @@ export function partnerFor(s: Save): Station {
 
 // ---- Openings ----
 /** What is learned first: one answer for the most frequent situations, then the rest. */
-export const ORDER = ['italienisch', 'offen', 'damengambit', 'sizilianisch', 'russisch', 'franzoesisch', 'carokann', 'skandinavisch', 'flanke'];
+export const ORDER = ['italienisch', 'london', 'offen', 'caro', 'damengambit', 'sizilianisch', 'london-indisch', 'russisch', 'franzoesisch', 'london-rest', 'carokann', 'skandinavisch', 'flanke'];
+/** The openings that go with what the player has chosen, in the order they are learned. */
+export const repertoire = (p: Play): Opening[] => ORDER.map((id) => OPENINGS.find((o) => o.id === id)!).filter((o) => fits(o, p));
+/** Moves of an opening the player no longer plays stay stored but do not come back. */
+const learns = (s: Save, n: Node | undefined): boolean => n !== undefined && fits(n.opening, s.play);
 /** How many own moves deep it goes. Below club level games leave the known paths early, tactics help more there. */
 export const depthFor = (strength: number): number => (strength < 900 ? 4 : strength < 1200 ? 5 : strength < 1500 ? 7 : 99);
 export interface Lesson { opening: string; line: number; name: string; nodes: Node[]; fresh: number }
-/** The next line with something new in it, or null when all is known to the depth that helps now. */
-export function openingLesson(s: Save, only?: string): Lesson | null {
-  const deep = depthFor(s.rating.m);
-  for (const id of only ? [only] : ORDER) {
-    const o = OPENINGS.find((x) => x.id === id)!;
-    for (const [line, l] of o.lines.entries()) {
-      const nodes = nodesOf(o.side, l.moves).filter((n) => n.depth < deep), fresh = nodes.filter((n) => !s.cards[`o:${n.id}`]).length;
-      if (fresh) return { opening: id, line, name: l.name, nodes, fresh };
-    }
+/** The next line with something new in it, or null when all is known to the depth that helps now. One line can also be asked for, known or not. */
+export function openingLesson(s: Save, only?: string, line?: number): Lesson | null {
+  for (const o of only ? OPENINGS.filter((x) => x.id === only) : repertoire(s.play)) for (const [i, l] of o.lines.entries()) {
+    if (line !== undefined && i !== line) continue;
+    const nodes = lineNodes(s, o, i), fresh = nodes.filter((n) => !s.cards[`o:${n.id}`]).length;
+    if (fresh || line !== undefined) return { opening: o.id, line: i, name: l.name, nodes, fresh };
   }
   return null;
 }
-export function nodesOf(side: Color, moves: string): Node[] {
+/** The own moves of a line, as deep as it helps at this level. */
+export const lineNodes = (s: Save, o: Opening, i: number): Node[] => nodesOf(o, o.lines[i]!.moves).filter((n) => n.depth < depthFor(s.rating.m));
+export function nodesOf(o: Opening, moves: string): Node[] {
   let pos = readFen(START);
-  const out: Node[] = [];
+  const out: Node[] = [], play = { white: o.choice === 'd4' ? 'd4' : 'e4', black: o.choice === 'c6' ? 'c6' : 'e5' } as const;
   for (const step of readLine(moves)) {
-    const n = step.why ? nodeById(`${side[0]}:${keyOf(pos)}`) : undefined;
+    const n = step.why ? nodeAt(o.side, keyOf(pos), play) : undefined;
     if (n) out.push(n);
     pos = after(pos, n?.move ?? uci(pos, step.san));
   }
   return out;
 }
 const uci = (pos: Chess, san: string): string => uciOf(pos, parseSan(pos, san) as NormalMove);
-/** Share of the moves to learn at this level that are known. For the map. */
+/** How many of the moves worth learning at this level are known. Moves that several lines share count once. */
 export function known(s: Save, id: string): { have: number; of: number } {
-  const n = NODES.filter((x) => x.opening.id === id && x.depth < depthFor(s.rating.m));
-  // Lines share their first moves, and those belong to the first opening that has them.
-  return { have: n.filter((x) => s.cards[`o:${x.id}`]).length, of: n.length };
+  const o = OPENINGS.find((x) => x.id === id)!, n = new Set(o.lines.flatMap((_, i) => lineNodes(s, o, i).map((x) => x.id)));
+  return { have: [...n].filter((x) => s.cards[`o:${x}`]).length, of: n.size };
+}
+/** How it went with the learned openings in the last real games. Null while there are too few to say anything. */
+export function inGames(s: Save): { games: number; right: number; of: number } | null {
+  const b = s.games.flatMap((g) => (g.book ? [g.book] : [])).slice(-10);
+  return b.length < 3 ? null : { games: b.length, right: b.reduce((n, x) => n + x.right, 0), of: b.reduce((n, x) => n + x.right + (x.missed ? 1 : 0), 0) };
 }
 export function learned(s: Save, n: Node, right: boolean, now: number): Save {
   const id = `o:${n.id}`, old = s.cards[id];
   return { ...s, cards: { ...s.cards, [id]: { slip: review(old?.slip ?? null, right ? 'right' : 'missed', now) } }, openings: [...new Set([...s.openings, n.opening.id])] };
+}
+
+/**
+ * What of the learned opening came up in a game. It ends with the first own move that differs, or when the opponent leaves
+ * the known paths. Another first move is a choice and no mistake.
+ */
+export function bookOf(s: Save, g: Pick<Game, 'start' | 'moves' | 'side'>): Book | null {
+  if (g.start !== START) return null;
+  let pos = readFen(START), right = 0;
+  for (const [i, m] of g.moves.entries()) {
+    if (pos.turn === g.side) {
+      const n = nodeAt(g.side, keyOf(pos), s.play);
+      if (!n || !s.cards[`o:${n.id}`]) break;
+      if (n.move !== m) return n.depth || right ? { right, missed: { id: n.id, n: Math.floor(i / 2) + 1 } } : null;
+      right++;
+    }
+    pos = after(pos, m);
+  }
+  return right ? { right } : null;
+}
+/** A move found in a real game is the best test of memory there is, so it counts like one, once a day. */
+function remember(s: Save, g: Pick<Game, 'start' | 'moves' | 'side'>, b: Book | null, now: number): Save['cards'] {
+  if (!b) return s.cards;
+  const cards = { ...s.cards };
+  let pos = readFen(START), left = b.right;
+  for (const m of g.moves) {
+    if (pos.turn === g.side) {
+      if (!left--) break;
+      const id = `o:${nodeAt(g.side, keyOf(pos), s.play)!.id}`, c = cards[id]!;
+      if (dayOf(c.slip.last) < dayOf(now)) cards[id] = { ...c, slip: review(c.slip, 'right', now) };
+    }
+    pos = after(pos, m);
+  }
+  if (b.missed) { const id = `o:${b.missed.id}`, c = cards[id]!; cards[id] = { ...c, slip: review(c.slip, 'missed', now) }; }
+  return cards;
 }
 
 // ---- Endgames and famous games ----
@@ -277,8 +319,8 @@ export interface Finish { score: number; end: string; /** Null when the game was
 export function finished(s: Save, f: Finish, now: number): Save {
   const l = s.live;
   if (!l) return s;
-  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, halts = [], saved = [], short, ...play } = l, to = f.curve?.at(-1);
-  const game: Game = { ...play, day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(f.tally ? { tally: f.tally } : {}), ...(saved.length ? { saved } : {}), ...(halts.length ? { back: halts.length } : {}), ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}) };
+  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, halts = [], saved = [], short, ...play } = l, to = f.curve?.at(-1), book = bookOf(s, l);
+  const game: Game = { ...play, ...(book ? { book } : {}), day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(f.tally ? { tally: f.tally } : {}), ...(saved.length ? { saved } : {}), ...(halts.length ? { back: halts.length } : {}), ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}) };
   let { rating, practice, days, stations } = s;
   if (l.rated) {
     rating = rate(rated(s, now), l.strength, f.score, f.accuracy ?? undefined);
@@ -294,7 +336,7 @@ export function finished(s: Save, f: Finish, now: number): Save {
     // Eight moves say less than a whole game.
     practice = short ? { ...x, m: (x.m + practice.m) / 2 } : x;
   }
-  const next = (f.stops ?? []).reduce<Save>((x, y) => keep(x, y.own, now), { ...s, live: null, games: [...s.games, game], rating, practice, days, stations });
+  const next = (f.stops ?? []).reduce<Save>((x, y) => keep(x, y.own, now), { ...s, live: null, games: [...s.games, game], rating, practice, days, stations, cards: remember(s, l, book, now) });
   return did({ ...next, ...follow(next, f.tally, day) }, 'game', now);
 }
 const NIMBLE = 125;
@@ -303,7 +345,7 @@ const rated = (s: Save, now: number): Save['rating'] => (s.last ? rested(s.ratin
 // ---- What comes next ----
 export type Step =
   | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'round' } | { do: 'focus'; motifs: Motif[] } | { do: 'game'; foe: string; kind: Kind }
-  | { do: 'opening'; id: string } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
+  | { do: 'opening'; id: string; line?: number } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
 /**
  * The one button. A round to warm up, a game, a look back at it, and now and then something new. After a game that ended
  * in an endgame an endgame fits, after one that went wrong early an opening does.
@@ -332,7 +374,7 @@ function lesson(s: Save, now: number, g: Game | undefined): Step | null {
   const o = openingLesson(s), e = endingFor(s, now), c = classicFor(s), kinds = s.done.filter((x) => ['opening', 'ending', 'classic'].includes(x.k)).map((x) => x.k);
   const options: { step: Step; w: number }[] = [];
   const ago = (k: string): number => { const i = kinds.lastIndexOf(k as 'opening'); return i < 0 ? 4 : kinds.length - i; };
-  if (o) options.push({ step: { do: 'opening', id: o.opening }, w: ago('opening') + 1.5 + (o.opening === 'italienisch' ? 1 : 0) });
+  if (o) options.push({ step: { do: 'opening', id: o.opening }, w: ago('opening') + 1.5 + (g?.book?.missed ? 1 : 0) + (o.opening === repertoire(s.play)[0]!.id ? 1 : 0) });
   if (e) options.push({ step: { do: 'ending', id: e }, w: ago('ending') + (g && g.moves.length > 70 ? 2 : 0) });
   if (c) options.push({ step: { do: 'classic', id: c }, w: ago('classic') * 0.8 });
   return options.sort((a, b) => b.w - a.w)[0]?.step ?? null;

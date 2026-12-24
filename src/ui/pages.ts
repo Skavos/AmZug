@@ -1,24 +1,22 @@
 import { HABIT, habits } from '../core/aim.ts';
 import { CLASSICS } from '../core/classics.ts';
-import { after, keyOf, parseSan, read as readFen, say, START, uciOf, type NormalMove } from '../core/chess.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { stationById, STATIONS } from '../core/foes.ts';
-import { classicFor, depthFor, endingFor, gameNext, known, next, openClassics, openingLesson, ORDER, reached, weak, type Step } from '../core/plan.ts';
+import { classicFor, depthFor, endingFor, gameNext, inGames, known, lineNodes, next, openClassics, openingLesson, partnerFor, reached, repertoire, weak, type Step } from '../core/plan.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { shown } from '../core/rating.ts';
-import { readLine } from '../core/repertoire.ts';
 import { dayOf } from '../core/memory.ts';
 import { kindOf, read, type Ease, type Save } from '../core/save.ts';
 import { NAME } from '../core/why.ts';
-import { course } from '../core/scenes.ts';
+import { course, SHORT } from '../core/scenes.ts';
 import type { App } from './app.ts';
-import { alt, bar, face, flaps, go, ICON, lineStrip, plain } from './bits.ts';
+import { alt, bar, face, flaps, go, ICON, lineStrip, plain, track } from './bits.ts';
 import { motifBars, strength } from './charts.ts';
 import { cloudButton, cloudLine } from './cloud.ts';
 import { h, svg } from './dom.ts';
-import { choose } from './game.ts';
+import { choose, playOpening } from './game.ts';
 import { CREDITS, STUDIES } from './studies.ts';
-import { colour, COURSE, foeName, GAME, offer, result } from './words.ts';
+import { colour, COURSE, foeName, GAME, moves, offer, result } from './words.ts';
 
 /** The number is only turned over when it has changed since the last look. */
 let last: string | null = null;
@@ -55,45 +53,37 @@ export function line(app: App): HTMLElement {
   return h('main', { class: 'page' }, bar('Strecke', () => app.home()),
     h('p', { class: 'lead' }, 'Schlag jemanden in einer Wertungspartie, dann gehört dir die Station. Die Spielstärken hier ändern sich nie.'),
     h('ol', { class: 'line' }, [...STATIONS].reverse().map((x) => {
-      const i = STATIONS.indexOf(x), p = i < n ? 'hinter' : i === n ? 'naechste' : 'vor', t = s.stations[x.id], entry = STATIONS.findIndex((y) => y.id === s.entry);
-      const state = t?.won != null ? 'Geschlagen' : i < entry ? 'Übersprungen' : i < n ? 'Vorbei' : t ? `${t.tries === 1 ? 'Ein Versuch' : `${t.tries} Versuche`}` : '';
+      const i = STATIONS.indexOf(x), p = i < n ? 'hinter' : i === n ? 'naechste' : 'vor', t = s.stations[x.id];
+      const state = t?.won != null ? 'Geschlagen' : i < n ? 'Übersprungen' : t ? `${t.tries === 1 ? 'Ein Versuch' : `${t.tries} Versuche`}` : '';
       return h('li', { class: p }, h('button', { onclick: () => choose(app, x.id, p === 'naechste' ? 'rated' : undefined) }, h('i', {}), face(x.id), h('span', {}, h('b', {}, `${x.name}, ${x.strength}`), h('small', {}, [state, x.note].filter(Boolean).join('. ').replace('..', '.'))), Math.abs(x.strength - me) < 75 ? h('em', {}, 'Deine Stärke') : null));
     })));
 }
 
+/** One of two, side by side. */
+const either = (label: string, now: string, list: [string, string][], set: (x: string) => void): HTMLElement => h('div', { class: 'three duo', role: 'radiogroup', 'aria-label': label }, list.map(([id, name]) => h('button', { role: 'radio', 'aria-checked': String(id === now), onclick: () => { if (id !== now) set(id); } }, name)));
 export function openings(app: App): HTMLElement {
-  const s = app.save, lesson = openingLesson(s);
-  const group = (side: 'white' | 'black'): HTMLElement => h('section', {}, h('h2', {}, `Mit ${colour(side)}`), h('div', { class: 'list' }, ORDER.map((id) => OPENINGS.find((o) => o.id === id)!).filter((o) => o.side === side).map((o) => {
+  const s = app.save, lesson = openingLesson(s), g = inGames(s), pick = (p: Partial<Save['play']>): void => { app.store({ ...app.save, play: { ...app.save.play, ...p } }); app.openings(); };
+  const group = (side: 'white' | 'black', choice: HTMLElement): HTMLElement => h('section', {}, h('h2', {}, `Mit ${colour(side)}`), choice, h('div', { class: 'list' }, repertoire(s.play).filter((o) => o.side === side).map((o) => {
     const k = known(s, o.id);
-    return h('button', { class: `row ${lesson?.opening === o.id ? 'lit' : ''}`, onclick: () => app.show('eroeffnungen', oneOpening(app, o.id), () => app.openings()) }, h('b', {}, o.name), h('span', {}, `${k.have} von ${k.of} Zügen`), meter(k.have, k.of));
+    return h('button', { class: `row ${lesson?.opening === o.id ? 'lit' : ''}`, onclick: () => app.opening(o.id) }, h('b', {}, o.name), h('span', {}, `${k.have} von ${k.of} Zügen`), k.have === k.of ? svg(ICON.check, 'tick') : meter(k.have, k.of));
   })));
-  return h('main', { class: 'page' }, bar('Eröffnungen', () => app.home()), h('p', { class: 'lead' }, 'Eine Eröffnung mit Weiß, eine Antwort auf jeden ersten Zug mit Schwarz. Das reicht lange.'), group('white'), group('black'));
+  return h('main', { class: 'page' }, bar('Eröffnungen', () => app.home()),
+    h('p', { class: 'lead' }, g ? `In den letzten ${g.games} Partien hast du ${g.right} von ${g.of} gelernten Zügen gewusst.` : 'Eine Eröffnung mit Weiß, eine Antwort auf jeden ersten Zug mit Schwarz. Das reicht lange.'),
+    group('white', either('Dein erster Zug', s.play.white, [['e4', 'Zuerst e4'], ['d4', 'Zuerst d4']], (x) => pick({ white: x as 'e4' }))),
+    group('black', either('Deine Antwort auf e4', s.play.black, [['e5', 'e5 gegen e4'], ['c6', 'c6 gegen e4']], (x) => pick({ black: x as 'e5' }))));
 }
 const meter = (a: number, b: number): HTMLElement => h('i', { class: 'meter', style: `--w:${b ? Math.round((a / b) * 100) : 0}%` });
 
-/** The lines of an opening as a small railway map: what they share runs together, then they part. */
-function oneOpening(app: App, id: string): HTMLElement {
-  const s = app.save, o = OPENINGS.find((x) => x.id === id)!, deep = depthFor(s.rating.m), l = openingLesson(s, id), X = 46, Y = 58;
-  const rows = o.lines.map((x) => {
-    let pos = readFen(START); const out: { own: boolean; uci: string; text: string; key: string }[] = [];
-    for (const t of readLine(x.moves)) { const m = uciOf(pos, parseSan(pos, t.san) as NormalMove); out.push({ own: Boolean(t.why), uci: m, text: say(pos, m), key: `o:${o.side[0]}:${keyOf(pos)}` }); pos = after(pos, m); }
-    return out.slice(0, deep * 2 + (o.side === 'black' ? 1 : 0));
-  });
-  let svgText = '', marks = '', width = 0;
-  rows.forEach((r, i) => {
-    const same = i ? Math.max(...rows.slice(0, i).map((q) => { let n = 0; while (n < r.length && q[n]?.uci === r[n]!.uci) n++; return n; })) : 0;
-    const from = rows.slice(0, i).findIndex((q) => r.slice(0, same).every((m, n) => q[n]?.uci === m.uci)), y = 26 + i * Y, y0 = 26 + Math.max(0, from) * Y, x = (n: number): number => 20 + n * X;
-    width = Math.max(width, x(r.length) + 12);
-    if (i && same) svgText += `<path class="rail" d="M${x(same - 1)} ${y0}C${x(same - 1) + 22} ${y0} ${x(same - 1) + 6} ${y} ${x(same)} ${y}H${x(r.length - 1)}"/>`;
-    else svgText += `<path class="rail" d="M${x(0)} ${y}H${x(r.length - 1)}"/>`;
-    r.forEach((m, n) => { if (n < same) return; marks += `<circle class="${m.own ? (s.cards[m.key] ? 'have' : 'open') : 'foe'}" cx="${x(n)}" cy="${y}" r="${m.own ? 9 : 5}"/><text x="${x(n)}" y="${y + 27}">${m.text}</text>`; });
-  });
-  const height = rows.length * Y + 12, k = known(s, id);
+/** An opening: what it is about, and every line with its stops. A tap practises that line. */
+export function opening(app: App, id: string): HTMLElement {
+  const s = app.save, o = OPENINGS.find((x) => x.id === id)!, deep = depthFor(s.rating.m), l = openingLesson(s, id);
   return h('main', { class: 'page' }, bar(o.name, () => app.openings()),
     h('ul', { class: 'lead' }, o.plan.map((x) => h('li', {}, x))),
-    h('section', {}, h('h2', {}, `${k.have} von ${k.of} Zügen gelernt`), h('div', { class: 'map', tabindex: '0', role: 'img', 'aria-label': `Zugfolgen: ${o.lines.map((x) => x.name).join(', ')}` }, svg(`<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${svgText}${marks}</svg>`)),
-      deep < 90 ? h('p', { class: 'soft' }, `Bis Zug ${deep}. Mit mehr Spielstärke geht es tiefer.`) : null),
-    h('div', { class: 'keys' }, l ? go(l.name, () => app.do({ do: 'opening', id }), `${l.fresh === 1 ? 'Ein neuer Zug' : `${l.fresh} neue Züge`}`) : h('p', {}, 'Alles gelernt. Die Züge kommen in deinen Runden wieder.')));
+    h('section', {}, h('h2', {}, 'Was der Gegner spielt'), h('div', { class: 'list' }, o.lines.map((x, i) => {
+      const n = lineNodes(s, o, i), have = n.filter((y) => s.cards[`o:${y.id}`]).length;
+      return h('button', { class: `row via ${l?.line === i ? 'lit' : ''}`, 'aria-label': `${x.name}, ${have} von ${n.length} Zügen`, onclick: () => app.do({ do: 'opening', id, line: i }) }, h('b', {}, x.name), h('em', {}, `${have} von ${n.length}`), track(n.map((y) => (s.cards[`o:${y.id}`] ? 'da' : 'offen'))));
+    })), deep < 90 ? h('p', { class: 'soft' }, `Bis zum ${deep}. Zug. Mit mehr Spielstärke geht es tiefer.`) : null),
+    h('div', { class: 'keys' }, l ? go('Lernen', () => app.do({ do: 'opening', id }), `${l.name}: ${l.fresh === 1 ? 'ein neuer Zug' : `${l.fresh} neue Züge`}`) : s.live ? go('Partie fortsetzen', () => app.do({ do: 'resume' }), `Gegen ${foeName(s.live.foe)}`) : go('Damit spielen', () => playOpening(app, id, Math.floor(app.rng() * o.lines.length)), `${SHORT} Züge gegen ${partnerFor(s).name}, etwa 4 Min.`)));
 }
 
 export function endings(app: App): HTMLElement {
@@ -111,17 +101,17 @@ export function classics(app: App): HTMLElement {
 function slips(s: Save): HTMLElement | null {
   const list = habits(s.games).filter((x) => x.now >= 0.1 || (x.was ?? 0) >= 0.1), per = (x: number): string => x.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   if (!list.length && !s.reached.length) return null;
-  return h('section', {}, h('h2', {}, 'Fehler in 40 Zügen'), s.aim ? h('p', {}, `Dein Vorsatz: ${HABIT[s.aim.cause].plan}`) : null,
+  return h('section', {}, h('h2', {}, 'Deine Fehler'), h('p', {}, 'So oft kommen sie in 40 Zügen vor.'), s.aim ? h('p', {}, `Dein Vorsatz: ${HABIT[s.aim.cause].plan}`) : null,
     list.length ? h('ul', { class: 'sums' }, list.map((x) => h('li', {}, h('b', {}, HABIT[x.cause].name), x.was === null ? null : h('small', {}, `Früher ${per(x.was)}`), h('em', {}, x.was !== null && x.now < x.was * 0.7 ? svg(ICON.check, 'tick') : null, per(x.now))))) : null,
     s.reached.length ? h('p', {}, `Geschafft: ${s.reached.slice(-3).map((x) => `${HABIT[x.cause].name}, von ${per(x.before * 40)} auf ${per(x.after * 40)}`).join('. ')}.`) : null);
 }
 export function standing(app: App): HTMLElement {
   const s = app.save, r = shown(s.rating), soft = weak(s, Date.now()), led = s.games.slice(-40).filter((g) => !g.short && (g.high ?? 0) >= 78), games = [...s.games].reverse().slice(0, 12), rated = s.games.filter((g) => g.rated);
   return h('main', { class: 'page' }, bar('Stand', () => app.home()),
-    h('section', {}, h('h2', {}, 'Spielstärke'), h('div', { class: 'power' }, flaps(r ? String(r.value) : '----'), h('p', {}, r ? (r.text.startsWith('etwa') ? 'Noch ungefähr. Mit jeder Wertungspartie wird die Zahl genauer.' : 'Aus deinen Wertungspartien: Ergebnis und Zugwahl.') : 'Steht nach der ersten Wertungspartie hier.')), s.days.length > 1 ? strength(s) : null),
+    h('section', {}, h('h2', {}, 'Spielstärke'), h('div', { class: 'power' }, flaps(r ? String(r.value) : '----'), h('p', {}, r ? (r.text.startsWith('etwa') ? 'Noch ungefähr. Mit jeder Wertungspartie wird die Zahl genauer.' : 'Aus deinen Wertungspartien. Es zählt das Ergebnis und wie gut deine Züge waren.') : 'Steht nach der ersten Wertungspartie hier.')), s.days.length > 1 ? strength(s) : null),
     h('section', {}, h('h2', {}, 'Motive'), soft.length ? h('p', {}, `Am meisten bringt dir gerade: ${soft.map((x) => NAME[x]).join(' und ')}. Tippe auf ein Motiv, um es zu üben.`) : h('p', {}, 'Nach ein paar Runden steht hier, was sitzt und was fehlt.'), soft.length ? motifBars(s, (x) => app.do({ do: 'focus', motifs: [x] })) : null),
     slips(s),
-    h('section', {}, h('h2', {}, 'Partien'), games.length ? h('p', {}, `${s.games.length} gespielt, davon ${rated.length} gewertet: ${rated.filter((g) => g.score === 1).length} gewonnen, ${rated.filter((g) => g.score === 0.5).length} remis, ${rated.filter((g) => g.score === 0).length} verloren.`) : h('p', {}, 'Noch keine.'), led.length >= 3 ? h('p', {}, `Von ${led.length} Partien, in denen du klar besser standest, hast du ${led.filter((g) => g.score === 1).length} gewonnen.`) : null, h('ul', { class: 'games' }, games.map((g) => h('li', {}, face(g.foe), h('b', {}, `${g.end === 'short' ? (g.short?.to === undefined ? 'Gespielt' : COURSE[course(g.short.from, g.short.to)]) : result(g.score)} gegen ${foeName(g.foe)}`), h('small', {}, `${GAME[kindOf(g)]}, ${colour(g.side)}, ${Math.ceil(g.moves.length / 2)} Züge`))))));
+    h('section', {}, h('h2', {}, 'Partien'), games.length ? h('p', {}, `${s.games.length} gespielt, davon ${rated.length} gewertet: ${rated.filter((g) => g.score === 1).length} gewonnen, ${rated.filter((g) => g.score === 0.5).length} remis, ${rated.filter((g) => g.score === 0).length} verloren.`) : h('p', {}, 'Noch keine.'), led.length >= 3 ? h('p', {}, `Von ${led.length} Partien, in denen du klar besser standest, hast du ${led.filter((g) => g.score === 1).length} gewonnen.`) : null, h('ul', { class: 'games' }, games.map((g) => h('li', {}, face(g.foe), h('b', {}, `${g.end === 'short' ? (g.short?.to === undefined ? 'Gespielt' : COURSE[course(g.short.from, g.short.to)]) : result(g.score)} gegen ${foeName(g.foe)}`), h('small', {}, `${GAME[kindOf(g)]}, ${colour(g.side)}, ${moves(Math.ceil(g.moves.length / 2))}`))))));
 }
 
 export function settings(app: App): HTMLElement {

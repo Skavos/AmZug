@@ -60,6 +60,10 @@ export function wagons(list: readonly Wagon[], label?: string, fresh = -1): HTML
   return h('div', { class: 'wagons', role: 'img', 'aria-label': label ?? (now >= 0 ? `Aufgabe ${now + 1} von ${list.length}` : `${good} von ${list.length} richtig`) }, list.map((x, i) => h('i', { class: i === fresh ? `${x} neu` : x })));
 }
 
+/** The own moves of an opening line as stops: filled are known, rings are still to come. New ones light up one after the other. */
+export type Stop = 'da' | 'neu' | 'offen';
+export const track = (list: readonly Stop[]): HTMLElement => h('i', { class: 'track', 'aria-hidden': 'true' }, list.map((x, i) => h('i', { class: x, style: x === 'neu' ? `--d:${list.slice(0, i).filter((y) => y === 'neu').length * 220 + 350}ms` : '' })));
+
 /** Portraits as on a sign: a head and the one thing one knows this person by. */
 const HEAD = '<circle class="skin" cx="50" cy="44" r="19"/>', BODY = (c: string): string => `<path class="${c}" d="M14 100c0-22 14-33 36-33s36 11 36 33z"/>`;
 const LOOK: Record<string, string> = {

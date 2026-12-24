@@ -16,7 +16,7 @@ class Fish {
   private start(): void {
     const w = this.w = new Worker(`${base}stockfish/stockfish-19-lite-single.js`);
     w.onmessage = (e: MessageEvent<string>) => this.hear(e.data);
-    w.onerror = () => { this.w = null; this.ready = false; const lost = [...(this.now ? [this.now] : []), ...this.jobs.splice(0)]; this.now = null; for (const j of lost) j.no(new Error('Der Motor startet nicht.')); };
+    w.onerror = () => { this.w = null; this.ready = false; const lost = [...(this.now ? [this.now] : []), ...this.jobs.splice(0)]; this.now = null; for (const j of lost) j.no(new Error('Stockfish startet nicht.')); };
     w.postMessage('uci');
   }
   ask(fen: string, limit: string, n: number, only: string[], soon: boolean): Promise<Line[]> {

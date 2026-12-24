@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answers, HAS, move, open, ready, settle, tap, type Page } from './browser.ts';
+import { answers, HAS, lesson, move, open, ready, settle, tap, type Page } from './browser.ts';
 
 /** What makes a good game for the phone: starts at once, forgives every interruption, works with one thumb. */
 const say = (p: Page): Promise<string> => p.evaluate(() => [...document.querySelectorAll('.say h2, .say p')].filter((x) => !(x as HTMLElement).hidden).map((x) => x.textContent).join(' | '));
@@ -52,6 +52,20 @@ describe.runIf(HAS)('Am Handy', () => {
     expect(await p.locator('.promote button').count()).toBe(4); expect(await moves(p)).toEqual([]);
     for (const b of await p.locator('.promote button').all()) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44); expect(await b.getAttribute('aria-label')).toBeTruthy(); }
     await p.locator('.promote button').first().tap(); await p.waitForFunction(() => (window as any).app.save.live?.moves.length > 0 || (window as any).app.save.games.length > 4); expect((await moves(p))[0]).toBe('a7a8q');
+  }));
+  it('eine Eröffnung: antippen, lernen, sehen was dazukam, gleich damit spielen', () => on(async (p) => {
+    await settle(p); await p.evaluate(() => (window as any).app.openings()); await p.getByText('Zuerst d4').tap(); await p.getByText('Londoner System').tap(); await p.getByText('Schwarz spielt Db6').tap();
+    await p.waitForSelector('.desk'); await lesson(p, 7); expect(await p.locator('.result h2').innerText()).toBe('Schwarz spielt Db6');
+    expect(await p.locator('.result p').first().innerText()).toBe('4 Züge dazugelernt. Ein Zug kommt morgen noch einmal.'); expect(await p.locator('.result .track i').count()).toBe(5); expect(await p.locator('.result .track .neu').count()).toBe(4);
+    expect(await main(p)).toMatch(/^Gleich damit spielen/); await p.locator('.go').tap(); await mine(p);
+    expect(await say(p)).toMatch(/^Londoner System \| .*Weiß ist am Zug\.$/); const l = await p.evaluate(() => (window as any).app.save.live); expect(l.short.scene).toBe('o:london'); expect(l.start.split(' ')[0]).toContain('/1q'); expect(l.short.from).toBeGreaterThan(38); expect(l.short.from).toBeLessThan(72);
+    // Whoever leaves in the middle finds that game again, and nothing else starts over it.
+    await p.evaluate(() => (window as any).app.home()); expect(await main(p)).toMatch(/fortsetzen/); await p.evaluate(() => (window as any).app.do({ do: 'game', foe: 'karin', kind: 'rated' })); expect(await p.locator('.row:not(:disabled)').count()).toBe(0); expect(await main(p)).toMatch(/fortsetzen/);
+  }));
+  it('weicht man in einer Übungspartie vom Gelernten ab, steht es da, ohne zu unterbrechen', () => on(async (p) => {
+    await settle(p); await live(p, START); await mine(p); await move(p, 'e2e4'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 2); await mine(p);
+    const reply = (await moves(p))[1]; if (reply !== 'e7e5') return;
+    await move(p, 'd2d3'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 4); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug \| Hier war Sf3 geplant\.$/);
   }));
   it('Halt kommt vor dem Schaden, erst als Frage, und lässt sich zurücknehmen', () => on(async (p) => {
     // The queen goes where a pawn takes it.

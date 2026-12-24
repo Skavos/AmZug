@@ -4,7 +4,8 @@ import { STATIONS } from './foes.ts';
 import { dayOf, type Slip } from './memory.ts';
 import { newRating, type Rating } from './rating.ts';
 import { newSkill, type Skill } from './skill.ts';
-import type { Play } from './review.ts';
+import type { Play } from './openings.ts';
+import type { Play as Played } from './review.ts';
 import type { Motif } from './why.ts';
 
 export const KEY = 'amzug';
@@ -19,10 +20,12 @@ export interface Card { slip: Slip; own?: Own }
 export interface Short { scene: string; from: number; to?: number }
 export type Kind = 'short' | 'practice' | 'rated';
 export const kindOf = (g: { rated: boolean; short?: Short }): Kind => (g.rated ? 'rated' : g.short ? 'short' : 'practice');
-export interface Game extends Play { short?: Short; tally?: Tally; /** What was still there because a move was taken back after Halt. */ saved?: Role[]; /** Own moves that were taken back. */ back?: number; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
+/** What of the learned opening was played in a game: how many moves right, and the first one that was not. */
+export interface Book { right: number; missed?: { id: string; n: number } }
+export interface Game extends Played { book?: Book; short?: Short; tally?: Tally; /** What was still there because a move was taken back after Halt. */ saved?: Role[]; /** Own moves that were taken back. */ back?: number; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
 /** A mistake taken back after Halt: the number of the half move and what kind it was. */
 export interface Stopped { n: number; cause: Cause }
-export interface Live extends Play { short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
+export interface Live extends Played { short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
 export type Doing = 'round' | 'focus' | 'game' | 'opening' | 'ending' | 'classic';
 
 export interface Save {
@@ -47,8 +50,9 @@ export interface Save {
   /** The plan for the next games, and those that worked. */
   aim: Aim | null;
   reached: Reached[];
-  /** Openings being learned. */
+  /** Openings being learned, and what the player opens with. */
   openings: string[];
+  play: Play;
   endings: Record<string, { slip: Slip; done: number }>;
   classics: Record<string, { found: number; of: number }>;
   stations: Record<string, { tries: number; won: number | null }>;
@@ -63,7 +67,7 @@ export interface Save {
   buzz: boolean;
 }
 export const fresh = (): Save => ({
-  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), practice: newRating(1000), days: [], last: 0, cards: {}, seen: {}, aim: null, reached: [], openings: [], endings: {}, classics: {},
+  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), practice: newRating(1000), days: [], last: 0, cards: {}, seen: {}, aim: null, reached: [], openings: [], play: { white: 'e4', black: 'e5' }, endings: {}, classics: {},
   stations: {}, games: [], live: null, done: [], pace: 14, tasks: 0, sound: true, buzz: true,
 });
 
@@ -86,6 +90,7 @@ export function read(text: string | null): Save | null {
   if (!isRecord(s.practice) || !num(s.practice.m) || !num(s.practice.sd) || !num(s.practice.n)) s.practice = { ...s.rating };
   if (!isRecord(s.skill) || !isRecord(s.skill.all) || !num(s.skill.all.m) || !num(s.skill.all.v) || !isRecord(s.skill.by)) s.skill = f.skill;
   s.cards = keep<Card>(s.cards, (c) => isRecord(c) && isSlip(c.slip) && (!c.own || (Array.isArray(c.own.good) && typeof c.own.fen === 'string')));
+  if (!isRecord(s.play) || !['e4', 'd4'].includes(s.play.white) || !['e5', 'c6'].includes(s.play.black)) s.play = f.play;
   s.endings = keep<{ slip: Slip; done: number }>(s.endings, (e) => isRecord(e) && isSlip(e.slip));
   s.classics = keep<{ found: number; of: number }>(s.classics, (e) => isRecord(e) && num(e.found) && num(e.of));
   s.stations = keep<{ tries: number; won: number | null }>(s.stations, (e) => isRecord(e) && num(e.tries));

@@ -19,9 +19,20 @@ const ONE_WORD: [RegExp, string][] = [
   [/Backup|Speicherstand|Spielstand/, 'Sicherung'], [/\bPuzzles?\b|Rätsel|Übungsaufgabe/, 'Aufgabe'], [/\bElo\b|\bRating\b|\bLevel\b|Wertungszahl|DWZ/, 'Spielstärke oder Stärke'],
   [/\bMatch\b|\bSpiel gegen|Duell/, 'Partie'], [/Taktik|\bThema\b/, 'Motiv'], [/Analyse|Durchsicht/, 'Rückblick'], [/Hinweis|Hilfestellung/, 'Tipp'], [/\bRating|Ranking/, 'Spielstärke'],
   [/\bStop\b|\bStopp\b|Warnung/, 'Halt'], [/Unentschieden/, 'Remis'], [/Schwäche[n]?\b/, 'Schwachstellen'], [/Schnellpartie|Blitz|Kurzspiel/, 'Kurzpartie'], [/\bfork\b|\bpin\b|Pferd\b/i, 'Gabel, Fesselung, Springer'],
+  [/\bMotor\b|\bEngine\b|Computer/, 'Gegner'], [/\bKonto\b|Profil|Statistik|\bDashboard\b/, 'Stand'], [/Lektion|Training|Einheit\b|Session|Übung\b/, 'Runde, Eröffnung, Endspiel'], [/Patzer|Schnitzer|Bock\b/, 'grober Fehler'], [/\bZiel(?:e|setzung)?\b(?!: )|Fokus|Mission/, 'Vorsatz'],
   [/Bahnhof|Lokomotive|Gleis\b|Weiche|Abfahrt|einsteigen/, 'nur im Aussehen, nie im Text'], [/Eröffnungslinie|Variante/, 'Zugfolge'],
 ];
 const PLAIN = /\b(?:Super|Klasse|Toll|Prima|Bravo|Schade)\b|Weiter so|Leider|Oh nein|Streng dich|du musst\b|verpasst|versagt|dumm|peinlich/;
+
+/** What texts from a machine sound like: grand words, promises, rows of three. */
+const HOLLOW = /nahtlos|mühelos|kinderleicht|entdecke|tauch\w* ein|nächste[ns]? (?:Level|Stufe)|maßgeschneidert|personalisiert|individuell|optimal|perfekt|ganzheitlich|\bReise\b|entfessel|revolution|innovativ|smart\b|intelligent|\bKI\b|künstliche|einzigartig|spannend|Herausforderung|meister(?:e|n) |Potenzial|gemeinsam|Geheimnis|mehr als nur|nicht nur|[Ee]gal ob|[Ll]ass uns|[Bb]ereit\?|Willkommen|Tipps und Tricks|effektiv|effizient|nachhaltig|Erlebnis|Fähigkeiten|Fortschritte|auf Kurs|[Kk]ein\w* [^,.]+, kein\w* [^,.]+, /i;
+/** Every button. The same word always does the same, and a new one is a decision. */
+const BUTTONS = ['Antwort zeigen', 'Aufgeben', 'Beenden', 'Beispiel zeigen', 'Damit spielen', 'Einfügen', 'Figur zeigen', 'Genug für jetzt', 'Gleich damit spielen', 'Jetzt du', 'Kopieren', 'Laden', 'Lernen', 'Los', 'Lösung zeigen', 'Noch einmal', 'Nächste Regel', 'Partie fortsetzen', 'Regel zeigen', 'Remis anbieten', 'Rückblick', 'Rückgängig', 'Tipp', 'Trotzdem spielen', 'Weiter', 'Weiterspielen', 'Wie es weitergeht', 'Zu Ende spielen', 'Zug zeigen', 'Zum Ergebnis', 'Zurück', 'Zurücknehmen'];
+/** Words of this app, and the sentence that says what is meant where they come up first. */
+const MEANT: [string, RegExp][] = [
+  ['Halt', /Bei groben Fehlern kommt Halt/], ['Vorsatz', /Gegen deinen häufigsten Fehler/], ['Wertungspartie', /ohne Hilfe\. Zählt für Spielstärke/], ['Übungspartie', /Tipps sind erlaubt/], ['Kurzpartie', /Züge aus der Mitte einer Partie/],
+  ['Station', /Schlag jemanden in einer Wertungspartie, dann gehört dir die Station/], ['Spielstärke', /Es zählt das Ergebnis und wie gut deine Züge waren/], ['Rückblick', /zum Nachspielen/], ['Schwachstellen', /Zeigen sich nach ein paar Runden/],
+];
 
 describe('Texte', () => {
   it('werden überhaupt gefunden', () => { expect(texts.length).toBeGreaterThan(200); expect(texts.some((x) => x.t === 'Lösung zeigen')).toBe(true); });
@@ -29,6 +40,17 @@ describe('Texte', () => {
   it('keine Zeichen statt Wörtern', () => { expect(texts.filter((x) => /[→…·–—≈✓]|\.\.\./.test(x.t)).map((x) => `${x.file}: ${x.t}`)).toEqual([]); });
   it('weder Lob noch Tadel noch Druck', () => { expect(texts.filter((x) => PLAIN.test(x.t) && x.file !== 'foes.ts').map((x) => `${x.file}: ${x.t}`)).toEqual([]); });
   it('nichts zählt Tage am Stück, erinnert oder verkauft', () => { expect(texts.filter((x) => /Serie|am Stück|in Folge|Streak|Erinnerung|täglich|Tagesziel|Punkte gesammelt|Münze|kaufen|Premium/i.test(x.t) && x.file !== 'studies.ts').map((x) => `${x.file}: ${x.t}`)).toEqual([]); });
+  it('keine hohlen Wörter', () => { expect(texts.filter((x) => HOLLOW.test(x.t) && x.file !== 'studies.ts').map((x) => `${x.file}: ${x.t}`)).toEqual([]); expect(HOLLOW.test('Tauche ein in dein persönliches Schacherlebnis') && HOLLOW.test('Kein Stress, kein Druck, nur Schach')).toBe(true); });
+  it('jeder Knopf heißt überall gleich, und jedes Wort tut nur eines', () => {
+    const all = new Set(code('src/ui/').flatMap(([, src]) => [...src.matchAll(/label: (?:tip \? 'Nächste Regel' : |tips \? 'Figur zeigen' : )?'([^']+)'|\b(?:go|alt|plain)\('([^']+)'|label: tips? \? '([^']+)'/g)].map((m) => m[1] ?? m[2] ?? m[3]!)));
+    expect([...all].filter((x) => !BUTTONS.includes(x))).toEqual([]); for (const x of BUTTONS) expect(x.split(' ').length, x).toBeLessThanOrEqual(3);
+  });
+  it('jedes eigene Wort wird dort erklärt, wo es zuerst steht', () => { for (const [word, says] of MEANT) expect(texts.some((x) => says.test(x.t)), word).toBe(true); });
+  it('Leichte Sprache: Lesbarkeitsindex wie bei Kinderbüchern', () => {
+    // LIX: words per sentence plus the share of words longer than six letters. Below 40 counts as easy.
+    const t = texts.filter((x) => !['studies.ts', 'pages.ts'].includes(x.file) && /[.?]$/.test(x.t)).map((x) => x.t.replace(/\bX\b/g, 'Karin')).join(' '), words = t.match(/[A-Za-zÄÖÜäöüß]+/g)!, sentences = t.match(/[.?!](?: |$)/g)!;
+    expect(words.length).toBeGreaterThan(600); expect(words.length / sentences.length + (100 * words.filter((w) => w.length > 6).length) / words.length).toBeLessThan(40);
+  });
   it('Sätze sind kurz', () => { expect(texts.flatMap((x) => (x.file === 'studies.ts' ? [] : x.t.split(/(?<=[.!?]) /).filter((s) => s.split(' ').length > 17).map((s) => `${x.file}: ${s}`)))).toEqual([]); });
   it('jedes Motiv hat einen eigenen Namen und eine Erklärung', () => { expect(Object.keys(MEANS)).toEqual(Object.keys(NAME)); expect(new Set(Object.values(NAME)).size).toBe(Object.keys(NAME).length); for (const m of Object.values(MEANS)) { expect(m.endsWith('.')).toBe(true); expect(m.length).toBeLessThan(110); } });
   it('jede Station hat einen eigenen Namen und Anfangsbuchstaben', () => { expect(new Set(STATIONS.map((s) => s.name)).size).toBe(STATIONS.length); expect(new Set(STATIONS.map((s) => s.note)).size).toBe(STATIONS.length); });

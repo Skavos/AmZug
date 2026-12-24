@@ -7,14 +7,21 @@ export interface Opening {
   id: string;
   name: string;
   side: 'white' | 'black';
+  /** Belongs to one of two choices: the own first move with white, or the answer to e4. Without it the opening fits both. */
+  choice?: Choice;
   /** What it is about, to know what to do when the known moves end. */
   plan: [string, string, string];
   lines: { name: string; moves: string }[];
 }
 
+export type Choice = 'e4' | 'd4' | 'e5' | 'c6';
+/** What the player opens with. One of each is enough: knowing few openings well helps more than knowing many a little. */
+export interface Play { white: 'e4' | 'd4'; black: 'e5' | 'c6' }
+export const fits = (o: Opening, p: Play): boolean => !o.choice || o.choice === p[o.side];
+
 export const OPENINGS: Opening[] = [
   {
-    id: 'italienisch', name: 'Italienisch', side: 'white',
+    id: 'italienisch', name: 'Italienisch', side: 'white', choice: 'e4',
     plan: ['Der Läufer auf c4 zielt auf f7.', 'c3 bereitet d4 vor, damit deine Bauern die Mitte halten.', 'Erst rochieren, dann angreifen.'],
     lines: [
       { name: 'Hauptweg', moves: 'e4: Nimmt Platz in der Mitte und öffnet Dame und Läufer. | e5 | Nf3: Entwickelt und greift den Bauern e5 an. | Nc6 | Bc4: Der Läufer zielt auf f7, den schwächsten Punkt. | Bc5 | c3: Bereitet d4 vor. | Nf6 | d3: Deckt e4 und hält die Stellung zusammen. | d6 | O-O: Der König kommt in Sicherheit, der Turm ins Spiel. | O-O | Re1: Stützt e4 und macht f1 für den Springer frei. | a6 | h3: Lässt keinen Läufer nach g4.' },
@@ -25,7 +32,7 @@ export const OPENINGS: Opening[] = [
     ],
   },
   {
-    id: 'russisch', name: 'Russisch und Philidor', side: 'white',
+    id: 'russisch', name: 'Russisch und Philidor', side: 'white', choice: 'e4',
     plan: ['Nimm die Mitte mit d4.', 'Entwickle Springer und Läufer, bevor du angreifst.', 'Du hast mehr Platz, also keine Eile mit Abtausch.'],
     lines: [
       { name: 'Russisch', moves: 'e4: Nimmt Platz in der Mitte und öffnet Dame und Läufer. | e5 | Nf3: Entwickelt und greift den Bauern e5 an. | Nf6 | Nxe5: Nimmt den Bauern. | d6 | Nf3: Der Springer geht zurück, bevor er verloren ist. | Nxe4 | d4: Nimmt die Mitte und öffnet den Läufer. | d5 | Bd3: Entwickelt und greift den Springer e4 an. | Nc6 | O-O: Der König kommt in Sicherheit, der Turm auf die offene Linie.' },
@@ -34,7 +41,7 @@ export const OPENINGS: Opening[] = [
     ],
   },
   {
-    id: 'sizilianisch', name: 'Gegen Sizilianisch', side: 'white',
+    id: 'sizilianisch', name: 'Gegen Sizilianisch', side: 'white', choice: 'e4',
     plan: ['c3 und d4 geben dir zwei Bauern in der Mitte.', 'Der Springer kommt nach f3, der Läufer nach d3, e2 oder c4.', 'Mit einem Bauern auf d4 hast du mehr Platz für den Angriff.'],
     lines: [
       { name: 'Schwarz spielt d5', moves: 'e4: Nimmt Platz in der Mitte und öffnet Dame und Läufer. | c5 | c3: Bereitet d4 vor, damit ein Bauer zurücknehmen kann. | d5 | exd5: Tauscht, und die Dame muss früh heraus. | Qxd5 | d4: Nimmt die Mitte. | Nf6 | Nf3: Entwickelt und deckt d4. | e6 | Be2: Macht die Rochade frei.' },
@@ -45,7 +52,7 @@ export const OPENINGS: Opening[] = [
     ],
   },
   {
-    id: 'franzoesisch', name: 'Gegen Französisch', side: 'white',
+    id: 'franzoesisch', name: 'Gegen Französisch', side: 'white', choice: 'e4',
     plan: ['Der Bauer auf e5 nimmt Schwarz den Platz am Königsflügel.', 'Schwarz greift d4 an, also decke d4 gut.', 'Der schwarze Läufer auf c8 ist eingesperrt. Öffne ihm nicht den Weg.'],
     lines: [
       { name: 'Hauptweg', moves: 'e4: Nimmt Platz in der Mitte und öffnet Dame und Läufer. | e6 | d4: Zwei Bauern in der Mitte. | d5 | e5: Gewinnt Platz und sperrt den Läufer c8 ein. | c5 | c3: Stützt d4. | Nc6 | Nf3: Deckt d4 noch einmal. | Qb6 | a3: Bereitet b4 vor und nimmt Schwarz das Feld b4.' },
@@ -53,7 +60,7 @@ export const OPENINGS: Opening[] = [
     ],
   },
   {
-    id: 'carokann', name: 'Gegen Caro-Kann', side: 'white',
+    id: 'carokann', name: 'Gegen Caro-Kann', side: 'white', choice: 'e4',
     plan: ['Der Bauer auf e5 gibt dir mehr Platz.', 'Schwarz spielt meist c5, halte d4 gedeckt.', 'Rochiere früh, dann spiel am Königsflügel.'],
     lines: [
       { name: 'Hauptweg', moves: 'e4: Nimmt Platz in der Mitte und öffnet Dame und Läufer. | c6 | d4: Zwei Bauern in der Mitte. | d5 | e5: Gewinnt Platz. | Bf5 | Nf3: Entwickelt und deckt d4. | e6 | Be2: Macht die Rochade frei. | c5 | Be3: Deckt d4 noch einmal.' },
@@ -61,7 +68,7 @@ export const OPENINGS: Opening[] = [
     ],
   },
   {
-    id: 'skandinavisch', name: 'Gegen Skandinavisch und den Rest', side: 'white',
+    id: 'skandinavisch', name: 'Gegen Skandinavisch und den Rest', side: 'white', choice: 'e4',
     plan: ['Greife die Dame an und entwickle dabei.', 'Mit d4 gehört dir die Mitte.', 'Spielt Schwarz etwas Seltsames, dann Mitte, Springer, Läufer, Rochade.'],
     lines: [
       { name: 'Dame nach a5', moves: 'e4: Nimmt Platz in der Mitte und öffnet Dame und Läufer. | d5 | exd5: Nimmt, die Dame muss früh heraus. | Qxd5 | Nc3: Greift die Dame an und entwickelt dabei. | Qa5 | d4: Nimmt die Mitte. | Nf6 | Nf3: Entwickelt und deckt d4. | c6 | Bc4: Der Läufer zielt auf f7.' },
@@ -73,7 +80,38 @@ export const OPENINGS: Opening[] = [
     ],
   },
   {
-    id: 'offen', name: 'Gegen e4', side: 'black',
+    id: 'london', name: 'Londoner System', side: 'white', choice: 'd4',
+    plan: ['Der Läufer kommt nach f4, bevor e3 ihm den Weg nimmt.', 'Bauern auf c3, d4 und e3 halten die Mitte fest.', 'Der Springer f3 geht gern nach e5, dann greifst du am Königsflügel an.'],
+    lines: [
+      { name: 'Hauptweg', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | d5 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | Nf6 | e3: Deckt d4 und öffnet den Läufer f1. | c5 | c3: Deckt d4 noch einmal. | Nc6 | Nd2: Entwickelt und lässt f3 für den anderen Springer frei. | e6 | Ngf3: Entwickelt und schaut auf e5. | Bd6 | Bg3: Tauscht Schwarz, öffnet sich für dich die h-Linie. | O-O | Bd3: Zielt auf h7 und macht die Rochade frei.' },
+      { name: 'Schwarz spielt Db6', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | d5 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | Nf6 | e3: Deckt d4 und öffnet den Läufer f1. | c5 | c3: Deckt d4 noch einmal. | Nc6 | Nd2: Entwickelt und lässt f3 für den anderen Springer frei. | Qb6 | Qb3: Deckt b2 und bietet den Damentausch an.' },
+      { name: 'Schwarz spielt Lf5', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | d5 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | Nf6 | e3: Deckt d4 und öffnet den Läufer f1. | Bf5 | c4: Greift d5 an. Der schwarze Läufer fehlt jetzt auf der anderen Seite. | e6 | Nc3: Entwickelt und greift d5 noch einmal an.' },
+      { name: 'Schwarz spielt e6', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | d5 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | Nf6 | e3: Deckt d4 und öffnet den Läufer f1. | e6 | Nf3: Entwickelt und schaut auf e5. | Bd6 | Bg3: Tauscht Schwarz, öffnet sich für dich die h-Linie. | O-O | Bd3: Zielt auf h7 und macht die Rochade frei.' },
+    ],
+  },
+  {
+    id: 'london-indisch', name: 'London gegen Sf6', side: 'white', choice: 'd4',
+    plan: ['Dieselben Züge wie sonst: Lf4, e3, Sf3.', 'Mit h3 hat dein Läufer immer das Feld h2.', 'Spielt Schwarz g6, dann rochiere und greife mit c4 am Damenflügel an.'],
+    lines: [
+      { name: 'Mit g6', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | Nf6 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | g6 | e3: Deckt d4 und öffnet den Läufer f1. | Bg7 | Nf3: Entwickelt und deckt d4. | O-O | Be2: Macht die Rochade frei. | d6 | h3: Gibt dem Läufer f4 das Feld h2.' },
+      { name: 'Mit e6 und b6', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | Nf6 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | e6 | e3: Deckt d4 und öffnet den Läufer f1. | b6 | Nf3: Entwickelt und deckt d4. | Bb7 | Bd3: Zielt auf h7 und macht die Rochade frei. | Be7 | h3: Gibt dem Läufer f4 das Feld h2.' },
+      { name: 'Mit c5', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | Nf6 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | c5 | e3: Deckt d4 und öffnet den Läufer f1. | cxd4 | exd4: Nimmt zurück und öffnet die e-Linie. | Nc6 | c3: Deckt d4 noch einmal. | d5 | Bd3: Zielt auf h7 und macht den Platz für Springer und Rochade frei.' },
+    ],
+  },
+  {
+    id: 'london-rest', name: 'London gegen den Rest', side: 'white', choice: 'd4',
+    plan: ['Meist gehen dieselben Züge: Lf4, e3, Sf3.', 'Schenkt Schwarz dir einen Bauern, dann nimm ihn und entwickle dich.', 'Ist etwas unklar: Mitte, Springer, Läufer, Rochade.'],
+    lines: [
+      { name: 'Schwarz spielt c5', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | c5 | d5: Gewinnt Platz, statt zu tauschen. | d6 | e4: Zwei Bauern in der Mitte. | Nf6 | Nc3: Deckt e4 und entwickelt. | g6 | Nf3: Entwickelt und macht den Weg zur Rochade frei.' },
+      { name: 'Schwarz spielt e5', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | e5 | dxe5: Nimmt den Bauern. | Nc6 | Nf3: Deckt e5 und entwickelt. | Qe7 | Nc3: Entwickelt und plant Sd5 gegen die Dame. | Nxe5 | Nd5: Greift die Dame und c7 an.' },
+      { name: 'Holländisch', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | f5 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | Nf6 | e3: Deckt d4 und öffnet den Läufer f1. | e6 | Nf3: Entwickelt und schaut auf e5. | Be7 | Be2: Macht die Rochade frei.' },
+      { name: 'Schwarz spielt e6', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | e6 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | d5 | e3: Deckt d4 und öffnet den Läufer f1. | c5 | c3: Deckt d4 noch einmal. | Nc6 | Nf3: Entwickelt und schaut auf e5.' },
+      { name: 'Schwarz spielt d6', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | d6 | Nf3: Entwickelt und verhindert e5. | Nf6 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | g6 | e3: Deckt d4 und öffnet den Läufer f1.' },
+      { name: 'Schwarz spielt g6', moves: 'd4: Nimmt Platz in der Mitte und öffnet den Läufer c1. | g6 | Nf3: Entwickelt und deckt d4. | Bg7 | Bf4: Der Läufer kommt heraus, bevor e3 ihm den Weg nimmt. | d6 | e3: Deckt d4 und öffnet den Läufer f1. | Nf6 | Be2: Macht die Rochade frei.' },
+    ],
+  },
+  {
+    id: 'offen', name: 'Mit e5 gegen e4', side: 'black', choice: 'e5',
     plan: ['Mit e5 hältst du die Mitte mit.', 'Springer nach c6 und f6, Läufer nach c5 oder e7, dann Rochade.', 'Achte auf f7, solange dein König in der Mitte steht.'],
     lines: [
       { name: 'Italienisch', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Nf3 | Nc6: Deckt e5 und entwickelt. | Bc4 | Bc5: Entwickelt den Läufer. Nach Sg5 schlägt deine Dame den Springer. | c3 | Nf6: Entwickelt und greift e4 an. | d3 | d6: Deckt e5 und öffnet den Läufer c8. | O-O | O-O: Der König kommt in Sicherheit. | Re1 | a6: Gibt dem Läufer c5 das Feld a7.' },
@@ -81,12 +119,27 @@ export const OPENINGS: Opening[] = [
       { name: 'Evans-Gambit', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Nf3 | Nc6: Deckt e5 und entwickelt. | Bc4 | Bc5: Entwickelt und zielt auf f2. | b4 | Bxb4: Nimm den Bauern, der Läufer kann zurück. | c3 | Ba5: Weicht aus und behindert den Springer b1. | d4 | d6: Deckt e5 sicher.' },
       { name: 'Spanisch', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Nf3 | Nc6: Deckt e5 und entwickelt. | Bb5 | a6: Fragt den Läufer, was er will. | Ba4 | Nf6: Entwickelt und greift e4 an. | O-O | Be7: Macht die Rochade frei. | Re1 | b5: Jetzt droht Weiß e5 zu gewinnen, also vertreibe den Läufer. | Bb3 | d6: Deckt e5. | c3 | O-O: Der König kommt in Sicherheit.' },
       { name: 'Spanisch mit Tausch', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Nf3 | Nc6: Deckt e5 und entwickelt. | Bb5 | a6: Fragt den Läufer, was er will. | Bxc6 | dxc6: Öffnet Dame und Läufer. | O-O | Bd6: Deckt e5 und entwickelt.' },
-      { name: 'Schottisch', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Nf3 | Nc6: Deckt e5 und entwickelt. | d4 | exd4: Nimmt, sonst wird e5 schwach. | Nxd4 | Nf6: Entwickelt und greift e4 an. | Nc3 | Bb4: Fesselt den Springer und greift damit e4 noch einmal an. | Nxc6 | bxc6: Nimmt zur Mitte hin zurück. | Bd3 | d5: Greift die Mitte an.' },
+      { name: 'Schottisch', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Nf3 | Nc6: Deckt e5 und entwickelt. | d4 | exd4: Nimmt, sonst wird e5 schwach. | Nxd4 | Nf6: Entwickelt und greift e4 an. | Nc3 | Bb4: Fesselt den Springer, er deckt e4 dann nicht mehr. | Nxc6 | bxc6: Nimmt zur Mitte hin zurück. | Bd3 | d5: Greift die Mitte an.' },
       { name: 'Vier Springer', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Nf3 | Nc6: Deckt e5 und entwickelt. | Nc3 | Nf6: Entwickelt und greift e4 an. | Bb5 | Bb4: Macht dasselbe mit dem Springer c3. | O-O | O-O: Der König kommt in Sicherheit. | d3 | d6: Deckt e5 und öffnet den Läufer c8.' },
-      { name: 'Frühe Dame', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Qh5 | Nc6: Deckt e5. Nicht g6, dann geht Dxe5 mit Schach. | Bc4 | g6: Weiß droht matt auf f7. Der Bauer verjagt die Dame. | Qf3 | Nf6: Deckt f7 gegen die Dame und entwickelt.' },
+      { name: 'Frühe Dame', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Qh5 | Nc6: Deckt e5. Nicht g6, dann geht Dxe5 mit Schach. | Bc4 | g6: Weiß droht matt auf f7. Der Bauer verjagt die Dame. | Qf3 | Nf6: Versperrt der Dame den Weg nach f7 und entwickelt.' },
       { name: 'Läuferspiel', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Bc4 | Nf6: Greift e4 an und deckt gegen Dh5. | d3 | c6: Bereitet d5 mit Angriff auf den Läufer vor. | Nf3 | d5: Greift Läufer und Mitte an.' },
       { name: 'Königsgambit', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | f4 | exf4: Nimm den Bauern. | Nf3 | d5: Gibt ihn für schnelle Entwicklung zurück. | exd5 | Nf6: Entwickelt und greift d5 an.' },
       { name: 'Wiener Partie', moves: 'e4 | e5: Nimmt Weiß den Platz in der Mitte. | Nc3 | Nf6: Entwickelt und greift e4 an. | f4 | d5: Die beste Antwort auf f4 ist ein Schlag in der Mitte. | fxe5 | Nxe4: Der Springer steht stark in der Mitte.' },
+    ],
+  },
+  {
+    id: 'caro', name: 'Mit c6 gegen e4', side: 'black', choice: 'c6',
+    plan: ['Der Läufer c8 kommt heraus, bevor e6 ihm den Weg nimmt.', 'Deine Bauern auf c6 und e6 halten d5 fest.', 'Später greifst du mit c5 die Mitte an.'],
+    lines: [
+      { name: 'Weiß rückt vor', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | d4 | d5: Greift e4 an und nimmt Platz in der Mitte. | e5 | Bf5: Der Läufer kommt heraus, bevor e6 ihm den Weg nimmt. | Nf3 | e6: Deckt d5 und öffnet den Läufer f8. | Be2 | c5: Greift d4 an. | O-O | Nc6: Entwickelt und greift d4 noch einmal an.' },
+      { name: 'Weiß tauscht die Läufer', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | d4 | d5: Greift e4 an und nimmt Platz in der Mitte. | e5 | Bf5: Der Läufer kommt heraus, bevor e6 ihm den Weg nimmt. | Bd3 | Bxd3: Tauscht, der Läufer wäre sonst verloren oder im Weg. | Qxd3 | e6: Deckt d5 und öffnet den Läufer f8. | Nf3 | Qb6: Greift b2 und d4 an. | O-O | Qa6: Bietet den Damentausch an.' },
+      { name: 'Springer nach c3', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | d4 | d5: Greift e4 an und nimmt Platz in der Mitte. | Nc3 | dxe4: Nimmt, denn d5 lässt sich nicht gut halten. | Nxe4 | Bf5: Entwickelt und greift den Springer an. | Ng3 | Bg6: Weicht dem Springer aus und bleibt draußen. | h4 | h6: Gibt dem Läufer das Feld h7. | Nf3 | Nd7: Entwickelt und verhindert Se5.' },
+      { name: 'Weiß tauscht auf d5', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | d4 | d5: Greift e4 an und nimmt Platz in der Mitte. | exd5 | cxd5: Nimmt zurück und behält einen Bauern in der Mitte. | Bd3 | Nc6: Entwickelt und greift d4 an. | c3 | Nf6: Entwickelt und deckt d5 noch einmal. | Bf4 | Bg4: Der Läufer kommt heraus, bevor e6 ihm den Weg nimmt.' },
+      { name: 'Weiß tauscht und spielt c4', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | d4 | d5: Greift e4 an und nimmt Platz in der Mitte. | exd5 | cxd5: Nimmt zurück und behält einen Bauern in der Mitte. | c4 | Nf6: Entwickelt und deckt d5 noch einmal. | Nc3 | e6: Deckt d5 mit einem Bauern. | Nf3 | Be7: Macht die Rochade frei.' },
+      { name: 'Weiß stützt mit f3', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | d4 | d5: Greift e4 an und nimmt Platz in der Mitte. | f3 | dxe4: Nimmt, damit der f-Bauer verschwindet. | fxe4 | e5: Greift d4 an. Nimmt Weiß, kommt Dh4 mit Schach. | Nf3 | Bg4: Fesselt den Springer an die Dame.' },
+      { name: 'Zwei Springer', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | Nc3 | d5: Greift e4 an und nimmt Platz in der Mitte. | Nf3 | Bg4: Der Läufer kommt heraus, bevor e6 ihm den Weg nimmt. | h3 | Bxf3: Tauscht, statt Zeit zu verlieren. | Qxf3 | e6: Deckt d5 und öffnet den Läufer f8.' },
+      { name: 'Läufer nach c4', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | Bc4 | d5: Greift Läufer und e4 zugleich an. | exd5 | cxd5: Nimmt zurück und greift den Läufer an. | Bb3 | Nf6: Entwickelt und deckt d5 noch einmal.' },
+      { name: 'Springer nach f3', moves: 'e4 | c6: Bereitet d5 vor, damit ein Bauer zurücknehmen kann. | Nf3 | d5: Greift e4 an und nimmt Platz in der Mitte. | e5 | Bg4: Der Läufer kommt heraus, bevor e6 ihm den Weg nimmt. | d4 | e6: Deckt d5 und öffnet den Läufer f8.' },
     ],
   },
   {

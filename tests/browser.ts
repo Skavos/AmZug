@@ -45,6 +45,18 @@ export const after = (p: Page): Promise<void> => p.evaluate(async () => {
   told(a, old);
 });
 export const ready = (p: Page): Promise<unknown> => p.waitForFunction(() => document.querySelector('.keys [data-is=tipp], .keys [data-is=zeig], .keys [data-is=mehr], .keys [data-is=regel]'));
+/** Goes through the lesson of an opening that is on the screen: every move right, except the one with this number. */
+export async function lesson(p: Page, slip = -1): Promise<void> {
+  let n = 0;
+  for (let i = 0; i < 400 && (await p.locator('.desk').count()); i++) {
+    const w = await p.evaluate(async () => {
+      const { app, desk, part } = window as any, { nodeAt } = await part('src/core/repertoire.ts'), { keyOf } = await part('src/core/chess.ts'), b = desk.board;
+      return { free: Boolean(b.onMove && b.position), go: Boolean(document.querySelector('.go')), uci: b.position ? nodeAt(b.side, keyOf(b.position), app.save.play)?.move : undefined };
+    });
+    if (w.go) await p.locator('.go').tap(); else if (w.free && w.uci) { if (n++ === slip) await p.getByText('Zug zeigen').tap(); await move(p, w.uci); }
+    await p.waitForTimeout(90);
+  }
+}
 const sq = (s: string): number => (s.charCodeAt(1) - 49) * 8 + s.charCodeAt(0) - 97;
 export async function tap(p: Page, s: string): Promise<void> { const r = (await p.locator(`[data-sq="${sq(s)}"]`).boundingBox())!; await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); }
 export async function move(p: Page, uci: string): Promise<void> { await tap(p, uci.slice(0, 2)); await tap(p, uci.slice(2, 4)); if (uci[4]) await p.locator('.promote button').first().tap(); }

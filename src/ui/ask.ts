@@ -61,7 +61,7 @@ export async function ask(d: Desk, it: Item, heard: (good: boolean) => void = ()
   for (;;) {
     let tips = 0, got: string | null = null;
     while (got === null) {
-      const x = await d.move({ is: tips ? 'zeig' : 'tipp', label: tips ? 'Feld zeigen' : 'Tipp', kind: 'plain' });
+      const x = await d.move({ is: tips ? 'zeig' : 'tipp', label: tips ? 'Figur zeigen' : 'Tipp', kind: 'plain' });
       if ('uci' in x) { got = x.uci; break; }
       if (first === null) helped = true;
       if (!tips++) d.say(toMove(q.side), hint(it)); else { d.board.glow([sqOf((it.k === 'task' && it.task.kind === 'trap' ? q.show : line[step * 2]!).slice(0, 2))]); d.say(toMove(q.side), 'Mit dieser Figur.'); d.put([], () => undefined); const y = await d.move(); if ('uci' in y) got = y.uci; }
@@ -77,13 +77,14 @@ export async function ask(d: Desk, it: Item, heard: (good: boolean) => void = ()
         continue;
       }
       settle(true);
-      d.say('Richtig', [j.text, lesson(it, start)].filter(Boolean).join(' '), 'frei'); sound('frei');
+      // What once went wrong and now works is progress, and nobody sees it unless it is said.
+      d.say('Richtig', [j.text, first && !helped && it.back && it.k === 'task' ? 'Beim ersten Mal ging das noch schief.' : '', lesson(it, start)].filter(Boolean).join(' '), 'frei'); sound('frei');
       await tail(d, it, spot(need - 1), line, need);
       return { right: first!, helped, seconds };
     }
     settle(false); misses++;
     if (j.reply) { await wait(420); d.board.go(j.reply, 'rot'); sound('schlag'); }
-    d.say(j.still ? 'Da geht mehr' : 'Das ist ein Fehler', j.text, 'halt'); sound('halt');
+    d.say(j.still ? 'Da geht mehr' : 'Noch nicht', j.text, 'halt'); sound('halt');
     const k = await d.press(...(misses < 2 ? [{ is: 'nochmal', label: 'Noch einmal', kind: 'go' }, { is: 'loesung', label: 'Lösung zeigen', kind: 'plain' }] as const : [{ is: 'loesung', label: 'Lösung zeigen', kind: 'go' }, { is: 'nochmal', label: 'Noch einmal', kind: 'plain' }] as const));
     d.board.track(null); d.board.set(spot(step));
     if (k === 'nochmal') { d.say(toMove(q.side)); continue; }
@@ -100,7 +101,7 @@ export async function demo(d: Desk, it: Item & { k: 'task' }, open: () => boolea
   if (q.last) d.board.go(q.last);
   const start = d.board.position!;
   d.say(NAME[m], MEANS[m]);
-  await d.press({ is: 'los', label: 'Zeigen', kind: 'go' });
+  await d.press({ is: 'los', label: 'Beispiel zeigen', kind: 'go' });
   for (let i = 0; i < it.task.need * 2 - 1; i++) { if (!open()) return; d.board.go(line[i]!, i % 2 ? 'hell' : 'gruen'); sound('zug'); await wait(900); }
   if (!open()) return;
   d.say(NAME[m], praise(achieves(start, line)).text);
