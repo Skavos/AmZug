@@ -1,0 +1,43 @@
+# Grundlagen: was belegt ist und was die App daraus macht
+
+Stand Dezember 2026. Zu jedem Punkt steht, wie sicher er ist. Fast alle Schachstudien zeigen nur Zusammenhänge, keine Ursachen. Studien, die direkt vergleichen, welches Training die Spielstärke am schnellsten hebt, gibt es kaum.
+
+## Was im Schach besser macht
+| Befund | Wie sicher | In der App |
+|---|---|---|
+| Ernsthaftes Üben allein sagt die Spielstärke am besten voraus, besser als Turnierpartien ([Charness u. a. 2005](https://onlinelibrary.wiley.com/doi/abs/10.1002/acp.1106)). Gezieltes Üben erklärt etwa ein Drittel der Unterschiede, nicht alles ([Hambrick u. a. 2014](https://hhs.purdue.edu/skill-learning-and-performance-lab/wp-content/uploads/sites/43/2024/08/Hambrick-Macnamara-Campitelli-Ullen-Mosing-2016.pdf)). | mehrere Studien, aber Selbstauskunft | „Weiter“ führt durch Aufgaben, Partien und Rückblick, nicht nur durch Partien |
+| Viele Partien allein bringen wenig: Bei 130.000 Konten sagte die Zahl der Partien den Zuwachs über ein Jahr nicht voraus ([Ashman u. a.](https://www.jsr.org/hs/index.php/path/article/view/7508)). | groß, aber nur Zusammenhang, Schülerarbeit | Jede Partie endet mit einem Rückblick, die Fehler kommen als Aufgaben wieder |
+| Nachdenken verbessert die Züge auf jeder Stufe, bei leichten und schweren Stellungen ([Moxley u. a. 2012](https://vivo.weill.cornell.edu/display/pubid22541584)). | Versuch | Keine Uhr. Der Rückblick sagt, wenn ein Fehler sehr schnell kam |
+| Meister suchen die Widerlegung ihres eigenen Plans, Schwächere die Bestätigung ([Cowley & Byrne 2004](https://philarchive.org/archive/COWCMH)). | 20 Personen | Halt fragt „Siehst du, was jetzt kommt?“, bevor er es zeigt. Fallen-Aufgaben belohnen das Prüfen |
+| Wie oft Menschen patzen, hängt mehr von der Stellung ab als von Stärke oder Bedenkzeit ([Anderson u. a. 2016](https://arxiv.org/abs/1606.04956)). | sehr große Daten | Jede Aufgabe hat eine gemessene Schwierigkeit für die eigene Stufe |
+| Erst vorhersagen, dann sich selbst erklären, bringt Anfängern im Endspiel mehr als zusehen ([de Bruin u. a. 2007](https://pure.eur.nl/en/publications/the-effect-of-self-explanation-and-prediction-on-the-development-/)). | Versuch, klein | Endspiele: erst probieren, dann die Merksätze |
+| Wissen aus den eigenen Eröffnungen zählt so viel wie etwa eine Stufe Spielstärke ([Bilalić u. a. 2009](https://eprints.lse.ac.uk/102868)). | Versuch mit starken Spielern | Wenige Eröffnungen, dafür in Partien und Aufgaben immer wieder dieselben |
+| Der erste gute Gedanke blockiert den besseren ([Bilalić u. a. 2008](https://cognition.aau.at/download/Publikationen/Bilalic/Bilalic_etal_2008b.pdf)). | Versuche | Ein guter, aber nicht der beste Zug gilt, und der bessere wird gezeigt |
+
+## Was allgemein beim Lernen hilft
+| Befund | Wie sicher | In der App |
+|---|---|---|
+| Abrufen schlägt Wiederlesen, etwa eine halbe Standardabweichung ([Rowland 2014](https://pubmed.ncbi.nlm.nih.gov/25150680/)). | Übersicht vieler Versuche | Immer selbst ziehen, nie nur zusehen |
+| Verteilt üben schlägt geballt ([Cepeda u. a. 2006](https://pubmed.ncbi.nlm.nih.gov/16719566/)). | Übersicht vieler Versuche | Eigene Fehler, Eröffnungszüge und Endspiele kommen nach wachsenden Abständen wieder (FSRS) |
+| Gemischt üben hilft, Ähnliches zu unterscheiden, g = 0,42 ([Brunmair & Richter 2019](https://pubmed.ncbi.nlm.nih.gov/31556629/)). | Übersicht | Motive gemischt, nie zweimal dasselbe hintereinander |
+| Beim Muster-Lernen hilft es, neue Beispiele nach Können und Tempo zu wählen ([Mettler & Kellman 2014](https://kellmanlab.psych.ucla.edu/files/mettler_kellman_2014.pdf)). | Versuche, nicht Schach | Zu einem schwachen Motiv kommen andere Stellungen, nicht immer dieselbe |
+| Erst versuchen, dann erklären, g = 0,36 ([Sinha & Kapur 2021](https://ouci.dntb.gov.ua/works/4KnMgZq7)). | Übersicht | Erklärung kommt nach dem Zug |
+| Etwa drei von vier richtig hält Kinder beim Üben am Rechnen und nützt ihnen ([Jansen u. a. 2013](https://www.sciencedirect.com/science/article/abs/pii/S1041608012001951)). Die Stufe selbst zu wählen gefällt, bringt aber nichts zusätzlich ([2016](https://dare.uva.nl/id/04551dd7-7f4e-481f-a544-dac96a5a4bd3)). | Versuche, Mathe | Ziel 75 von 100, wählbar Locker 85, Fordernd 65 |
+| Sofortige Rückmeldung mit Grund wirkt am schnellsten ([Corbett & Anderson](https://www.public.asu.edu/~kvanlehn/ITScourse2009/Readings/Anderson%20Corbett%20Koedinger%20Pelletier%201995.pdf)). Dass häufige Rückmeldung abhängig macht, ist kaum belegt ([McKay u. a. 2022](https://www.aminer.org/pub/623008115aee126c0fa6459b/meta-analysis-of-the-reduced-relative-feedback-frequency-effect-on-motor-learning)). | gemischt | Sofort nach dem Zug, aber nur bei groben Fehlern unterbrechen. Wertungspartien ganz ohne Hilfe |
+
+**Ohne guten Beleg, deshalb nicht versprochen:** dieselben Aufgaben mehrmals durchlösen („Woodpecker“, nur [Nutzungsdaten eines Anbieters](https://www.discochess.com/blog/research/woodpecker-method-results)), Training gegen menschenähnliche Gegner, stärkere Gegner (in einer [Auswertung](https://emerginginvestigators.org/articles/25-024) sogar mit weniger Zuwachs verbunden), „Tilt“ nach Niederlagen ([Lichess](https://github.com/romanbreyten/chess-tilt) findet ihn, [Chess.com](https://www.chess.com/blog/MarceloMonclaro/does-winning-make-you-play-better-what-241-million-chess-com-games-reveal) nicht).
+
+## Was dranbleiben lässt
+- Können, Selbstbestimmung und passende Herausforderung tragen gesunde Begeisterung. Serien, Kisten und Pflicht führen eher zu zwanghafter ([Przybylski u. a. 2009](https://cyberpsychology.eu/article/download/13600/32650/32119), [Studie zu Handyspielen 2024](https://link.springer.com/article/10.1007/s10660-024-09886-7)).
+- Eigene Bestwerte ziehen an: Kurz davor spielen Leute länger, danach hören sie eher auf ([Anderson & Green 2018, 133 Millionen Schachpartien](https://pmc.ncbi.nlm.nih.gov/articles/PMC5828569)). Darum steht der Abstand zum nächsten Ziel da und nach einem Bestwert gleich das nächste.
+- Glück braucht es nicht. Die Spannung kommt aus Partien auf Augenhöhe.
+
+## Der Gegner
+Maia hat aus Millionen Lichess-Partien gelernt, welche Züge Leute einer Stärke spielen, und trifft rund die Hälfte genau ([McIlroy-Young u. a. 2020](https://arxiv.org/abs/2006.01855)). Er macht also menschliche Fehler, keine gewürfelten. Die Spielstärken der App sind gegeneinander gemessen und über die Zahl der Fehler grob an Lichess (Schnellschach) angelegt. Genauer als etwa 150 Punkte ist das nicht.
+
+## Was andere Apps gut und schlecht machen
+- **Chess.com:** viele Aufgaben, Partieanalyse mit Etiketten für jeden Zug. Kritik: Der Motorzug ist oft nicht der Zug, den man lernen sollte, und die Etiketten werden für Kleinigkeiten vergeben. Hier: höchstens drei Stellen je Partie, nur findbare.
+- **Lichess:** offen, riesiger Aufgabenschatz. Aber jede Aufgabe verrät, dass etwas geht. Hier: gemischt mit Fallen.
+- **Duolingo Schach:** kurze Einheiten, leicht hineinzukommen. Kein Rückblick auf eigene Partien, endet früh.
+- **Noctie:** Gegner spielen menschlich, Nutzer mögen das. Erklärungen fehlen.
+- **Chessable:** Eröffnungen mit Abständen, aber oft auswendig ohne Grund. Hier: zu jedem Zug ein Grund.

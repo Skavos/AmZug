@@ -1,0 +1,90 @@
+import { STATIONS } from './foes.ts';
+import { dayOf, type Slip } from './memory.ts';
+import { newRating, type Rating } from './rating.ts';
+import { newSkill, type Skill } from './skill.ts';
+import type { Play } from './review.ts';
+import type { Motif } from './why.ts';
+
+export const KEY = 'amzug';
+export const FORMAT = 'amzug-spielstand';
+export type Ease = 'locker' | 'normal' | 'fordernd';
+
+/** A mistake from an own game, kept so it can be solved again. */
+export interface Own { fen: string; last: string | null; played: string; better: string; good: string[]; why: string; gain: string; motif: Motif | null; level: number; day: number; foe: string }
+/** Something that comes back: `id` is `t:` and a task, `o:` and an opening move, `m:` and an own mistake. */
+export interface Card { slip: Slip; own?: Own }
+export interface Game extends Play { foe: string; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean }
+export interface Live extends Play { foe: string; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number }
+export type Doing = 'round' | 'game' | 'opening' | 'ending' | 'classic';
+
+export interface Save {
+  format: typeof FORMAT;
+  v: 1;
+  /** Null until the first start is through. */
+  placed: number | null;
+  /** Station the line starts at for this player. */
+  entry: string;
+  ease: Ease;
+  skill: Skill;
+  rating: Rating;
+  /** Strength at the end of each day with a rated game. */
+  days: { d: number; r: number }[];
+  /** Day on which anything was done last. */
+  last: number;
+  cards: Record<string, Card>;
+  /** Tasks already seen and the day. */
+  seen: Record<string, number>;
+  /** Openings being learned. */
+  openings: string[];
+  endings: Record<string, { slip: Slip; done: number }>;
+  classics: Record<string, { found: number; of: number }>;
+  stations: Record<string, { tries: number; won: number | null }>;
+  games: Game[];
+  live: Live | null;
+  /** What was done last, newest at the end. */
+  done: { k: Doing; d: number }[];
+  /** Usual seconds for a task, a slow average. */
+  pace: number;
+  tasks: number;
+  sound: boolean;
+  buzz: boolean;
+}
+export const fresh = (): Save => ({
+  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), days: [], last: 0, cards: {}, seen: {}, openings: [], endings: {}, classics: {},
+  stations: {}, games: [], live: null, done: [], pace: 14, tasks: 0, sound: true, buzz: true,
+});
+
+const isRecord = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const isSlip = (x: unknown): x is Slip => isRecord(x) && ['due', 's', 'd', 'n', 'lapses', 'last'].every((k) => num(x[k]));
+const keep = <T>(o: unknown, ok: (x: T) => boolean): Record<string, T> => (isRecord(o) ? Object.fromEntries(Object.entries(o as Record<string, T>).filter(([, x]) => ok(x))) : {});
+
+/** Reads a stored or pasted state. Broken parts fall back one by one, null when it is something else entirely. */
+export function read(text: string | null): Save | null {
+  if (!text) return null;
+  let o: Partial<Save>;
+  try { o = JSON.parse(text) as Partial<Save>; } catch { return null; }
+  if (!isRecord(o) || o.format !== FORMAT) return null;
+  const f = fresh(), s: Save = { ...f, ...(o as Save), v: 1 };
+  if (!num(s.placed)) s.placed = null;
+  if (!STATIONS.some((x) => x.id === s.entry)) s.entry = f.entry;
+  if (!['locker', 'normal', 'fordernd'].includes(s.ease)) s.ease = 'normal';
+  if (!isRecord(s.rating) || !num(s.rating.m) || !num(s.rating.sd) || !num(s.rating.n)) s.rating = f.rating;
+  if (!isRecord(s.skill) || !isRecord(s.skill.all) || !num(s.skill.all.m) || !num(s.skill.all.v) || !isRecord(s.skill.by)) s.skill = f.skill;
+  s.cards = keep<Card>(s.cards, (c) => isRecord(c) && isSlip(c.slip) && (!c.own || (Array.isArray(c.own.good) && typeof c.own.fen === 'string')));
+  s.endings = keep<{ slip: Slip; done: number }>(s.endings, (e) => isRecord(e) && isSlip(e.slip));
+  s.classics = keep<{ found: number; of: number }>(s.classics, (e) => isRecord(e) && num(e.found) && num(e.of));
+  s.stations = keep<{ tries: number; won: number | null }>(s.stations, (e) => isRecord(e) && num(e.tries));
+  s.seen = keep<number>(s.seen, num);
+  for (const k of ['days', 'openings', 'games', 'done'] as const) if (!Array.isArray(s[k])) (s[k] as unknown[]) = [];
+  s.games = s.games.filter((g) => isRecord(g) && Array.isArray(g.moves) && Array.isArray(g.times) && typeof g.start === 'string');
+  if (!isRecord(s.live) || !Array.isArray(s.live.moves) || !Array.isArray(s.live.times)) s.live = null;
+  for (const k of ['last', 'pace', 'tasks'] as const) if (!num(s[k])) s[k] = f[k];
+  return s;
+}
+/** All apps share the browser's storage, so old things go once they no longer help. */
+export const KEEP_GAMES = 150;
+export function trim(s: Save, now: number): Save {
+  const day = dayOf(now), seen = Object.entries(s.seen).filter(([, d]) => day - d < 200);
+  return { ...s, games: s.games.slice(-KEEP_GAMES), done: s.done.slice(-20), days: s.days.slice(-400), seen: Object.fromEntries(seen) };
+}

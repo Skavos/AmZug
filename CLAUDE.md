@@ -1,0 +1,26 @@
+# CLAUDE.md – Am Zug
+
+Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. Oberfläche deutsch, Code und Kommentare englisch, Commits deutsch.
+
+## Leitidee
+**So schnell wie möglich besser werden, und zwar gern.** Üben ist eine Folge kurzer, passend schwerer Entscheidungen am Brett, jede mit sofortiger, wahrer Rückmeldung. Eigene Fehler kommen wieder, bis sie sitzen. Gründe und Quellen: `docs/GRUNDLAGEN.md`, Aufbau: `docs/KONZEPT.md`, Aussehen: `docs/GESTALTUNG.md`, Prüfungen: `docs/PRUEFUNG.md`.
+
+## Vor jeder Änderung: lohnt sie sich?
+Gilt für jede Änderung an der App, auch wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist. Vor dem Bauen prüfen:
+1. **Zweck:** Hilft sie dem, wofür die App da ist, oder schadet sie ihm?
+2. **Risiko:** Was könnte dabei kaputtgehen (Daten, Bedienung, Offline, Updates)?
+3. **Aufwand:** Lohnt sie sich, obwohl die App dadurch komplexer wird? Geht es einfacher oder ganz ohne?
+
+Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, dann den Nutzer entscheiden lassen. Spricht nichts dagegen: einfach machen, ohne Rückfrage.
+
+## Verbote (Konflikt melden, nicht still umsetzen)
+1. **Nichts Falsches sagen.** Jeder Satz über eine Stellung wird aus dem Brett berechnet und ist getestet (`why.ts`). Lässt sich nichts Sicheres sagen, zeigt die App nur den Zug.
+2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe.
+3. Keine Serien, Punkte, Münzen, Tagesziele, Erinnerungen, Käufe. Kein Rückstand in Zahlen.
+4. Hilfe zählt nie für die Spielstärke. Nur Wertungspartien zählen.
+5. Der Gegner kennt nur das Brett. Seine Stärke steht vor der Partie fest und ändert sich darin nicht.
+6. Keine fremden Server, kein Tracking, CSP nicht lockern. Einzige Ausnahme: die Sicherung in die eigene Nextcloud über Klarheits eingebettete Seite, nur in eine Richtung.
+7. Keine Uhr im Training. Nachdenken hilft auf jeder Stufe.
+
+## Wörter
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe), Aufgabe, Runde (8 Aufgaben), Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Sicherung. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.
