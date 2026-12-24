@@ -1,4 +1,5 @@
 import type { Role } from '../core/chess.ts';
+import { h, svg } from './dom.ts';
 
 /**
  * The pieces as they would be painted on a sign: flat shapes, one line weight, a few cuts that tell them apart.
@@ -17,3 +18,12 @@ export const pieceSvg = (role: Role, white: boolean): string => {
   const { body, cut } = SHAPE[role];
   return `<svg viewBox="0 0 100 100" class="${white ? 'w' : 'b'}"><path class="body" d="${body}"/>${cut ? `<path class="cut" d="${cut}"/>` : ''}</svg>`;
 };
+
+const BY: Record<string, Role> = { S: 'knight', L: 'bishop', T: 'rook', D: 'queen', K: 'king' };
+/**
+ * A text with its moves the way the board shows them: `Sf3` gets the drawing of the knight in place of the letter, so
+ * nobody has to know that S is the knight and L the bishop. The letter stays in the text for reading aloud and copying.
+ */
+export function drawn(text: string): (Node | string)[] {
+  return text.split(/\b([SLTDK])(?=[a-h]?[1-8]?x?[a-h][1-8](?![a-z]))|(?<==)([SLTD])\b/).flatMap((x, i): (Node | string)[] => (!x ? [] : i % 3 === 0 ? [x] : [h('span', { class: 'fig' }, h('span', { class: 'letter' }, x), svg(pieceSvg(BY[x]!, false)))]));
+}

@@ -4,9 +4,9 @@ import { rng, type Rng } from '../core/rng.ts';
 import { readScenes, type Scene } from '../core/scenes.ts';
 import { fresh, KEY, read, trim, type Save } from '../core/save.ts';
 import { ICON } from './bits.ts';
-import { h, svg } from './dom.ts';
+import { h, still, svg } from './dom.ts';
 import { again, choose, play } from './game.ts';
-import { classic, endgame, opening } from './learn.ts';
+import { classic, drill, endgame, opening } from './learn.ts';
 import * as pages from './pages.ts';
 import { round, welcome } from './round.ts';
 import { setSound, sleep, wake } from './sound.ts';
@@ -60,10 +60,13 @@ export class App {
     const deeper = this.now === 'start' && name !== 'start', home = this.now !== 'start' && name === 'start';
     this.now = name; this.up = up; this.turn++;
     document.body.dataset.page = name;
+    const small = name === 'brett' ? this.host.querySelector('.mini')?.getBoundingClientRect() : undefined;
     this.host.replaceChildren(el);
+    if (small) grow(el.querySelector('.frame'), small);
     scrollTo(0, 0);
     if (deeper) history.pushState({ deep: true }, '');
-    else if (home && (history.state as { deep?: boolean } | null)?.deep) history.back();
+    // The browser reports this step back a moment later. By then another page may be open, and that one stays.
+    else if (home && (history.state as { deep?: boolean } | null)?.deep) { this.own++; history.back(); }
   }
   /** Shows a page with a board. Returns whether it is still there. */
   board(el: HTMLElement, title: string, top: HTMLElement, up: () => void = () => this.home()): () => boolean {
@@ -72,7 +75,10 @@ export class App {
     const mine = this.turn;
     return () => this.turn === mine;
   }
+  /** Steps back that the app made itself. */
+  private own = 0;
   private back(): void {
+    if (this.own) { this.own--; if (this.now !== 'start' && !(history.state as { deep?: boolean } | null)?.deep) history.pushState({ deep: true }, ''); return; }
     if (this.now === 'start') return;
     if (this.up) { const up = this.up; history.pushState({ deep: true }, ''); up(); return; }
     this.home();
@@ -93,6 +99,7 @@ export class App {
       case 'focus': go(round(this, x.motifs)); break;
       case 'game': choose(this, x.foe, x.kind); break;
       case 'opening': go(opening(this, x.id, x.line)); break;
+      case 'drill': go(drill(this, x.id)); break;
       case 'ending': go(endgame(this, x.id)); break;
       case 'classic': go(classic(this, x.id)); break;
     }
@@ -107,4 +114,10 @@ export class App {
   settings(): void { this.show('einstellungen', pages.settings(this)); }
   studies(): void { this.show('studien', pages.studies(this), () => this.settings()); }
   sources(): void { this.show('quellen', pages.sources(this), () => this.settings()); }
+}
+/** The small board on the start page becomes the big one, so it is plain that this is the same position. */
+function grow(el: HTMLElement | null, from: DOMRect): void {
+  if (!el || still.matches) return;
+  const to = el.getBoundingClientRect();
+  if (to.width) el.animate([{ transformOrigin: '0 0', transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)' });
 }

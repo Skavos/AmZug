@@ -4,11 +4,11 @@ Schachtraining fürs Handy: kurze Runden mit Aufgaben auf der eigenen Stufe, Par
 
 ## Was die App kann
 
-- **Weiter:** ein Knopf, der das Nützlichste wählt. Alles lässt sich auch selbst wählen.
+- **Ein Vorschlag auf dem Start:** das Nützlichste, mit der nächsten Stellung als kleinem Brett. Alles lässt sich auch selbst wählen.
 - **Runde:** 8 Aufgaben, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt.
 - **Partien:** Übungspartie mit „Halt“ bei groben Fehlern, Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
 - **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen.
-- **Eröffnungen, Endspiele, Meisterpartien**, jeder Zug mit Grund.
+- **Eröffnungen, Endspiele, Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
 - **Stand:** Spielstärke, Strecke mit 13 festen Gegnern, was sitzt und was am meisten bringt.
 - **Sicherung:** als Datei, oder von selbst in die eigene Nextcloud, wenn Klarheit im selben Browser verbunden ist.
 
@@ -17,7 +17,7 @@ Schachtraining fürs Handy: kurze Runden mit Aufgaben auf der eigenen Stufe, Par
 ```bash
 npm ci
 npm run dev
-npm test         # etwa vier Minuten
+npm test         # etwa fünf Minuten
 npm run build
 ```
 
@@ -27,9 +27,9 @@ Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
 |---|---|
 | `lichess.ts`, `tasks.ts`, `pack.ts` | Aufgaben machen und auf eine Skala bringen |
 | `scenes.ts` | Stellungen für Kurzpartien |
-| `matches.ts`, `habits.ts` | Stärke der Gegner messen |
+| `people.ts`, `heat.ts` | Gegner mit echten Leuten vergleichen |
+| `matches.ts`, `habits.ts` | Gegner untereinander messen |
 | `audit.ts`, `advice.ts` | Lösungen und Rat mit einer tieferen Suche nachprüfen |
-| `loss.ts` | Fehler je Zug |
 | `walk.mjs` | im Browser durch die App gehen |
 | `icons.mjs` | Symbole zeichnen |
 

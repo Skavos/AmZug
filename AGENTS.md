@@ -44,18 +44,19 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 ## Am Zug: was der Nutzer will
 - **Die Rückmeldung ist das Wichtigste.** Sie muss stimmen, einen Grund nennen und zur Stufe passen: Empfohlen wird der gute Zug, den Leute knapp über der eigenen Stufe finden, nicht der erste des Motors.
 - **Belohnen mit echtem Können:** gelernte Züge, Stationen, weniger Fehler als sonst. Gestiegene Spielstärke steht am Ende einer Partie, gesunkene nicht. Die Zahl auf dem Start stimmt trotzdem immer.
-- **Ein Vorschlag, aber alles frei wählbar**, auch die Eröffnungen. „Weiter“ wählt das Nützlichste.
+- **Ein Vorschlag, aber alles frei wählbar**, auch die Eröffnungen. Die Karte auf dem Start wählt das Nützlichste und zeigt schon die nächste Stellung.
 - **Der Rückblick gehört zu jeder Partie:** höchstens drei Stellen, jede selbst zu lösen, danach kommen sie als Aufgaben wieder.
 - **Ein Vorsatz zur Zeit**, gegen den häufigsten Fehler.
-- **Eröffnungen:** wenige, jeder Zug mit Grund, erst ansehen, dann aus dem Kopf, dann gleich damit spielen.
+- **Rückmeldung als Bild, Satz und Klang:** Linien und Ringe zeigen, wer auf wen wirkt, genau bei dem Zug, um den es geht. „Gut gesehen“ in Partien nur, wenn man einen groben Fehler des Gegners ausnutzt.
+- **Eröffnungen:** wenige, jeder Zug mit Grund, erst ansehen, dann aus dem Kopf, dann gleich damit spielen. Die eigenen Partien bestimmen, welche Linie als Nächstes kommt.
 - **Kreativ ist die Form, nicht die Farbe.** Schlicht, aber nicht langweilig.
 
 ## Wörter
-Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
 
 ## Gestaltung „Stellwerk“
 Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen hat eine Bedeutung.
-- Weiß, Schwarz, **ein** Blau. Blau gefüllt ist nur die eine Hauptaktion. Kein Gelb. Rot und Grün gehören nur dem Signal.
+- Eine Farbfamilie: Bahnhofsblau von fast weiß bis fast schwarz. Kräftig blau gefüllt ist nur die eine Hauptaktion. Kein Gelb. Rot und Grün gehören dem Signal und dem, was auf dem Brett dazu eingezeichnet ist (`marks.ts`), nie vor dem Zug. Figuren in Texten sind graublau, weil sie für beide Farben stehen.
 - Jede Seite mit Brett hat dieselben Plätze, das Brett springt nie. Die Meldung steht direkt darunter, die Hauptaktion unten beim Daumen.
 - Bewegung nur mit Bedeutung, höchstens 400 ms. Schrift: Gidole.
 - Text ≥ 7:1, Umrisse ≥ 3:1, nichts unter 14 px, Tippziele ≥ 44 px, 320 bis 412 px Breite (`sight.test.ts`).
@@ -65,7 +66,7 @@ Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen ha
 - `src/core` reine Logik ohne Browser (Tests Pflicht), `src/ui` Oberfläche. Alles, was der Zufall entscheidet, bekommt ihn übergeben (`Rng`).
 - `KEY` und `FORMAT` in `save.ts` nie ändern. Neue Felder bekommen beim Lesen einen Ersatz (`read`).
 - Chancen kommen aus der freien Sammlung von Lichess (`tools/lichess.ts`), Fallen aus denselben Partien einen Zug früher und aus Partien zwischen den Gegnern (`tools/tasks.ts`), `tools/pack.ts` bringt beide auf die Skala der Partien und mischt die Motive gleichmäßig. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe.
-- Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): mit `tools/matches.ts` und `tools/habits.ts` neu messen.
+- Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): Maßstab sind echte Leute. `tools/heat.ts` vergleicht dieselben Stellungen, `tools/people.ts` ganze Partien, beide brauchen den Anfang einer Monatsdatei von `database.lichess.org`. Darin stehen Namen, darum nie ins Repo, nur die Summen. Danach `tools/matches.ts` und `tools/habits.ts`.
 - Die Rohdaten der Aufgaben liegen gepackt in `data/roh.tar.xz` (`tar xJf data/roh.tar.xz -C data`), nach Änderungen neu packen. Zweifelhafte kommen in `raw/aussortiert.txt`, `tools/pack.ts` lässt sie weg.
 - Ändern sich Aufgaben: `tools/audit.ts 12` prüft alle Fallen und jede zwölfte Chance mit einer tieferen Suche nach (in sechs Teilen je 2 bis 3 Minuten).
 - Alle Apps unter derselben Adresse teilen sich den Speicher: nur Eigenes anfassen.
@@ -73,7 +74,7 @@ Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen ha
 - Lizenz GPL-3.0, weil die Motoren es verlangen.
 
 ## Prüfen
-- Vor jedem Commit: `npm test` (etwa vier Minuten), `npm run build`, Verbote geprüft.
+- Vor jedem Commit: `npm test` (etwa fünf Minuten), `npm run build`, Verbote geprüft.
 - Was welcher Test misst und die letzten Zahlen stehen in `docs/PRUEFUNG.md`. Nach neuen Messungen dort eintragen.
 
 ## Wo steht was

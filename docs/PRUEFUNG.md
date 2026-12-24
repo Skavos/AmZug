@@ -1,6 +1,6 @@
 # Prüfungen
 
-`npm test` prüft alles auf einmal, etwa vier Minuten. Auf GitHub laufen dieselben Tests vor jeder Veröffentlichung. Fällt einer durch, bleibt die alte Fassung online.
+`npm test` prüft alles auf einmal, etwa fünf Minuten. Auf GitHub laufen dieselben Tests vor jeder Veröffentlichung. Fällt einer durch, bleibt die alte Fassung online.
 
 ## Stimmt, was die App sagt?
 | Frage | Wie geprüft | Wo |
@@ -10,25 +10,40 @@
 | Sind die eigenen Eröffnungszüge gut? | Keiner gibt mehr als 6 von 100 Punkten her | `openings.test.ts` |
 | Stimmt der Grund zu jedem Eröffnungszug? | Jedes „deckt“, „greift an“, „fesselt“, „öffnet“ wird am Brett nachgesehen | `openings.test.ts` |
 | Stimmen die Sätze zu Fehlern und guten Zügen? | Jeder Satz wird aus dem Brett berechnet und an Hand gebauter Stellungen und aller Aufgaben geprüft | `why.test.ts` |
+| Zeigen Linien und Ringe das, was im Satz steht? | Jede Zeichnung wird mit einer zweiten Schachbibliothek nachgesehen | `marks.test.ts` |
 | Sind die Endspiele gewonnen oder zu halten? | Tiefe Suche | `content.test.ts` |
 | Stimmt „du stehst besser“ am Anfang einer Kurzpartie? | Tiefe Suche | `scenes.test.ts` |
 | Hält der Rat auch einem zweiten Blick stand? | Ein Motor, der sich irrt, darf keinen falschen Rat auslösen | `judge.test.ts` |
 | Stimmt der Rückblick nach ganzen Partien? | 18 Partien von 700 bis 1700, danach tiefer nachgerechnet. Sechs davon laufen bei jedem Test mit | `truth.test.ts` |
 
 **Gemessen am 24. Dezember 2026** (Punkte: So viele von 100 holen Menschen im Schnitt aus einer Stellung.)
-- Aufgaben: Es sind 9622, davon 1379 Fallen. In 2058 nachgerechneten liegen die Lösungen im Schnitt 0,7 von 100 Punkten unter dem besten Zug. 34 sahen zuerst zweifelhaft aus und wurden zwanzigmal so lange gerechnet, danach blieben 2 schwache Fallen übrig. Sie sind draußen.
-- Empfohlene Züge: 480 Stellungen aus Partien von 700 bis 1700. Der Rat liegt im Schnitt etwa 1,1 Punkte unter dem besten Zug. Das ist gewollt, denn unter gleich guten Zügen nimmt die App den, der am leichtesten zu finden ist.
-- Halt: 62 Mal, davon kein Mal zu Unrecht. Kein grober Fehler ging ohne Halt durch.
+- Aufgaben: Es sind 19.714, davon 1363 Fallen. Alle Fallen und jede zwölfte ältere Chance sind nachgerechnet: im Schnitt 0,7 von 100 Punkten unter dem besten Zug, 2 schwache Fallen flogen heraus. Von den 10.204 neuen Chancen wurden 1134 nachgerechnet: im Schnitt 0,25 Punkte darunter, höchstens 5,7, keine auffällig.
+- Vorrat: Mit drei Runden am Tag kommt etwa sieben Monate lang keine Aufgabe zweimal, danach keine vor Ablauf von 45 Tagen (simuliert über ein Jahr, Stärke 950).
+- Empfohlene Züge: zuletzt 320 Stellungen in der fertigen App. Der Rat liegt im Schnitt 1,1 Punkte unter dem besten Zug, fünfmal 10 bis 11, nie mehr. Das ist zum Teil gewollt, denn unter gleich guten Zügen nimmt die App den, der am leichtesten zu finden ist.
+- Halt: in diesen Stellungen 25 Mal, davon kein Mal zu Unrecht, in 480 früheren 62 Mal, ebenso. Kein grober Fehler ging ohne Halt durch.
+- Würde tieferes Rechnen den Rat verbessern? Kaum: An den fünf Stellungen mit 10 bis 11 Punkten änderte ein tieferer Kontrollblick nichts. Eine durchgehend tiefere Suche (16 statt 13 Halbzüge) half bei zweien und dauerte drei- bis viermal so lange.
 - **Gefunden und behoben:** In einer von 240 Stellungen riet die App zu einem Zug, der die Dame verliert. Der Motor hatte Reste früherer Suchen im Speicher. Jetzt beginnt jede Suche leer, und jeder Rat und jeder Halt wird aus der Sicht des Gegners gegengeprüft. In den nächsten 240 Stellungen lag der Rat nur in zwei fast leeren, verlorenen Endspielen daneben.
 
 ## Stimmt die Spielstärke?
 | Frage | Wie geprüft | Wo |
 |---|---|---|
-| Sind die Gegner so stark, wie dasteht? | Hunderte Partien gegeneinander, daraus die Stärken berechnet | `tools/matches.ts` |
+| Machen die Gegner so viele Fehler wie Leute dieser Stärke? | Verglichen mit rund 23.000 echten Partien (Schnellschach auf Lichess), in denselben Stellungen und in ganzen Partien | `tools/heat.ts`, `tools/people.ts` |
+| Wie weit liegen die Gegner auseinander? | Hunderte Partien gegeneinander | `tools/matches.ts` |
 | Verändert die Eigenart eines Gegners seine Stärke? | Jeder spielt gegen dieselbe Stärke ohne Eigenart | `tools/habits.ts` |
 | Findet die App die wahre Stärke eines Spielers? | Simulierte Leute von 500 bis 2000 spielen über Monate | `career.test.ts` |
 
-Die Eigenarten ändern die Stärke kaum: In 1854 Partien lagen neun von zehn Gegnern im Schnitt höchstens 32 Punkte neben ihrer Zahl, das ist im Rahmen des Zufalls. Emil spielt etwa 50 Punkte stärker, als dasteht. Zwischen zwei Stationen liegen 150.
+**Gefunden und behoben am 24. Dezember 2026:** Die Gegner unter etwa 1400 machten viel zu viele Fehler. Karin (950) spielte wie Leute mit etwa 550. Jetzt sind alle an echten Leuten eingestellt. Verlust je Zug in Punkten von 100, die Zahlen der Leute mit 0,89 malgenommen, weil die App kürzer rechnet als Lichess und dabei so viel weniger zählt:
+
+| Stärke | 500 | 650 | 800 | 950 | 1100 | 1250 | 1400 | 1550 | 1700 | 1850 | 2000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Gegner der App | 9,3 | 7,1 | 5,4 | 6,3 | 5,8 | 4,7 | 3,5 | 3,7 | 3,5 | 3,2 | 4,0 |
+| Echte Leute | 9,2 | 7,9 | 7,0 | 6,1 | 5,3 | 4,9 | 4,5 | 4,2 | 3,8 | 3,6 | 3,3 |
+
+Der Zufall macht je Wert etwa 0,5 aus.
+
+**Was noch nicht stimmt:** Spielen die Gegner gegeneinander, liegen sie oben enger beisammen, als ihre Zahlen sagen. Bei 400 Punkten Unterschied holt der Schwächere unter 1000 etwa jeden zehnten Punkt, wie erwartet. Zwischen 1000 und 1800 ist es jeder fünfte bis vierte. Wer über 1200 kommt, gewinnt dort also etwas leichter als gegen echte Leute.
+
+Die Eigenarten ändern die Stärke kaum: In 782 Partien mit den neuen Einstellungen lag jeder Gegner höchstens 61 Punkte neben seiner Zahl, der Zufall allein macht bei so vielen Partien etwa 40 aus. Zwischen zwei Stationen liegen 150.
 
 Die Einstufung nimmt nur Aufgaben, deren Schwierigkeit an echten Leuten gemessen ist. Die Zahlen passen grob zu Lichess, auf etwa 150 Punkte genau. Bei Chess.com liegen dieselben Leute meist niedriger.
 
@@ -42,6 +57,7 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 - In Übungspartien holt man zwischen einem und zwei Dritteln der Punkte. Nach zwei Niederlagen wird der Gegner leichter.
 - Der Vorsatz trifft den häufigsten Fehler oder den zweiten und sagt selten „geschafft“, wenn sich nichts geändert hat.
 - Gelernte Eröffnungszüge sitzen nach drei Monaten auch in Partien.
+- Die empfohlene Eröffnung kam wirklich in so vielen Partien vor, wie dasteht (60 zufällige Verläufe).
 
 ## Sieht es gut aus? (CRAP)
 `sight.test.ts` misst jede Seite in vier Fassungen: 412, 360 und 320 Pixel breit, hell und dunkel.

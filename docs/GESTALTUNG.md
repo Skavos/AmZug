@@ -1,6 +1,6 @@
 # Gestaltung: „Stellwerk“
 
-Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, schwarze Gleise, **ein** Blau. Kreativ ist die Form, nicht die Farbe. Das passt, weil auch dort jemand Züge plant und jeder Fehler sofort als „Halt“ erscheint. Das Bild steckt nur im Aussehen. „Zug“ heißt im Text immer Schachzug.
+Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, **ein** Blau in mehreren Stufen. Kreativ ist die Form, nicht die Farbe. Das passt, weil auch dort jemand Züge plant und jeder Fehler sofort als „Halt“ erscheint. Das Bild steckt nur im Aussehen. „Zug“ heißt im Text immer Schachzug.
 
 ## Vorbilder
 - Stelltische (Domino-Bauform): ein Kästchen je Feld, Fahrstraßen leuchten auf. Hier leuchtet der gespielte Zug.
@@ -19,7 +19,10 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, schwarze Gleise
 | Unterstrichener Text | Ausweg oder Hilfe | |
 | Rotes Gleis, roter Arm waagerecht | so geht dein Zug schief | nie für Zahlen oder Ergebnisse |
 | Grünes Gleis, Arm gehoben | ein guter Zug | |
-| Schwarze Tafel | Abfahrtstafel und Fallblätter: was es gibt und wie es steht | |
+| Graublaue Figur im Text | die Art der Figur in einem Zug, sie steht für beide Farben | nie weiß oder schwarz, das sähe nach einer bestimmten Seite aus |
+| Dünne Linie mit Ring am Ende | darum geht es im Satz darunter: Diese Figur wirkt auf jene | nie vor dem Zug, das wäre verraten |
+| Kleines Brett im blauen Schild | genau diese Stellung kommt als Nächstes | nur auf dem Start |
+| Dunkelblaue Tafel | Abfahrtstafel und Fallblätter: was es gibt und wie es steht | |
 | Gefüllter Punkt, gefüllter Wagen | geschafft oder gelernt | |
 | Offener Punkt, leerer Wagen | kommt noch | |
 | Gleis mit Punkten | die Züge einer Eröffnungslinie, in ihrer Reihenfolge | |
@@ -41,16 +44,19 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, schwarze Gleise
 ## Farben
 | | Hell | Dunkel |
 |---|---|---|
-| Grund | `#f0f1ee` | `#181b1d` |
-| Schrift | `#14181a` | `#eef0ee` |
-| Blau als Fläche | `#1b479f` | `#1b479f` |
-| Blau als Zeichen | `#1b479f` | `#8db2ff` |
-| Felder | `#e9ecec`, `#94a8bb` | `#c6ced4`, `#899eb1` |
+| Grund | `#f7f9fb` | `#0e1927` |
+| Schrift | `#0f2136` | `#f0f4f8` |
+| Tafel | `#14305a` | `#16294a` |
+| Blau als Fläche | `#1b4fae` | `#1b4fae` |
+| Blau als Zeichen | `#1b4fae` | `#8db8ff` |
+| Felder | `#edf2f7`, `#8fb0d0` | `#cdd9e5`, `#7b9dc0` |
 
-Rot und Grün gehören nur dem Signal. Kein Gelb als Knopf, keine Verläufe, keine Schatten außer der Kante des Knopfs. Köpfe nur in Schwarz, Weiß, Blau, Graublau und Hautfarbe.
+Eine Farbfamilie: das Blau der Bahnhofsschilder, von fast weiß bis fast schwarz.
+
+Rot und Grün gehören nur dem Signal. Kein Gelb als Knopf, keine Verläufe, keine Schatten außer der Kante des Knopfs. Köpfe nur in Dunkelblau, Weiß, Blau, Graublau und Hautfarbe.
 
 ## Bewegung
-Nur mit Bedeutung: Figur zieht, Arm hebt sich, Zahl klappt um. Höchstens 400 ms, nur ein ganzes Wort auf den Fallblättern braucht bis zu einer Sekunde. Nach einer gelernten Linie gehen ihre Punkte nacheinander an, jeder mit einem Ton: Das ist die Belohnung, und sie zeigt nur, was wirklich gelernt ist. Warten muss man auf nichts davon. Wer im Handy weniger Bewegung eingestellt hat, sieht keine.
+Nur mit Bedeutung: Figur hebt sich und zieht, Arm hebt sich, Zahl klappt um, das kleine Brett vom Start wird zum großen, Linien laufen zu dem, was angegriffen wird. Höchstens 400 ms, nur ein ganzes Wort auf den Fallblättern braucht bis zu einer Sekunde. Nach einer gelernten Linie gehen ihre Punkte nacheinander an, jeder mit einem Ton: Das ist die Belohnung, und sie zeigt nur, was wirklich gelernt ist. Warten muss man auf nichts davon. Wer im Handy weniger Bewegung eingestellt hat, sieht keine.
 
 ## Texte
 Kurz, alltäglich, kein Lob und kein Tadel. Höchstens zwei Sätze zu einem Zug. Keine Werbewörter, keine Versprechen, keine Reihen wie „kein X, kein Y, nur Z“. Jeder Knopf steht in einer Liste (`tests/words.test.ts`): Dasselbe Wort tut immer dasselbe, ein neues ist eine Entscheidung. Jedes eigene Wort wird dort erklärt, wo es zuerst steht. Lesbarkeitsindex LIX unter 40. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.

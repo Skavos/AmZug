@@ -15,8 +15,9 @@ export const STUDIES: { topic: string; list: Study[] }[] = [
   ] },
   { topic: 'Üben', list: [
     { so: 'Du ziehst immer selbst', found: 'Etwas selbst aus dem Kopf zu holen wirkt stärker als es noch einmal anzusehen, etwa eine halbe Standardabweichung.', by: 'Rowland 2014', url: 'https://pubmed.ncbi.nlm.nih.gov/25150680/' },
-    { so: 'Nach einer Eröffnung spielst du gleich damit', found: 'Was man aus dem Kopf geübt hat, hilft auch bei neuen Aufgaben (d = 0,40).', but: 'Am meisten, wenn die neue Aufgabe der geübten ähnelt.', by: 'Pan und Rickard 2018', url: 'https://sc-pan.github.io/pdf/PR_2018.pdf' },
+    { so: 'Nach einer Eröffnung und nach Schwachstellen spielst du gleich damit', found: 'Was man aus dem Kopf geübt hat, hilft auch bei neuen Aufgaben (d = 0,40).', but: 'Am meisten, wenn die neue Aufgabe der geübten ähnelt.', by: 'Pan und Rickard 2018', url: 'https://sc-pan.github.io/pdf/PR_2018.pdf' },
     { so: 'Es gibt immer nur einen Vorsatz', found: 'Ein Plan der Art „Wenn das passiert, tue ich jenes“ hilft, sich daran zu halten (d = 0,65).', but: 'Schach wurde nicht geprüft. Bei Sport war die Wirkung später nur halb so groß.', by: 'Gollwitzer und Sheeran 2006', url: 'https://kops.uni-konstanz.de/entities/publication/2e749bfb-8533-437c-8203-7e788c910c5f' },
+    { so: 'Eröffnungen spielst du oft durch, aber an mehreren Tagen', found: 'Dreimal aus dem Kopf an drei Tagen: Eine Woche später saßen 68 von 100. Dreimal am selben Tag: 26 von 100.', but: 'Mit Fachbegriffen geprüft, nicht mit Zügen.', by: 'Rawson u. a. 2018', url: 'https://journals.sagepub.com/doi/full/10.1177/09637214221100484' },
     { so: 'Fehler kommen in wachsenden Abständen wieder', found: 'Verteiltes Üben schlägt geballtes Üben.', by: 'Cepeda u. a. 2006', url: 'https://pubmed.ncbi.nlm.nih.gov/16719566/' },
     { so: 'Motive sind gemischt, auch bei Schwachstellen', found: 'Gemischtes Üben hilft, Ähnliches zu unterscheiden (g = 0,42). In einer Partie sagt auch niemand, welches Motiv da ist.', but: 'Hängt vom Stoff ab, Schach wurde nicht geprüft.', by: 'Brunmair und Richter 2019', url: 'https://pubmed.ncbi.nlm.nih.gov/31556629/' },
     { so: 'Schwachstellen bekommen neue Stellungen', found: 'Muster lernt man besser, wenn neue Beispiele nach Können und Tempo gewählt werden.', but: 'Versuche mit anderen Bildern, nicht mit Schach.', by: 'Mettler und Kellman 2014', url: 'https://kellmanlab.psych.ucla.edu/files/mettler_kellman_2014.pdf' },
@@ -25,6 +26,7 @@ export const STUDIES: { topic: string; list: Study[] }[] = [
     { so: 'Sonst kommt die Erklärung nach deinem Versuch', found: 'Erst versuchen, dann erklärt bekommen wirkt besser als umgekehrt (g = 0,36).', by: 'Sinha und Kapur 2021', url: 'https://ouci.dntb.gov.ua/works/4KnMgZq7' },
   ] },
   { topic: 'Rückmeldung', list: [
+    { so: 'Das Brett zeichnet den Grund ein', found: 'Wer Wichtiges im Bild markiert bekommt, behält mehr (g = 0,53) und kann es besser übertragen (g = 0,33). Das zeigen 103 Studien.', but: 'Lernmaterial aus Schule und Studium, kein Schach.', by: 'Schneider u. a. 2018', url: 'https://inspire.acu.edu.au/articles/signalling' },
     { so: 'Nach einer Aufgabe kommt sie sofort und mit Grund', found: 'Wer sofort erfährt, was falsch war, lernt am schnellsten.', by: 'Corbett und Anderson', url: 'https://www.public.asu.edu/~kvanlehn/ITScourse2009/Readings/Anderson%20Corbett%20Koedinger%20Pelletier%201995.pdf' },
     { so: 'Nach einer Wertungspartie kommt sie erst am Ende', found: 'Ob sofort oder später besser ist, geht in 39 Studien auseinander. Darum gibt es beides.', by: 'Smith und Kimball 2010', url: 'https://www.ou.edu/memorylab/pdfs/SmithKimball_2010_LearningFromFeedback_ms.pdf' },
     { so: 'Nach einem Fehler steht „Noch nicht“ und der Grund', found: 'Aus einem „falsch“ lernen Leute weniger als aus einem „richtig“, weil es am Selbstbild kratzt.', but: 'Mit einer kurzen Erklärung dazu verschwindet der Nachteil, zeigen spätere Versuche.', by: 'Eskreis-Winkler und Fishbach 2019', url: 'https://pubmed.ncbi.nlm.nih.gov/31702452/' },
@@ -33,6 +35,7 @@ export const STUDIES: { topic: string; list: Study[] }[] = [
     { so: 'Halt stellt eine Frage, bevor er etwas zeigt', found: 'Sich selbst etwas zu erklären hilft beim Lernen (g = 0,55).', but: 'Meist mit Studierenden geprüft.', by: 'Bisra u. a. 2018', url: 'https://doi.org/10.1007/s10648-018-9434-x' },
   ] },
   { topic: 'Passend schwer', list: [
+    { so: 'Der Übungsgegner ist etwa so stark wie du', found: 'Im Netz machten Schachspielern knappe Partien mehr Spaß als klare, und stärkere Gegner mehr als schwächere.', but: '121 Leute, zwei Wochen lang.', by: 'Abuhamdeh und Csikszentmihalyi 2012', url: 'https://scholar.usuhs.edu/en/publications/the-importance-of-challenge-for-the-enjoyment-of-intrinsically-mo-2/' },
     { so: 'Etwa drei von vier Aufgaben gelingen', found: 'Mit so vielen Erfolgen rechneten Kinder mehr und wurden besser.', but: 'Mathe mit Schulkindern. Eine beste Zahl für alle gibt es nicht.', by: 'Jansen u. a. 2013', url: 'https://www.sciencedirect.com/science/article/abs/pii/S1041608012001951' },
     { so: 'Du kannst Locker oder Fordernd wählen', found: 'Selbst wählen gefällt den Leuten. Mehr gelernt haben sie dadurch nicht.', by: 'Jansen u. a. 2016', url: 'https://dare.uva.nl/id/04551dd7-7f4e-481f-a544-dac96a5a4bd3' },
     { so: 'Gegner machen menschliche Fehler', found: 'Maia hat aus Millionen Partien gelernt, welche Züge Leute einer Stärke spielen, und trifft etwa die Hälfte genau.', but: 'Ob man gegen solche Gegner schneller lernt, hat niemand geprüft.', by: 'McIlroy-Young u. a. 2020', url: 'https://arxiv.org/abs/2006.01855' },
@@ -45,10 +48,19 @@ export const STUDIES: { topic: string; list: Study[] }[] = [
     { so: 'Belohnung ist, was du wirklich kannst', found: 'Angekündigte Preise nehmen Lust an einer Sache, die ohnehin Spaß macht. Das zeigen 128 Versuche.', but: 'Es ging um Preise außerhalb von Spielen.', by: 'Deci u. a. 1999', url: 'https://pubmed.ncbi.nlm.nih.gov/10589297/' },
     { so: 'Es gibt keine Abzeichen und keine Rangliste', found: 'Ein Kurs mit Abzeichen und Rangliste machte mit der Zeit weniger Lust als derselbe Kurs ohne.', but: 'Nur 71 Studierende. Eine Übersicht findet für Spielelemente im Mittel kleine Vorteile.', by: 'Hanus und Fox 2015', url: 'https://www.smhp.psych.ucla.edu/pdfdocs/gamil.pdf' },
     { so: 'Du wählst selbst, welche Eröffnung du lernst', found: 'Selbst wählen zu können macht mehr Lust auf die Sache. Das zeigen 41 Studien.', by: 'Patall u. a. 2008', url: 'https://pubmed.ncbi.nlm.nih.gov/18298272/' },
+    { so: 'Töne und Licht gibt es nur für echte Erfolge', found: 'Effekte, die am Erfolg hängen, machten mehr Lust. Einfach mehr davon machte weniger Lust.', but: 'Ein Rollenspiel, 1.699 Leute.', by: 'Kao u. a. 2024', url: 'https://spiral.imperial.ac.uk/entities/publication/253c32f5-d124-4a23-88b5-9aaaf114608d' },
     { so: 'Klang und Bewegung kommen sparsam', found: 'Von vier Fassungen eines Spiels gefielen die mit etwas und mit viel Effekten am besten. Ohne und mit übertrieben vielen gefiel es weniger.', but: 'Ein Rollenspiel, kein Schach.', by: 'Kao 2020', url: 'https://www.x-mol.com/paper/1307980428882448384' },
     { so: 'Der Gegner passt sich sichtbar an', found: 'Wer glaubt, dass sich ein Spiel anpasst, taucht tiefer ein.', but: 'Kleiner Versuch.', by: 'Denisova und Cairns 2015', url: 'https://www-users.york.ac.uk/~pc530/pubs/Denisova_CHIPLAY15.pdf' },
     { so: 'Es gibt keine Kisten, Münzen und Erinnerungen', found: 'Können, freie Wahl und passende Aufgaben tragen gesunde Begeisterung. Druck führt eher zu zwanghafter.', but: 'Befragungen.', by: 'Przybylski u. a. 2009', url: 'https://cyberpsychology.eu/article/download/13600/32650/32119' },
   ] },
+];
+/** How far the app itself can be trusted. The numbers are measured, see docs/PRUEFUNG.md. */
+export const TRUST: { so: string; found: string; but: string }[] = [
+  { so: 'Halt kommt zu Recht', found: 'In 320 Stellungen aus nachgespielten Partien kam er 25 Mal, immer zu Recht. Kein grober Fehler blieb unbemerkt. Nachgeprüft mit einer viel tieferen Suche.', but: 'Kleinere Ungenauigkeiten meldet er absichtlich nicht.' },
+  { so: 'Der Tipp ist ein guter Zug', found: 'In denselben 320 Stellungen lag er im Schnitt 1 von 100 Punkten unter dem besten Zug, nie mehr als 11.', but: 'Er ist nicht immer der beste. Unter gleich guten nimmt die App den, der am leichtesten zu finden ist.' },
+  { so: 'Der Grund passt zum Brett', found: 'Jeder Satz und jede Linie ist aus der Stellung berechnet. Eine zweite Schachbibliothek hat alle Aufgaben nachgesehen.', but: 'Lässt sich nichts Sicheres sagen, steht nur der Zug da.' },
+  { so: 'Gegner machen so viele Fehler wie Leute dieser Stärke', found: 'Verglichen mit rund 23.000 echten Partien im Schnellschach auf Lichess.', but: 'Auf etwa 150 Punkte genau. Ab etwa 1200 liegen die Gegner enger beisammen, als ihre Zahlen sagen.' },
+  { so: 'Aufgaben sind so schwer, wie sie eingestuft sind', found: 'Jede Chance haben mindestens 600 Leute auf Lichess gelöst. Daraus folgt, wie schwer sie ist.', but: 'Bei Fallen ist es geschätzt.' },
 ];
 export const CREDITS: { name: string; what: string; license: string; url: string }[] = [
   { name: 'Stockfish', what: 'Prüft Züge und findet die besten.', license: 'GPL-3.0', url: 'https://github.com/official-stockfish/Stockfish' },

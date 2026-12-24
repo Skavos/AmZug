@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { after, fenOf, keyOf, parseSan, read, START, uciOf, type NormalMove } from '../src/core/chess.ts';
 import { dayOf, recall } from '../src/core/memory.ts';
 import { OPENINGS } from '../src/core/openings.ts';
-import { bookOf, depthFor, due, finished, inGames, known, learned, lineNodes, next, openingLesson, repertoire } from '../src/core/plan.ts';
+import { bookOf, depthFor, due, finished, gapOf, inGames, known, learned, lineNodes, next, openingLesson, recalled, repertoire, RUNS, runs, taste } from '../src/core/plan.ts';
 import { nodeAt, NODES, placeOf, readLine, sayNode } from '../src/core/repertoire.ts';
 import { rng } from '../src/core/rng.ts';
 import { fresh, read as load, type Live, type Save } from '../src/core/save.ts';
@@ -52,6 +52,50 @@ describe('Eröffnungen wählen', () => {
   });
 });
 
+describe('Die eigenen Partien bestimmen, was als Nächstes kommt', () => {
+  const sicilian = 'e4 c5 Nf3 d6', done = (s: Save, moves: string, side: 'white' | 'black', d = 0): Save => game(s, uci(moves), side, MON + d * DAY);
+  it('ohne Partien bleibt die Reihenfolge, die den meisten hilft', () => { const l = openingLesson(at(1000))!; expect([l.opening, l.line, l.met]).toEqual(['italienisch', 0, null]); });
+  it('was in der letzten Partie kam und noch fehlt, ist als Nächstes dran', () => {
+    const s = done(taught(at(1000), 'italienisch', 0, MON), sicilian, 'white'), l = openingLesson(s)!;
+    // The opponent went on with d6, so that line comes before the others with the same start. The reason is still there when the line is asked for.
+    expect(l.opening).toBe('sizilianisch'); expect(l.name).toBe('Schwarz spielt d6'); expect(l.met).toEqual({ times: 1, last: true }); expect(openingLesson(s, l.opening, l.line)).toEqual(l);
+    // Once learned, it is not recommended again for the same game.
+    expect(openingLesson(l.nodes.reduce((x, n) => learned(x, n, true, MON), s))!.met).toBeNull();
+    // With black it is the answer to the first move of white that decides.
+    expect(openingLesson(done(taught(at(1000), 'italienisch', 0, MON), 'd4 Nf6 c4 g6', 'black'))!.opening).toBe('damengambit');
+  });
+  it('einmal vor langer Zeit zählt wenig, mehrmals zählt mehr als die übliche Reihenfolge', () => {
+    let s = done(at(1000), sicilian, 'white'); for (let i = 0; i < 9; i++) s = done(s, 'a4 e5', 'white', i);
+    expect(openingLesson(s)!.opening).toBe('italienisch'); for (let i = 0; i < 2; i++) s = done(s, sicilian, 'white', 10 + i);
+    expect(openingLesson(s)!.opening).toBe('sizilianisch'); expect(openingLesson(s)!.met).toEqual({ times: 3, last: true });
+  });
+  it('was als Grund dasteht, stimmt: Die Stellung stand in so vielen Partien wirklich auf dem Brett', () => {
+    const r = rng(8); let said = 0;
+    for (let k = 0; k < 60; k++) {
+      let s: Save = { ...at(700 + r() * 1200), play: { white: r() < 0.5 ? 'e4' : 'd4', black: r() < 0.5 ? 'e5' : 'c6' } };
+      for (let i = 0; i < 5; i++) { const n = NODES[Math.floor(r() * NODES.length)]!; s = game(s, r() < 0.5 ? n.path.concat(n.move) : n.path.concat(uciOf(placeOf(n), [...[...placeOf(n).allDests()].flatMap(([from, to]) => [...to].map((x): NormalMove => ({ from, to: x })))][0]!)), n.opening.side, MON + i * DAY); if (r() < 0.4) s = taught(s, n.opening.id, 0, MON + i * DAY); }
+      const l = openingLesson(s); if (!l?.met) continue; said++;
+      const o = OPENINGS.find((x) => x.id === l.opening)!, open = new Set(l.nodes.filter((n) => !s.cards[`o:${n.id}`] && n.path.length).map((n) => keyOf(placeOf(n))));
+      const met = s.games.filter((g) => { if (g.side !== o.side) return false; let p = read(START); return g.moves.some((m) => { const hit = open.has(keyOf(p)); p = after(p, m); return hit; }); }).length;
+      expect(l.met.times).toBeGreaterThan(0); expect(l.met.times).toBeLessThanOrEqual(met); expect(l.fresh).toBeGreaterThan(0);
+    }
+    expect(said).toBeGreaterThan(20);
+  });
+  it('fehlte in der letzten Partie ein gelernter Zug, kommt genau diese Linie zuerst noch einmal, aber nur einmal', () => {
+    const base: Save = { ...taught(at(1000), 'italienisch', 0, MON), done: [{ k: 'round', d: dayOf(MON) }, { k: 'round', d: dayOf(MON) }] };
+    const s = { ...done(base, 'e4 e5 Nf3 Nc6 Nc3', 'white') }; expect(s.games.at(-1)!.book?.missed).toBeTruthy();
+    const x = next({ ...s, games: s.games.map((g) => ({ ...g, looked: true })) }, MON); expect(x).toMatchObject({ do: 'opening', id: 'italienisch', line: 0 });
+    const after1 = next({ ...s, games: s.games.map((g) => ({ ...g, looked: true })), done: [...s.done, { k: 'opening', d: dayOf(MON) }, ...Array.from({ length: 4 }, () => ({ k: 'round' as const, d: dayOf(MON) }))] }, MON);
+    expect(after1).not.toMatchObject({ do: 'opening', id: 'italienisch', line: 0 });
+  });
+  it('wer meist anders beginnt, als eingestellt ist, erfährt es', () => {
+    let s = at(1000); for (let i = 0; i < 3; i++) s = done(s, 'd4 d5', 'white', i); expect(taste(s, 'white')).toBeNull();
+    s = done(s, 'd4 d5', 'white', 4); expect(taste(s, 'white')).toBe('d4'); expect(taste({ ...s, play: { ...s.play, white: 'd4' } }, 'white')).toBeNull();
+    for (let i = 0; i < 4; i++) s = done(s, 'e4 c6', 'black', 5 + i); expect(taste(s, 'black')).toBe('c6'); expect(gapOf(s, s.games.at(-1)!)?.opening.id).toBe('offen');
+    for (let i = 0; i < 5; i++) s = done(s, 'e4 e5', 'white', 9 + i); expect(taste(s, 'white')).toBeNull();
+  });
+});
+
 describe('Eröffnungen in echten Partien', () => {
   const s = taught(taught(at(1080), 'italienisch', 0, MON), 'offen', 0, MON), white = 'e4 e5 Nf3 Nc6 Bc4 Bc5';
   it('zählt, wie viele gelernte Züge kamen, bis jemand abweicht', () => {
@@ -84,6 +128,19 @@ describe('Eröffnungen in echten Partien', () => {
   it('nach einer Partie mit vergessenem Zug liegt eine Eröffnung näher als sonst', () => {
     const base: Save = { ...s, done: [{ k: 'opening', d: 1 }, { k: 'ending', d: 1 }, ...Array.from({ length: 4 }, () => ({ k: 'round' as const, d: dayOf(MON) }))], last: dayOf(MON) }, x = { ...game(base, uci(`${white} d3 Nf6`), 'white', MON) };
     expect(['opening', 'ending', 'classic']).toContain(next(x, MON).do);
+  });
+  it('Durchspielen nimmt nur gelernte Linien, vom ersten Zug an, und zuerst, was am ehesten vergessen ist', () => {
+    let x = at(1100); expect(runs(x, MON)).toEqual([]);
+    for (let d = 0; d < 12; d++) { const l = openingLesson(x); if (l) x = l.nodes.reduce((y, n) => learned(y, n, true, MON + d * DAY), x); }
+    const now = MON + 40 * DAY, all = runs(x, now), weak = all.map((y) => Math.min(...y.nodes.map((n) => recall(x.cards[`o:${n.id}`]!.slip, now))));
+    expect(all.length).toBeGreaterThan(2); expect(all.length).toBeLessThanOrEqual(RUNS); expect(weak).toEqual([...weak].sort((a, b) => a - b)); expect(new Set(all.map((y) => `${y.opening.id}:${y.line}`)).size).toBe(all.length);
+    for (const y of all) { expect(y.nodes.every((n) => x.cards[`o:${n.id}`])).toBe(true); expect(Math.min(...y.nodes.map((n) => n.path.length))).toBeLessThan(2); }
+  });
+  it('mehrmals am selben Tag durchspielen verschiebt nichts, ein anderer Tag schon, ein Fehler immer', () => {
+    const x = taught(at(1100), openingLesson(at(1100))!.opening, 0, MON), n = runs(x, MON)[0]!.nodes[0]!, due = (s: Save): number => s.cards[`o:${n.id}`]!.slip.due;
+    let same = x; for (let i = 1; i < 6; i++) same = recalled(same, n, true, MON + i * 6e5);
+    expect(due(same)).toBe(due(x)); expect(due(recalled(x, n, true, MON + 5 * DAY))).toBeGreaterThan(due(x) + 2);
+    expect(due(recalled(recalled(x, n, true, MON + 9 * DAY), n, false, MON + 9 * DAY + 6e5))).toBeLessThanOrEqual(dayOf(MON + 10 * DAY));
   });
   it('über drei Monate: Die Züge sitzen in Partien, und die Runden bestehen nicht nur aus Eröffnungen', () => {
     const r = rng(5); let x = at(1300), asked = 0, right = 0, of = 0;

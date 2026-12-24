@@ -1,9 +1,11 @@
 # Konzept
 
 ## Der Kreislauf
-Ein Knopf, „Weiter“, wählt das Nützlichste:
+Jeder Schritt ist gezieltes Üben (deliberate practice): **ein klares Ziel, ein eigener Versuch, sofort eine Antwort mit Grund, noch einmal, dann gleich anwenden.**
+
+Die Karte auf dem Start wählt das Nützlichste und zeigt schon die Stellung, die als Nächstes kommt. Antippen, und sie wird zum großen Brett:
 1. **Runde:** 8 Aufgaben, gemischt aus fälligen eigenen Fehlern, Eröffnungszügen und neuen Stellungen auf der eigenen Stufe, etwa 5 Minuten.
-   Jede vierte Runde gilt den **Schwachstellen**: den beiden Motiven, die gerade am meisten kosten. Eine einzelne lässt sich auf der Seite „Stand“ wählen.
+   Jede vierte Runde gilt den **Schwachstellen**: den beiden Motiven, die gerade am meisten kosten. Eine einzelne lässt sich auf der Seite „Stand“ wählen. Danach geht es gleich weiter: acht Züge ab einer gelösten Aufgabe, mit dem Vorteil, den man dort geholt hat.
 2. **Partie** gegen jemanden, der passt, in drei Arten, die sich abwechseln:
    - **Übungspartie:** Bei groben Fehlern, die man auf dieser Stufe sehen kann, kommt „Halt“. Der Gegner ist genau so stark, wie es gerade hilft.
    - **Wertungspartie:** ohne Hilfe gegen eine feste Stärke. Nur sie ändert die Spielstärke und öffnet Stationen.
@@ -17,7 +19,11 @@ Alles davon lässt sich auch selbst wählen.
 Wiederholt sich eine Art von Fehler, schlägt die App **einen** Satz vor, zum Beispiel: „Wenn der Gegner gezogen hat, schaue ich, was er jetzt angreift.“ Nach jeder Partie steht, wie oft der Fehler diesmal kam. Ist er selten geworden, ist der Vorsatz fertig.
 
 ## Eröffnungen
-Man wählt je Farbe eine Richtung (Weiß e4 oder d4, Schwarz e5 oder c6 gegen e4). Jede Eröffnung besteht aus Linien, benannt nach dem, was der Gegner spielt. Eine Linie antippen heißt: Züge mit Grund ansehen, sie aus dem Kopf spielen, sehen was dazukam, dann gleich acht Züge damit gegen einen Gegner. Alle Züge kommen in den Runden wieder. In echten Partien zählt mit, ob man sie wusste. Gründe dafür: `GRUNDLAGEN.md`, „Eröffnungen: warum so“.
+Man wählt je Farbe eine Richtung (Weiß e4 oder d4, Schwarz e5 oder c6 gegen e4). Jede Eröffnung besteht aus Linien, benannt nach dem, was der Gegner spielt. Eine Linie antippen heißt: Züge mit Grund ansehen, sie aus dem Kopf spielen, sehen was dazukam, dann gleich acht Züge damit gegen einen Gegner. Alle Züge kommen in den Runden wieder. In echten Partien zählt mit, ob man sie wusste.
+
+**Was als Nächstes kommt, sagen die eigenen Partien.** Kam in den letzten zwölf Partien eine Stellung vor, auf die man die Antwort noch nicht gelernt hat, ist diese Linie als Nächstes dran, und zwar die, die der Gegner dort gespielt hat. Neue Partien zählen mehr als alte, mehrmals mehr als einmal. Der Grund steht dabei: „Dieser Anfang kam in deiner letzten Partie vor.“ Ohne Partien gilt die Reihenfolge, die den meisten hilft. Fehlte ein gelernter Zug, kommt dieselbe Linie zuerst noch einmal, vor allem Neuen. Wer fast immer anders beginnt, als er eingestellt hat, sieht das neben der Wahl und kann mit einem Tipp umstellen, Gelerntes bleibt erhalten.
+
+**Durchspielen** ist das Üben durch Wiederholen: gelernte Linien vom ersten Zug an, aus dem Kopf, bis jede einmal ohne Fehler ging. Der Gegner wählt den Weg, also muss man die Stellung erkennen und nicht nur eine Folge aufsagen. Das geht so oft man will, für die Abstände zählt aber nur das erste Mal am Tag. Was fehlte, kommt morgen wieder. Gründe dafür: `GRUNDLAGEN.md`, „Eröffnungen: warum so“.
 
 ## Aufgaben
 Immer dieselbe Frage: „Weiß am Zug.“ Drei Arten, vorher nicht zu unterscheiden:
@@ -26,6 +32,15 @@ Immer dieselbe Frage: „Weiß am Zug.“ Drei Arten, vorher nicht zu unterschei
 - **Eröffnung oder eigener Fehler:** jeder gute Zug gilt.
 
 Nach einem Fehler zeigt das Brett die Widerlegung, dann noch ein Versuch. Was falsch war, kommt in derselben Runde wieder, dann nach wachsenden Abständen.
+
+## Rückmeldung
+Das Wichtigste an der App. Regeln, nach denen sie kommt:
+- **Zur rechten Zeit:** Der Grund steht genau bei dem Zug, um den es geht, solange die Figuren noch so stehen. Bei Aufgaben mit mehreren Zügen nach jedem Zug, der einen eigenen Grund hat.
+- **Als Bild:** Linien zeigen, welche Figur auf welche wirkt, Ringe, wer betroffen ist. Der Satz darunter sagt dasselbe. Vor dem Zug ist nie etwas eingezeichnet.
+- **Nur wenn etwas war:** „Gut gesehen“ gibt es in Partien nur, wenn man einen groben Fehler des Gegners ausnutzt. „Halt“ nur bei eigenen groben Fehlern. Sonst läuft die Partie ohne Unterbrechung.
+- **Geprüft:** Jeder Satz und jede Linie ist aus dem Brett berechnet und mit einer zweiten Schachbibliothek nachgesehen.
+- **Als Klang:** Jede auf Anhieb gelöste Aufgabe ist ein Ton. Am Ende der Runde erklingt, was zusammenkam.
+- **Als Fortschritt:** Nach einer Runde für Schwachstellen wachsen die Balken der Motive, in denen man besser geworden ist. Nur die, bei denen das stimmt.
 
 ## Passend schwer
 - Das Modell schätzt das Können insgesamt und für jedes Motiv, mit Unsicherheit. Neue Aufgaben werden so gewählt, dass etwa 75 von 100 gelingen, bevorzugt bei schwachen und wichtigen Motiven. Fallen schätzt es für sich, denn man kann das eine besser als das andere.

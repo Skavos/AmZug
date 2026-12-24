@@ -2,27 +2,30 @@ import { HABIT, habits } from '../core/aim.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { stationById, STATIONS } from '../core/foes.ts';
-import { classicFor, depthFor, endingFor, endingReach, gameNext, inGames, known, lineNodes, next, openClassics, openingLesson, partnerFor, reached, repertoire, weak, type Step } from '../core/plan.ts';
+import { classicFor, depthFor, endingFor, endingReach, gameNext, inGames, known, lineNodes, next, openClassics, openingLesson, partnerFor, reached, repertoire, runs, taste, weak, type Step } from '../core/plan.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { shown } from '../core/rating.ts';
 import { dayOf } from '../core/memory.ts';
 import { kindOf, read, type Ease, type Save } from '../core/save.ts';
 import { NAME } from '../core/why.ts';
 import { course, SHORT } from '../core/scenes.ts';
+import { ahead } from './ahead.ts';
 import type { App } from './app.ts';
 import { alt, bar, face, flaps, go, ICON, lineStrip, plain, track } from './bits.ts';
 import { motifBars, strength } from './charts.ts';
 import { cloudButton, cloudLine } from './cloud.ts';
 import { h, svg } from './dom.ts';
 import { choose, playOpening } from './game.ts';
-import { CREDITS, STUDIES } from './studies.ts';
-import { colour, COURSE, foeName, GAME, moves, offer, result } from './words.ts';
+import { CREDITS, STUDIES, TRUST } from './studies.ts';
+import { colour, COURSE, foeName, GAME, metIn, moves, offer, openingName, result } from './words.ts';
 
 /** The number is only turned over when it has changed since the last look. */
 let last: string | null = null;
+/** The board turns over when what comes next has changed, not every time somebody goes back. */
+let shownStep = '';
 
 export function home(app: App): HTMLElement {
-  const s = app.save, now = Date.now(), step = next(s, now), o = offer(s, step), r = shown(s.rating), text = String(r.value), from = last ?? text;
+  const s = app.save, now = Date.now(), step = next(s, now), r = shown(s.rating), text = String(r.value), from = last ?? text;
   last = text;
   const old = s.days.find((d) => d.d >= dayOf(now) - 30), gain = old && s.days.length > 1 ? Math.round((s.rating.m - old.r) / 10) * 10 : 0;
   const op = openingLesson(s), en = endingFor(s, now), cl = classicFor(s), soft = weak(s, now);
@@ -31,22 +34,31 @@ export function home(app: App): HTMLElement {
     ['round', { do: 'round' }, () => app.do({ do: 'round' })],
     ['focus', soft.length ? { do: 'focus', motifs: soft } : null, () => { if (soft.length) app.do({ do: 'focus', motifs: soft }); }],
     ['game', s.live ? { do: 'resume' } : gameNext(s), () => app.do(s.live ? { do: 'resume' } : gameNext(s))],
-    ['opening', op && { do: 'opening', id: op.opening }, () => app.openings()],
+    ['opening', op ? { do: 'opening', id: op.opening, line: op.line } : runs(s, now).length ? { do: 'drill' } : null, () => app.openings()],
     ['ending', en ? { do: 'ending', id: en } : null, () => app.endings()],
     ['classic', cl ? { do: 'classic', id: cl } : null, () => app.classics()],
   ];
   const later = ENDINGS.find((e) => e.from > endingReach(s));
   const names = { round: 'Runde', focus: 'Schwachstellen', game: 'Partie', opening: 'Eröffnungen', ending: 'Endspiele', classic: 'Meisterpartien' } as Record<string, string>;
-  const lit = step.do === 'resume' || step.do === 'look' ? 'game' : step.do;
+  const lit = step.do === 'resume' || step.do === 'look' ? 'game' : step.do === 'drill' ? 'opening' : step.do;
+  const what = JSON.stringify(step), fresh = what !== shownStep; shownStep = what;
   return h('main', { class: 'home' },
     h('header', {}, h('h1', {}, 'Am Zug'), cloudButton(() => app.settings()), h('button', { class: 'icon', 'aria-label': 'Einstellungen', onclick: () => app.settings() }, svg(ICON.gear))),
     h('button', { class: 'power', onclick: () => app.standing(), 'aria-label': `Spielstärke ${r.text}. Zum Stand` }, flaps(text, from), h('span', {}, h('b', {}, 'Spielstärke'), h('small', {}, !s.rating.n ? 'geschätzt nach zehn Aufgaben' : gain ? `${gain > 0 ? '+' : '−'}${Math.abs(gain)} in 30 Tagen` : r.text.startsWith('etwa') ? 'noch ungefähr' : 'aus Wertungspartien'))),
     lineStrip(s, () => app.line()),
-    h('nav', { class: 'departures', 'aria-label': 'Üben' }, rows.map(([k, x, to]) => {
+    h('nav', { class: `departures ${fresh ? 'neu' : ''}`, 'aria-label': 'Üben' }, rows.map(([k, x, to], i) => {
       const f = x && offer(s, x);
-      return h('button', { class: k === lit ? 'lit' : '', disabled: k === 'focus' && !x, onclick: to }, h('i', {}), h('b', {}, names[k]!), h('span', {}, f ? f.detail : k === 'focus' ? 'Zeigen sich nach ein paar Runden' : k === 'ending' && later ? `Das nächste ab Stärke ${later.from}` : k === 'classic' && openClassics(s) < CLASSICS.length ? 'Die nächste kommt mit der nächsten Station' : 'Alles gelernt'), h('small', {}, f ? `${f.minutes} Min.` : ''));
+      return h('button', { class: k === lit ? 'lit' : '', style: `--d:${i * 35}ms`, disabled: k === 'focus' && !x, onclick: to }, h('b', {}, names[k]!), h('small', {}, f ? `${f.minutes} Min.` : ''), h('span', {}, f ? (k === 'opening' && op?.met ? `${f.detail}, kam zuletzt vor` : f.detail) : k === 'focus' ? 'Zeigen sich nach ein paar Runden' : k === 'ending' && later ? `Das nächste ab Stärke ${later.from}` : k === 'classic' && openClassics(s) < CLASSICS.length ? 'Die nächste kommt mit der nächsten Station' : 'Alles gelernt'));
     })),
-    h('div', { class: 'keys' }, go(o.start, () => app.do(step), `${o.detail}, etwa ${o.minutes} Min.`)));
+    // A whole game takes a while. Whoever has only a few minutes finds a short one right beside it.
+    h('div', { class: 'keys' }, waiting(app, step), step.do === 'game' && step.kind !== 'short' ? plain('Kurzpartie, 4 Min.', () => app.do({ ...step, foe: partnerFor(s).id, kind: 'short' })) : null));
+}
+/** The main action with the position that is waiting behind it, so one is already thinking before the first tap. */
+function waiting(app: App, step: Step): HTMLElement {
+  const o = offer(app.save, step), key = go(o.start, () => app.do(step), `${o.detail}, etwa ${o.minutes} Min.`), pic = h('span', { class: 'pic' });
+  key.classList.add('next'); key.prepend(pic);
+  void ahead(app, step).then((x) => { if (x) pic.append(x); }, () => undefined);
+  return key;
 }
 
 export function line(app: App): HTMLElement {
@@ -64,15 +76,19 @@ export function line(app: App): HTMLElement {
 const either = (label: string, now: string, list: [string, string][], set: (x: string) => void): HTMLElement => h('div', { class: 'three duo', role: 'radiogroup', 'aria-label': label }, list.map(([id, name]) => h('button', { role: 'radio', 'aria-checked': String(id === now), onclick: () => { if (id !== now) set(id); } }, name)));
 export function openings(app: App): HTMLElement {
   const s = app.save, lesson = openingLesson(s), g = inGames(s), pick = (p: Partial<Save['play']>): void => { app.store({ ...app.save, play: { ...app.save.play, ...p } }); app.openings(); };
-  const group = (side: 'white' | 'black', choice: HTMLElement): HTMLElement => h('section', {}, h('h2', {}, `Mit ${colour(side)}`), choice, h('div', { class: 'list' }, repertoire(s.play).filter((o) => o.side === side).map((o) => {
+  const own = (side: 'white' | 'black'): HTMLElement | null => { const x = taste(s, side); return x && h('p', { class: 'soft' }, side === 'white' ? `Zuletzt hast du meist mit ${x} begonnen.` : `Zuletzt hast du auf e4 meist mit ${x} geantwortet.`); };
+  const group = (side: 'white' | 'black', choice: HTMLElement): HTMLElement => h('section', {}, h('h2', {}, `Mit ${colour(side)}`), choice, own(side), h('div', { class: 'list' }, repertoire(s.play).filter((o) => o.side === side).map((o) => {
     const k = known(s, o.id);
     return h('button', { class: `row ${lesson?.opening === o.id ? 'lit' : ''}`, onclick: () => app.opening(o.id) }, h('b', {}, o.name), h('span', {}, `${k.have} von ${k.of} Zügen`), k.have === k.of ? svg(ICON.check, 'tick') : meter(k.have, k.of));
   })));
   return h('main', { class: 'page' }, bar('Eröffnungen', () => app.home()),
-    h('p', { class: 'lead' }, g ? `In den letzten ${g.games} Partien hast du ${g.right} von ${g.of} gelernten Zügen gewusst.` : 'Eine Eröffnung mit Weiß, eine Antwort auf jeden ersten Zug mit Schwarz. Mehr brauchst du am Anfang nicht.'),
+    h('p', { class: 'lead' }, lesson?.met ? `Als Nächstes: ${openingName(lesson.opening)}. ${metIn(lesson.met)}` : g ? `In den letzten ${g.games} Partien hast du ${g.right} von ${g.of} gelernten Zügen gewusst.` : 'Eine Eröffnung mit Weiß, eine Antwort auf jeden ersten Zug mit Schwarz. Mehr brauchst du am Anfang nicht.'),
     group('white', either('Dein erster Zug', s.play.white, [['e4', 'Zuerst e4'], ['d4', 'Zuerst d4']], (x) => pick({ white: x as 'e4' }))),
-    group('black', either('Deine Antwort auf e4', s.play.black, [['e5', 'e5 gegen e4'], ['c6', 'c6 gegen e4']], (x) => pick({ black: x as 'e5' }))));
+    group('black', either('Deine Antwort auf e4', s.play.black, [['e5', 'e5 gegen e4'], ['c6', 'c6 gegen e4']], (x) => pick({ black: x as 'e5' }))),
+    h('div', { class: 'keys' }, lesson && (lesson.met || !runs(s, Date.now()).length) ? go('Lernen', () => app.do({ do: 'opening', id: lesson.opening, line: lesson.line }), `${openingName(lesson.opening)}, ${lesson.name}`) : playThrough(app), lesson?.met && runs(s, Date.now()).length ? playThrough(app, undefined, alt) : null));
 }
+/** All learned lines from memory, over and over. */
+const playThrough = (app: App, id?: string, make = go): HTMLElement => { const x: Step = { do: 'drill', ...(id ? { id } : {}) }, f = offer(app.save, x); return make('Durchspielen', () => app.do(x), `${f.detail}, etwa ${f.minutes} Min.`); };
 const meter = (a: number, b: number): HTMLElement => h('i', { class: 'meter', style: `--w:${b ? Math.round((a / b) * 100) : 0}%` });
 
 /** An opening: what it is about, and every line with its stops. A tap practises that line. */
@@ -84,7 +100,7 @@ export function opening(app: App, id: string): HTMLElement {
       const n = lineNodes(s, o, i), have = n.filter((y) => s.cards[`o:${y.id}`]).length;
       return h('button', { class: `row via ${l?.line === i ? 'lit' : ''}`, 'aria-label': `${x.name}, ${have} von ${n.length} Zügen`, onclick: () => app.do({ do: 'opening', id, line: i }) }, h('b', {}, x.name), h('em', {}, `${have} von ${n.length}`), track(n.map((y) => (s.cards[`o:${y.id}`] ? 'da' : 'offen'))));
     })), deep < 90 ? h('p', { class: 'soft' }, `Bis zum ${deep}. Zug. Mit mehr Spielstärke geht es tiefer.`) : null),
-    h('div', { class: 'keys' }, l ? go('Lernen', () => app.do({ do: 'opening', id }), `${l.name}: ${l.fresh === 1 ? 'ein neuer Zug' : `${l.fresh} neue Züge`}`) : s.live ? go('Partie fortsetzen', () => app.do({ do: 'resume' }), `Gegen ${foeName(s.live.foe)}`) : go('Damit spielen', () => playOpening(app, id, Math.floor(app.rng() * o.lines.length)), `${SHORT} Züge gegen ${partnerFor(s).name}, etwa 4 Min.`)));
+    h('div', { class: 'keys' }, l ? go('Lernen', () => app.do({ do: 'opening', id, line: l.line }), `${l.name}: ${l.fresh === 1 ? 'ein neuer Zug' : `${l.fresh} neue Züge`}`) : s.live ? go('Partie fortsetzen', () => app.do({ do: 'resume' }), `Gegen ${foeName(s.live.foe)}`) : go('Damit spielen', () => playOpening(app, id, Math.floor(app.rng() * o.lines.length)), `${SHORT} Züge gegen ${partnerFor(s).name}, etwa 4 Min.`), runs(s, Date.now(), id).length ? playThrough(app, id, alt) : null));
 }
 
 export function endings(app: App): HTMLElement {
@@ -130,11 +146,12 @@ export function settings(app: App): HTMLElement {
     h('section', {}, h('h2', {}, 'Sicherung'), app.full ? h('p', {}, 'Der Speicher ist voll. Der Stand wird gerade nicht gespeichert.') : null, cloudLine(), h('div', { class: 'two' },
       alt('Kopieren', () => { void navigator.clipboard.writeText(JSON.stringify(s())).then(() => { note.textContent = 'Kopiert.'; }, () => { paste.hidden = false; field.value = JSON.stringify(s()); field.select(); note.textContent = 'Bitte von Hand kopieren.'; }); }),
       alt('Einfügen', () => { paste.hidden = false; field.focus(); })), paste, note),
-    h('section', {}, h('div', { class: 'list' }, h('button', { class: 'row', onclick: () => app.studies() }, h('b', {}, 'Studien'), h('span', {}, 'Warum die App so gebaut ist')), h('button', { class: 'row', onclick: () => app.sources() }, h('b', {}, 'Quellen und Lizenzen'), h('span', {}, 'Von wem Teile dieser App sind')))),
+    h('section', {}, h('div', { class: 'list' }, h('button', { class: 'row', onclick: () => app.studies() }, h('b', {}, 'Studien'), h('span', {}, 'Warum die App so ist und wie sicher sie ist')), h('button', { class: 'row', onclick: () => app.sources() }, h('b', {}, 'Quellen und Lizenzen'), h('span', {}, 'Von wem Teile dieser App sind')))),
     h('p', { class: 'soft' }, `Version ${__APP_VERSION__}`));
 }
 export function studies(app: App): HTMLElement {
   return h('main', { class: 'page' }, bar('Studien', () => app.settings()), h('p', { class: 'lead' }, 'Was die App macht und worauf es beruht. Fast alle Schachstudien zeigen nur Zusammenhänge, keine Ursachen.'),
+    h('section', {}, h('h2', {}, 'Wie sicher ist die App?'), TRUST.map((x) => h('details', {}, h('summary', {}, x.so), h('p', {}, x.found), h('p', { class: 'soft' }, `Einschränkung: ${x.but}`)))),
     ...STUDIES.map((t) => h('section', {}, h('h2', {}, t.topic), t.list.map((x) => h('details', {}, h('summary', {}, x.so), h('p', {}, x.found), x.but ? h('p', { class: 'soft' }, `Einschränkung: ${x.but}`) : null, h('a', { href: x.url, target: '_blank', rel: 'noreferrer' }, x.by))))));
 }
 export function sources(app: App): HTMLElement {

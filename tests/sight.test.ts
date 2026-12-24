@@ -29,9 +29,9 @@ const look = (p: Page, name: string): Promise<Look> => p.evaluate((name) => {
   return {
     name, width: innerWidth, height: innerHeight, scroll: document.documentElement.scrollWidth, taps, texts,
     go: all.filter((e) => e.matches('.go')).map((e) => ({ ...box(e), text: e.textContent! })),
-    sections: [...document.querySelectorAll('main.page > *, main.end > *')].filter(seen).map(box),
+    sections: [...document.querySelectorAll('main.page > :not(.keys), main.end > *')].filter(seen).map(box),
     words: texts.filter((t) => t.text.length > 1).reduce((n, t) => n + t.text.split(/\s+/).length, 0),
-    cut: all.filter((e) => own(e) && !e.closest('svg, .map') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent!.trim()),
+    cut: all.filter((e) => own(e) && !e.closest('svg, .map, .letter') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent!.trim()),
     bare: all.filter((e) => e.matches('button, a')).filter((e) => !(e.getAttribute('aria-label') ?? e.textContent ?? '').trim()).map((e) => e.outerHTML.slice(0, 80)),
     colours: [...new Set(all.filter((e) => e.matches('.go')).map((e) => getComputedStyle(e).backgroundColor))],
   };
@@ -52,7 +52,7 @@ describe.runIf(HAS)('Blick und Ordnung', () => {
       for (const n of PAGES) { await p.evaluate((n) => (window as any).app[n](), n); await calm(p); list.push(await look(p, n)); }
       await p.evaluate(() => (window as any).app.do({ do: 'game', foe: 'emil', kind: 'rated' })); await calm(p); list.push(await look(p, 'choose'));
       await after(p); await p.waitForTimeout(700); list.push(await look(p, 'after')); await settle(p);
-      await p.evaluate(() => (window as any).app.openings()); await p.getByText('Italienisch').tap(); await calm(p); list.push(await look(p, 'opening'));
+      await p.evaluate(() => (window as any).app.openings()); await p.locator('.row').filter({ hasText: 'Italienisch' }).first().tap(); await calm(p); list.push(await look(p, 'opening'));
       if (full) { await p.locator('.go').tap(); await lesson(p); await p.waitForTimeout(1500); list.push(await look(p, 'learnt')); }
       await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'round' }); });
       const state = async (name: string): Promise<void> => {

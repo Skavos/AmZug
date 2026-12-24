@@ -17,9 +17,12 @@ export function choose(c: readonly Choice[], mind: Mind, r: Rng, points?: Readon
   return draw(c.filter((x) => points.has(x.uci)), (x) => x.p * Math.exp((points.get(x.uci)! - best) * mind.sight), r).uci;
 }
 
-/** Strength on the way to a mind. Measured with `tools/matches.ts`: neighbours meet with the odds the numbers promise. */
-const HEAT: [number, number][] = [[400, 4.6], [600, 3.4], [800, 2.5], [1000, 1.85], [1200, 1.45], [1400, 1.14], [1500, 1]];
-const SIGHT: [number, number][] = [[1500, 0], [1600, 0.008], [1700, 0.025], [1900, 0.052], [2100, 0.1], [2300, 0.18], [2500, 0.31]];
+/**
+ * Strength on the way to a mind. Set so that an opponent gives away as much as people of that rating on Lichess did in
+ * the very same 6,000 positions of their games (`tools/heat.ts`), and checked in whole games (`tools/people.ts`).
+ */
+const HEAT: [number, number][] = [[400, 2.3], [550, 1.68], [700, 1.36], [850, 1.16], [1000, 1.03], [1100, 1]];
+const SIGHT: [number, number][] = [[1050, 0], [1150, 0.002], [1300, 0.005], [1450, 0.008], [1600, 0.013], [1750, 0.025], [1900, 0.042], [2050, 0.06], [2250, 0.095], [2400, 0.13], [2500, 0.16]];
 export const WEAKEST = 400, STRONGEST = 2500;
 export function along(t: readonly (readonly [number, number])[], x: number): number {
   if (x <= t[0]![0]) return t[0]![1];

@@ -8,7 +8,7 @@ import { REPLIES } from './repertoire.ts';
 import type { Rng } from './rng.ts';
 import { win } from './win.ts';
 
-/** What somebody likes to do on the board. The strength stays the same (`tests/foes.test.ts`). */
+/** What somebody likes to do on the board. The strength stays the same (`tools/habits.ts`). */
 export type Habit = 'attack' | 'trade' | 'queen' | 'calm' | 'plain';
 export interface Station { id: string; name: string; strength: number; habit: Habit; note: string }
 

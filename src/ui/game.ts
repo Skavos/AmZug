@@ -3,8 +3,9 @@ import { after, ending, fenOf, keyOf, other, parseSan, read, say, START, uciOf, 
 import type { Line } from '../core/engines.ts';
 import { answer, stationById } from '../core/foes.ts';
 import { halt } from '../core/halt.ts';
-import { LOOK, merit, points, slip, suited } from '../core/judge.ts';
-import { bookOf, finished, keep, kindNext, lineNodes, moods, nextStation, ownOf, partnerFor, practiceStrength, reached, shortScore, stopsOf } from '../core/plan.ts';
+import { GOOD, LOOK, merit, points, slip, suited } from '../core/judge.ts';
+import { marks } from '../core/marks.ts';
+import { bookOf, finished, gapOf, keep, kindNext, lineNodes, moods, nextStation, ownOf, partnerFor, practiceStrength, reached, shortScore, stopsOf } from '../core/plan.ts';
 import { shown } from '../core/rating.ts';
 import { evaluate, number, positions, review } from '../core/review.ts';
 import { OPENINGS } from '../core/openings.ts';
@@ -12,13 +13,15 @@ import { nodeById, placeOf, readLine, sayNode } from '../core/repertoire.ts';
 import { rng } from '../core/rng.ts';
 import { kindOf, type Game, type Kind, type Live } from '../core/save.ts';
 import { brief, course, pickScene, pieces, SHORT, stands } from '../core/scenes.ts';
-import { several } from '../core/why.ts';
+import type { Task } from '../core/tasks.ts';
+import { explain, several } from '../core/why.ts';
 import type { App } from './app.ts';
 import { bar, face, flaps, go, ICON, plain, stop, wagons, wait } from './bits.ts';
 import { sqOf } from './board.ts';
 import { curve } from './charts.ts';
 import { Desk, type Key } from './desk.ts';
 import { h, svg } from './dom.ts';
+import { drawn } from './pieces.ts';
 import { engines, later } from './engines.ts';
 import { end } from './round.ts';
 import { sound } from './sound.ts';
@@ -62,6 +65,26 @@ export function playOpening(app: App, id: string, line: number): void {
   void engines.lines(fenOf(pos), LOOK).then((x) => begin(Math.round(pos.turn === o.side ? points(x[0]!) : 100 - points(x[0]!))), () => begin(50));
 }
 
+/**
+ * A short game from where a solved task ends. What was just won has to be turned into something, against somebody who
+ * defends. The first position that is neither level nor decided is taken.
+ */
+export async function playOn(app: App, tasks: readonly Task[]): Promise<void> {
+  const s = app.save, foe = partnerFor(s);
+  let best: { pos: Chess; id: string; from: number; off: number } | null = null;
+  for (const t of tasks) {
+    const pos = t.line.slice(0, t.need * 2).reduce((p, m) => after(p, m), read(t.fen));
+    const from = await engines.lines(fenOf(pos), LOOK).then((x) => Math.round(100 - points(x[0]!)), () => 75), off = Math.max(0, 62 - from, from - 95);
+    if (!best || off < best.off) best = { pos, id: t.id, from, off };
+    if (!off) break;
+  }
+  if (!best) { app.home(); return; }
+  app.store({ ...app.save, live: { start: fenOf(best.pos), moves: [], side: other(best.pos.turn), times: [], foe: foe.id, strength: practiceStrength(s), rated: false, seed: Math.floor(app.rng() * 2 ** 31), helped: 0, short: { scene: `t:${best.id}`, from: best.from } } });
+  app.do({ do: 'resume' });
+}
+/** Tasks that can be played on: something was won, and it is not over. */
+export const playable = (tasks: readonly Task[]): Task[] => tasks.filter((t) => t.kind === 'chance' && !t.line.slice(0, t.need * 2).reduce((p, m) => after(p, m), read(t.fen)).isEnd() && !['mate', 'backRank', 'smothered'].includes(t.motif ?? ''));
+
 /** Plays the running game to its end. Every move is stored, so nothing is lost when the app closes. */
 export async function play(app: App): Promise<void> {
   const l0 = app.save.live!, foe = stationById(l0.foe)!, d = new Desk(l0.side), hist: Chess[] = positions(l0);
@@ -77,6 +100,12 @@ export async function play(app: App): Promise<void> {
     if (!p) { const pos = hist[n]!; p = pos.isEnd() ? Promise.resolve(null) : later.lines(fenOf(pos), LOOK).then((x) => x[0] ?? null, () => null); look.set(n, p); }
     return p;
   };
+  /** Whether the opponent's last move was a serious mistake, while it still mattered. */
+  const gift = async (n: number): Promise<boolean> => {
+    if (!n) return false;
+    const [a, b] = await Promise.all([eye(n - 1), eye(n)]), was = a ? 100 - points(a) : null;
+    return was !== null && b !== null && was < 88 && points(b) - was >= slip(app.save.rating.m);
+  };
   const live = (): Live => app.save.live!;
   const put = (uci: string, seconds?: number): void => {
     const x = live();
@@ -88,7 +117,7 @@ export async function play(app: App): Promise<void> {
   label();
   d.board.set(hist.at(-1)!); d.board.track(live().moves.at(-1) ?? null);
   const lesson = l0.short?.scene.startsWith('o:') ? OPENINGS.find((o) => o.id === l0.short!.scene.slice(2)) : undefined, first = hist[0]!.turn === l0.side ? 0 : 1;
-  const start = lesson ? { head: lesson.name, text: lesson.plan[2] } : l0.short && brief({ id: '', mood: l0.short.from >= 60 ? 'vorn' : l0.short.from <= 40 ? 'hinten' : 'gleich', level: 0, from: l0.short.from, fen: l0.start });
+  const start = lesson ? { head: lesson.name, text: lesson.plan[2] } : l0.short?.scene.startsWith('t:') ? { head: 'Spiel weiter', text: `${pieces(hist[0]!, l0.side) || 'Beide haben gleich viel.'} ${l0.short.from >= 60 ? 'Behalte den Vorteil.' : 'Mach mehr daraus.'}` } : l0.short && brief({ id: '', mood: l0.short.from >= 60 ? 'vorn' : l0.short.from <= 40 ? 'hinten' : 'gleich', level: 0, from: l0.short.from, fen: l0.start });
   let over: { score: number; end: string } | null = null;
   /** The last move that was taken back, and what it would have cost. */
   const rescue: { n: number; costs: Role | null } = { n: -1, costs: null };
@@ -96,6 +125,8 @@ export async function play(app: App): Promise<void> {
 
   /** The move of the learned opening, when another one was played. Said once, without stopping the game. */
   let plan = '';
+  /** The own move just made use of a mistake, and that still stands there. */
+  let praise = false;
   while (!(over ??= decided())) {
     const pos = hist.at(-1)!, n = hist.length - 1;
     if (live().short && pos.turn === l0.side && own() >= SHORT) {
@@ -108,12 +139,14 @@ export async function play(app: App): Promise<void> {
       const { short: _, ...rest } = live(); app.store({ ...app.save, live: rest }); label();
     }
     if (pos.turn !== l0.side) {
-      d.say(`${foe.name} denkt nach`); d.put([], () => undefined);
-      const t = performance.now();
+      if (!praise) d.say(`${foe.name} denkt nach`);
+      d.put([], () => undefined);
+      const t = performance.now(), least = praise ? 1900 : 650;
+      praise = false;
       let uci: string;
       try { uci = await answer({ strength: l0.strength, habit: foe.habit, steer: true }, hist.slice(-8), engines, rng(l0.seed + n), n); }
       catch { d.say('Der Gegner fehlt noch', 'Er wird einmal aus dem Netz geladen. Danach geht alles offline.', 'halt'); await d.press({ is: 'neu', label: 'Noch einmal', kind: 'go' }); if (!open()) return; continue; }
-      await wait(Math.max(0, 650 - (performance.now() - t)));
+      await wait(Math.max(0, least - (performance.now() - t)));
       if (!open()) return;
       const hit = pos.board.occupied.has(sqOf(uci.slice(2, 4)));
       d.board.go(uci); sound(hit ? 'schlag' : 'zug'); put(uci); void eye(n + 1);
@@ -133,24 +166,25 @@ export async function play(app: App): Promise<void> {
       if (a) { d.board.glow([sqOf(a.uci.slice(0, 2))]); d.say('Du bist am Zug', 'Diese Figur hat einen guten Zug.'); }
       x = await d.move({ is: 'zeig', label: 'Zug zeigen', kind: 'plain' }, { is: 'mehr', label: 'Beenden', kind: 'plain' });
       if (!open()) return;
-      if ('key' in x && x.key === 'zeig' && a) { d.board.track(a.uci, 'gruen'); d.say(say(pos, a.uci), merit(pos, a.line).text); x = await d.move({ is: 'mehr', label: 'Beenden', kind: 'plain' }); if (!open()) return; }
+      if ('key' in x && x.key === 'zeig' && a) { const why = merit(pos, a.line); d.board.track(a.uci, 'gruen'); d.say(say(pos, a.uci), why.text); x = await d.move({ is: 'mehr', label: 'Beenden', kind: 'plain' }); if (!open()) return; }
       d.board.glow([]);
     }
     if ('key' in x) { over = await leave(d, foe.name, async () => { const e = await eye(n); return n > 50 && e !== null && Math.abs(points(e) - 50) < 9; }); if (!open()) return; d.board.track(live().moves.at(-1) ?? null); continue; }
     const uci = x.uci, seconds = (performance.now() - t) / 1000, hit = pos.board.occupied.has(sqOf(uci.slice(2, 4)));
-    let kept = false;
+    let kept = false, line: string[] | null = null;
     d.board.go(uci); sound(hit ? 'schlag' : 'zug'); d.put([], () => undefined);
     if (!l0.rated) {
       d.say(' ');
       const seenIt = await halt(hist, uci, app.save.rating.m, engines, await eye(n) ?? undefined).catch(() => null), stopIt = seenIt?.stop;
       if (!open()) return;
       kept = seenIt !== null && seenIt.loss < slip(app.save.rating.m);
+      if (seenIt && seenIt.loss < GOOD) line = seenIt.line;
       if (stopIt) {
         d.say('Halt', `Siehst du, was ${foe.name} jetzt hat?`, 'halt'); sound('halt');
         app.store(keep({ ...app.save, live: { ...live(), helped: live().helped + 1 } }, ownOf(hist, uci, live().moves.at(-1) ?? null, { better: stopIt.advice.uci, good: stopIt.advice.good, findable: stopIt.advice.findable }, stopIt.said, stopIt.gain, app.save, foe.id, Date.now()), Date.now()));
         let k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'zeigen', label: 'Antwort zeigen', kind: 'alt' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' });
         if (!open()) return;
-        if (k === 'zeigen') { d.board.go(stopIt.reply, 'rot'); sound('schlag'); d.say('Halt', stopIt.said.text, 'halt'); k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' }); if (!open()) return; }
+        if (k === 'zeigen') { d.board.go(stopIt.reply, 'rot'); d.board.mark(marks(stopIt.said.about ?? [], d.board.position!, other(l0.side)), 'rot'); sound('schlag'); d.say('Halt', stopIt.said.text, 'halt'); k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' }); if (!open()) return; }
         if (k === 'zurueck') {
           if (rescue.n !== n) { rescue.n = n; rescue.costs = stopIt.said.costs ?? null; app.store({ ...app.save, live: { ...live(), halts: [...(live().halts ?? []), { n, cause: stopIt.said.cause ?? 'other' }] } }); }
           d.board.set(pos); d.board.track(live().moves.at(-1) ?? null); continue;
@@ -163,6 +197,11 @@ export async function play(app: App): Promise<void> {
     }
     // Only kept when the move played instead gives nothing serious away either.
     if (rescue.n === n && rescue.costs && kept) app.store({ ...app.save, live: { ...live(), saved: [...(live().saved ?? []), rescue.costs] } });
+    if (kept && line && await gift(n)) {
+      const why = explain(pos, line);
+      if (!open()) return;
+      if (why.text) { praise = true; d.board.good(uci); d.board.mark(marks(why.about!, d.board.position!, l0.side)); d.say('Gut gesehen', why.text, 'frei'); sound('halb'); }
+    }
     const known = !l0.rated && !bookOf(app.save, live())?.missed;
     put(uci, seconds); void eye(n + 1);
     if (known) { const miss = bookOf(app.save, live())?.missed; if (miss) plan = sayNode(nodeById(miss.id)!); }
@@ -198,7 +237,7 @@ async function close(app: App, d: Desk, hist: Chess[], look: Map<number, Promise
 }
 
 /** One finding: what, how much, and how much it usually is. The tick says that it was better than usual. */
-const row = (what: string, much: string, note = '', better = false): HTMLElement => h('li', {}, h('b', {}, what), note ? h('small', {}, note) : null, h('em', {}, better ? svg(ICON.check, 'tick') : null, much));
+const row = (what: string, much: string, note = '', better = false): HTMLElement => h('li', {}, h('b', {}, what), note ? h('small', {}, drawn(note)) : null, h('em', {}, better ? svg(ICON.check, 'tick') : null, much));
 /**
  * What the game showed besides its result. Whoever loses because of something else still sees here that the plan worked.
  * Compared with the own earlier games only, for as many moves as this one had.
@@ -210,8 +249,8 @@ function summary(old: App['save'], g: Game): HTMLElement | null {
   const all = sum(t), often = usual(old.games, t.own), a = old.aim, n = a ? t.slips[a.cause] ?? 0 : 0, was = a ? a.before * t.own : 0, best = longest(old.games), rows: HTMLElement[] = [];
   if (a) rows.push(row(HABIT[a.cause].name, String(n), `Dein Vorsatz. ${about(was)}`, was >= 0.8 && n < was - 0.5));
   if (g.saved?.length) rows.push(row('Nach Halt gerettet', several(g.saved, NAMED).replace(/ und (?=[^,]*$)/, ', ')));
-  const b = g.book, far = Math.max(0, ...old.games.map((x) => x.book?.right ?? 0));
-  if (b) rows.push(row('Eröffnung gewusst', `${b.right} von ${b.right + (b.missed ? 1 : 0)}`, b.missed ? `Im ${b.missed.n}. Zug war ${sayNode(nodeById(b.missed.id)!)} geplant.` : far >= 2 && b.right > far ? `Dein bester Wert, bisher ${far}.` : '', !b.missed && far >= 2 && b.right > far));
+  const b = g.book, gap = gapOf(old, g), far = Math.max(0, ...old.games.map((x) => x.book?.right ?? 0));
+  if (b) rows.push(row('Eröffnung gewusst', `${b.right} von ${b.right + (b.missed ? 1 : 0)}`, b.missed ? `Im ${b.missed.n}. Zug war ${sayNode(nodeById(b.missed.id)!)} geplant.` : gap ? `Danach neu für dich: ${gap.opening.name}.` : far >= 2 && b.right > far ? `Dein bester Wert, bisher ${far}.` : '', !b.missed && far >= 2 && b.right > far));
   if (t.given) rows.push(row('Fehler des Gegners genutzt', `${t.taken} von ${t.given}`));
   rows.push(row('Eigene grobe Fehler', String(all), often === null ? (g.back ? `Davon ${g.back === 1 ? 'einer' : g.back} zurückgenommen.` : '') : about(often), often !== null && often >= 0.8 && all < often - 0.5));
   if (best >= 10 && t.clean > best) rows.push(row('Züge nacheinander ohne groben Fehler', String(t.clean), `Dein bester Wert, bisher ${best}.`, true));

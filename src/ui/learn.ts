@@ -2,12 +2,12 @@ import { after, ending, fenOf, keyOf, parseSan, read, say, START, uciOf, type Ch
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { GOOD, judge, points } from '../core/judge.ts';
-import { did, ended, known, learned, openingLesson, partnerFor } from '../core/plan.ts';
+import { did, ended, known, learned, next, openingLesson, partnerFor, recalled, runs } from '../core/plan.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { readLine } from '../core/repertoire.ts';
 import { SHORT } from '../core/scenes.ts';
 import type { App } from './app.ts';
-import { flaps, go, plain, track, wait } from './bits.ts';
+import { alt, flaps, go, plain, track, wagons, wait, type Wagon } from './bits.ts';
 import { sqOf } from './board.ts';
 import { Desk } from './desk.ts';
 import { h } from './dom.ts';
@@ -15,7 +15,7 @@ import { engines } from './engines.ts';
 import { playOpening } from './game.ts';
 import { end } from './round.ts';
 import { sound } from './sound.ts';
-import { toMove } from './words.ts';
+import { colour, metIn, offer, toMove } from './words.ts';
 
 const uciFrom = (pos: Chess, san: string): string => uciOf(pos, parseSan(pos, san) as NormalMove);
 
@@ -33,7 +33,7 @@ export async function opening(app: App, id: string, line?: number): Promise<void
     let pos = read(START);
     d.board.track(null); d.board.set(pos);
     label(turn === 1 ? 'Kennenlernen' : 'Aus dem Kopf');
-    if (turn === 1 || !l.fresh) { d.say(o.name, turn === 1 ? o.plan[0] : 'Spiel die Züge aus dem Kopf.'); await d.press({ is: 'los', label: 'Los', kind: 'go' }); if (!open()) return; }
+    if (turn === 1 || !l.fresh) { d.say(o.name, turn === 1 ? (l.met ? metIn(l.met) : o.plan[0]) : 'Spiel die Züge aus dem Kopf.'); await d.press({ is: 'los', label: 'Los', kind: 'go' }); if (!open()) return; }
     else { d.say('Noch einmal', 'Jetzt ohne Hilfe.'); await wait(900); }
     for (const [i, s] of steps.entries()) {
       if (i > last) break;
@@ -166,3 +166,51 @@ export async function classic(app: App, id: string): Promise<void> {
   end(app, h('section', { class: 'result' }, flaps(`${found} von ${of}`, '', 'word'), h('p', {}, 'Zügen gefunden')));
 }
 const posBefore = (sans: string[], n: number): Chess => sans.slice(0, n).reduce((p, s) => after(p, uciFrom(p, s)), read(START));
+
+/**
+ * The learned lines from memory, again and again from the first move. The opponent chooses the line, so every time the
+ * position has to be recognised. A line with a mistake comes back in the same session until it is played without one.
+ */
+export async function drill(app: App, id?: string): Promise<void> {
+  const list = runs(app.save, Date.now(), id);
+  if (!list.length) { app.openings(); return; }
+  const d = new Desk(list[0]!.opening.side), open = app.board(d.el, 'Durchspielen', d.top, () => (id ? app.opening(id) : app.openings())), marks: Wagon[] = list.map(() => 'offen'), queue = list.map((x, i) => ({ x, i, n: 0 })), first = new Map<string, boolean>();
+  while (queue.length) {
+    const it = queue.shift()!, { opening: o, line, nodes } = it.x, at = new Map(nodes.map((n) => [n.path.length, n])), last = Math.max(...at.keys()), start = read(START);
+    marks[it.i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks, `Weg ${it.i + 1} von ${list.length}`));
+    d.board.track(null); d.board.glow([]);
+    if (o.side === d.board.side && d.board.position) { d.board.back(start); await wait(320); } else { d.turn(o.side); d.board.set(start); }
+    d.say(toMove('white'), it.n ? 'Diesen Weg noch einmal.' : `Du hast ${colour(o.side)}.`); d.put([], () => undefined);
+    let pos = start, slips = 0;
+    for (const [i, s] of readLine(o.lines[line]!.moves).entries()) {
+      if (i > last) break;
+      const n = at.get(i);
+      if (!n) { await wait(i ? 380 : 450); if (!open()) return; const m = uciFrom(pos, s.san); d.board.go(m); sound('zug'); pos = after(pos, m); continue; }
+      let miss = 0;
+      if (i) d.say('Was kommt jetzt?');
+      for (;;) {
+        const y = await d.move({ is: 'zeig', label: 'Zug zeigen', kind: 'plain' });
+        if (!open()) return;
+        if ('uci' in y && y.uci === n.move) break;
+        miss++;
+        if ('uci' in y) d.board.shake(sqOf(y.uci.slice(0, 2)));
+        d.board.glow([sqOf(n.move.slice(0, 2)), sqOf(n.move.slice(2, 4))]); d.say(say(pos, n.move), n.why);
+      }
+      d.board.glow([]);
+      const was = pos;
+      d.board.go(n.move, miss ? 'hell' : 'gruen'); sound(miss ? 'zug' : 'halb'); pos = after(pos, n.move);
+      d.say(say(was, n.move), n.why, miss ? 'ruhe' : 'frei'); d.put([], () => undefined);
+      if (miss) slips++;
+      if (!first.has(n.id)) { first.set(n.id, !miss); app.store(recalled(app.save, n, !miss, Date.now())); }
+      await wait(i === last ? 700 : 420); if (!open()) return;
+    }
+    marks[it.i] = slips ? 'fehler' : 'gut'; d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, it.i));
+    if (slips && it.n < 3) queue.splice(Math.min(1, queue.length), 0, { ...it, n: it.n + 1 }); else sound('frei');
+    await wait(450); if (!open()) return;
+  }
+  const s = did(app.save, 'opening', Date.now()), good = [...first.values()].filter(Boolean).length, x = next(s, Date.now()), f = offer(s, x);
+  app.store(s); sound('station');
+  app.show('ergebnis', h('main', { class: 'end' },
+    h('section', { class: 'result' }, flaps(`${good} von ${first.size}`, '', 'word'), h('p', {}, 'Zügen auf Anhieb gewusst'), wagons(marks), h('p', {}, good < first.size ? 'Was gefehlt hat, kommt morgen wieder.' : 'Das nächste Mal bringt an einem anderen Tag am meisten.')),
+    h('div', { class: 'keys' }, go(f.start, () => app.do(x), `${f.detail}, etwa ${f.minutes} Min.`), alt('Noch einmal', () => app.do({ do: 'drill', ...(id ? { id } : {}) })), plain('Genug für jetzt', () => app.home()))));
+}

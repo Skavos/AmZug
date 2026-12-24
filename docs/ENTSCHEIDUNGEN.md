@@ -17,7 +17,12 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Übungspartie passt sich an, Wertungspartie nie | Sonst wäre Fortschritt nicht zu sehen. |
 | Schwierigkeit der Aufgaben von echten Leuten gemessen (Lichess) | Die Schätzung mit Maia lag um etwa 430 Punkte daneben. |
 | Keine Uhr | Nachdenken verbessert die Züge auf jeder Stufe. |
-| Ein Blau, kein Gelb | Nutzer: keine seltsamen Farben. Kreativ ist die Form. |
+| Ein Blau in Stufen, kein Gelb | Nutzer: keine seltsamen Farben. Kreativ ist die Form. |
+| Der Grund wird auf dem Brett eingezeichnet, nie vor dem Zug | Markieren hilft beim Behalten, vorher wäre es verraten. |
+| Die eigenen Partien wählen die nächste Eröffnungslinie | Eine Antwort nützt nur, wenn die Frage auch kommt. Ob es schneller hilft, hat niemand geprüft. |
+| „Durchspielen“ zählt nur einmal am Tag | Verteilt üben hält länger als oft am selben Tag. |
+| Nach „Schwachstellen“ acht Züge ab einer gelösten Aufgabe | gleich anwenden, was man geübt hat |
+| Gegner an rund 23.000 echten Partien eingestellt | Vorher machten die unter 1400 viel zu viele Fehler. |
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen, und nie ein alter Stand über einem neuen. |
 
 ## Verworfen, nicht wieder vorschlagen
@@ -35,6 +40,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 ## Fehler, die nicht wiederkommen dürfen
 
 - **Falscher Rat:** In einer von 240 Stellungen riet die App zu einem Zug, der die Dame verliert. Der Motor hatte Reste früherer Suchen im Speicher. Jede Suche beginnt leer, jeder Rat und jeder Halt wird aus der Sicht des Gegners gegengeprüft.
+- **Zu schwache Gegner:** Ein Gegner mit 950 spielte wie Leute mit etwa 550, weil nur gegeneinander gemessen wurde und nicht an echten Leuten.
 - **Zu schwere Aufgaben:** Die geschätzte Schwierigkeit lag im Schnitt viel zu hoch, denn in einer Partie sieht man weniger als in einer Aufgabe.
 - **Einstufung:** Wer sich stark verschätzte, wurde schlecht gefunden.
 - **Kleiner Bildschirm:** Der Hauptknopf rutschte aus dem Bild.
