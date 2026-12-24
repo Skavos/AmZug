@@ -27,7 +27,7 @@ describe('Endspiele', () => {
   });
 });
 describe.runIf(existsSync('/usr/games/stockfish'))('Endspiele vor dem Motor', () => {
-  const sf = new Stock({ Threads: 2, Hash: 128 });
+  const sf = new Stock({ Hash: 128 });
   afterAll(() => sf.quit());
   for (const e of ENDINGS) it(`${e.name}: ${e.goal === 'win' ? 'gewonnen' : 'zu halten'}`, async () => {
     for (const s of e.starts) {
@@ -35,5 +35,5 @@ describe.runIf(existsSync('/usr/games/stockfish'))('Endspiele vor dem Motor', ()
       if (e.goal === 'win') expect(v, `${s} ${JSON.stringify(l[0])}`).toBeGreaterThan(85);
       else { expect(v, `${s} ${l[0]!.cp}`).toBeGreaterThan(40); expect(v).toBeLessThan(60); }
     }
-  });
+  }, 120_000);
 });

@@ -42,8 +42,8 @@ function hint(it: Item): string {
   return it.task.motif ? `Das Motiv: ${NAME[it.task.motif]}.` : 'Hier lässt sich etwas gewinnen.';
 }
 
-/** Asks one task until it is understood. Only the first try counts. */
-export async function ask(d: Desk, it: Item): Promise<Try> {
+/** Asks one task until it is understood. Only the first try counts, and `heard` is told at once. */
+export async function ask(d: Desk, it: Item, heard: (good: boolean) => void = () => undefined): Promise<Try> {
   const q = quizOf(it), line = lineOf(it), need = needOf(it), home = read(q.fen);
   // Lets tools/walk.mjs solve tasks like a person who knows the answer.
   if (import.meta.env.DEV) Object.assign(window, { quiz: { it, q, line } });
@@ -55,7 +55,7 @@ export async function ask(d: Desk, it: Item): Promise<Try> {
   if (q.last) { await wait(550); d.board.go(q.last); sound('zug'); }
   const start = d.board.position!, t0 = performance.now();
   let first: boolean | null = null, helped = false, seconds = 0, step = 0, misses = 0;
-  const settle = (ok: boolean): void => { if (first === null) { first = ok; seconds = (performance.now() - t0) / 1000; } };
+  const settle = (ok: boolean): void => { if (first === null) { first = ok; seconds = (performance.now() - t0) / 1000; heard(ok && !helped); } };
   /** The position in which own move number `step` has to be found. */
   const spot = (n: number): Chess => line.slice(0, n * 2).reduce((p, m) => after(p, m), start);
   for (;;) {
@@ -87,7 +87,7 @@ export async function ask(d: Desk, it: Item): Promise<Try> {
     const k = await d.press(...(misses < 2 ? [{ is: 'nochmal', label: 'Noch einmal', kind: 'go' }, { is: 'loesung', label: 'Lösung zeigen', kind: 'plain' }] as const : [{ is: 'loesung', label: 'Lösung zeigen', kind: 'go' }, { is: 'nochmal', label: 'Noch einmal', kind: 'plain' }] as const));
     d.board.track(null); d.board.set(spot(step));
     if (k === 'nochmal') { d.say(toMove(q.side)); continue; }
-    for (let i = step * 2; i < need * 2 - 1; i++) { await wait(i === step * 2 ? 250 : 750); d.board.go(line[i]!, i % 2 ? 'gelb' : 'gruen'); sound('zug'); }
+    for (let i = step * 2; i < need * 2 - 1; i++) { await wait(i === step * 2 ? 250 : 750); d.board.go(line[i]!, i % 2 ? 'hell' : 'gruen'); sound('zug'); }
     d.say('Die Lösung', lesson(it, start));
     await tail(d, it, spot(need - 1), line, need);
     return { right: false, helped, seconds };
@@ -101,7 +101,7 @@ export async function demo(d: Desk, it: Item & { k: 'task' }, open: () => boolea
   const start = d.board.position!;
   d.say(NAME[m], MEANS[m]);
   await d.press({ is: 'los', label: 'Zeigen', kind: 'go' });
-  for (let i = 0; i < it.task.need * 2 - 1; i++) { if (!open()) return; d.board.go(line[i]!, i % 2 ? 'gelb' : 'gruen'); sound('zug'); await wait(900); }
+  for (let i = 0; i < it.task.need * 2 - 1; i++) { if (!open()) return; d.board.go(line[i]!, i % 2 ? 'hell' : 'gruen'); sound('zug'); await wait(900); }
   if (!open()) return;
   d.say(NAME[m], praise(achieves(start, line)).text);
   await d.press({ is: 'weiter', label: 'Jetzt du', kind: 'go' });

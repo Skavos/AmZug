@@ -3,6 +3,7 @@ import { SquareSet } from 'chessops/squareSet';
 import type { Chess } from 'chessops/chess';
 import type { Role, Square } from 'chessops/types';
 import { makeSquare, moveOf, other, say } from './chess.ts';
+import type { Cause } from './aim.ts';
 import { attackers, between, capturesOn, exchange, loose, material, passed, pinnedTo, play, settle, trapped, VALUE, type Run } from './facts.ts';
 
 /**
@@ -72,7 +73,7 @@ export function achieves(pos: Chess, line: readonly string[], mate: number | nul
   // What the moved piece now hits.
   if (stays && b.get(mover)) {
     const hit = [...attacks({ role, color: us }, mover, b.occupied).intersect(b[them])].filter((sq) => worth(sq, role));
-    if (hit.length >= 2 && role !== 'king' && (hit.some((sq) => collects(sq, mover)) || mated)) out.push({ k: 'fork', by: mover, role, targets: hit.map((sq) => ({ sq, role: b.getRole(sq)! })).sort((x, y) => VALUE[y.role] - VALUE[x.role]) });
+    if (hit.length >= 2 && role !== 'king' && hit.some((sq) => collects(sq, mover))) out.push({ k: 'fork', by: mover, role, targets: hit.map((sq) => ({ sq, role: b.getRole(sq)! })).sort((x, y) => VALUE[y.role] - VALUE[x.role]) });
     if (role === 'bishop' || role === 'rook' || role === 'queen') for (const front of attacks({ role, color: us }, mover, b.occupied).intersect(b[them])) {
       const behind = attacks({ role, color: us }, mover, b.occupied.without(front)).diff(attacks({ role, color: us }, mover, b.occupied)).intersect(b[them]);
       for (const back of behind) {
@@ -171,8 +172,11 @@ export const MEANS: Record<Motif, string> = {
   trapped: 'Eine Figur wird angegriffen und hat kein sicheres Feld mehr.', promotes: 'Ein Bauer kommt durch und wird zu einer neuen Figur.', offer: 'Du gibst etwas her und bekommst mehr zurück.',
 };
 const RANK: Claim['k'][] = ['smothered', 'backRank', 'fork', 'skewer', 'pin', 'tied', 'double', 'discovered', 'trapped', 'guardGone', 'promotes', 'offer', 'free', 'dear', 'mate', 'mating', 'wins'];
+const FOR_MATE: Claim['k'][] = ['smothered', 'backRank', 'tied', 'double', 'offer', 'mate', 'mating'];
 /** The claim that says most, and the name it goes by. */
 export function main(claims: readonly Claim[]): Claim | null {
+  // When it is mate, only what makes the mate possible matters. That the queen also hits a pawn does not.
+  if (claims.some((c) => c.k === 'mate' || c.k === 'mating')) claims = claims.filter((c) => FOR_MATE.includes(c.k));
   return RANK.map((k) => claims.find((c) => c.k === k)).find(Boolean) ?? null;
 }
 export function motif(claims: readonly Claim[]): Motif | null {
@@ -210,7 +214,7 @@ function sentence(c: Claim): string {
 }
 const trade = (c: Claim & { k: 'wins' }): string => several(c.won, DEN) + (c.lost.length ? ` gegen ${several(c.lost, EINEN)}` : '');
 
-export interface Said { motif: Motif | null; text: string }
+export interface Said { motif: Motif | null; text: string; /** For a mistake: which look would have stopped it, and the most valuable thing it costs. */ cause?: Cause; costs?: Role | null }
 /** For a strong move. */
 export function praise(claims: readonly Claim[]): Said {
   const top = main(claims), w = claims.find((c) => c.k === 'wins'), m = claims.find((c) => c.k === 'mate');
@@ -228,5 +232,8 @@ export function blame(claims: readonly Claim[], answer: string): Said {
   else if (claims.some((c) => c.k === 'mating')) parts.push(`${answer} führt zum Matt.`);
   if (how && !(m?.n === 1 && !['backRank', 'smothered', 'double'].includes(how.k))) parts.push(sentence(how));
   if (w && !m) parts.push(cause || how ? `Du verlierst ${trade(w)}.` : `${answer} gewinnt ${trade(w)}.`);
-  return { motif: motif(claims), text: parts.join(' ') };
+  const mated = claims.some((c) => c.k === 'mate' || c.k === 'mating');
+  const why: Cause = mated ? 'mate' : cause ? ({ stepped: 'offered', left: 'unguarded', ignored: 'overlooked' } as const)[cause.k as 'left'] : how || w ? 'answer' : 'other';
+  // Only what is really gone in the end, not a piece that was traded for one of the same worth.
+  return { motif: motif(claims), text: parts.join(' '), cause: why, costs: mated ? 'king' : w?.k === 'wins' ? w.won.find((r) => !w.lost.some((x) => VALUE[x] >= VALUE[r])) ?? null : null };
 }

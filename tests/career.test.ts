@@ -29,8 +29,8 @@ describe('Mal gewinnt man, mal verliert man', () => {
 describe('Über Monate', () => {
   it('kommt alles vor, Runden und Partien am meisten', () => {
     const { steps, seen } = career({ m: 1050, by: {} }, 950, 4, 5), n = (k: string): number => steps.filter((x) => x === k).length / steps.length;
-    for (const k of ['round', 'game', 'opening', 'ending', 'classic']) expect(seen).toContain(k);
-    expect(n('round')).toBeGreaterThan(0.3); expect(n('game')).toBeGreaterThan(0.2); expect(n('opening') + n('ending') + n('classic')).toBeGreaterThan(0.1); expect(n('opening') + n('ending') + n('classic')).toBeLessThan(0.35);
+    for (const k of ['round', 'focus', 'game', 'opening', 'ending', 'classic']) expect(seen).toContain(k);
+    expect(n('round') + n('focus')).toBeGreaterThan(0.3); expect(n('game')).toBeGreaterThan(0.2); expect(n('opening') + n('ending') + n('classic')).toBeGreaterThan(0.1); expect(n('opening') + n('ending') + n('classic')).toBeLessThan(0.35);
   });
   it('jeder Tag beginnt mit einer Runde', () => { const s: Save = { ...place(fresh()), done: [{ k: 'game', d: dayOf(MON) }] }; expect(next(s, MON + DAY).do).toBe('round'); });
   it('die Spielstärke findet die wahre und folgt ihr', () => {

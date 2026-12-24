@@ -21,10 +21,9 @@ export async function round(app: App, motifs?: readonly Motif[]): Promise<void> 
   if (show) { d.top.lastElementChild!.replaceChildren(h('b', {}, 'Beispiel')); await demo(d, show, open); if (!open()) return; }
   for (const [i, it] of items.entries()) {
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
-    const t = await ask(d, it);
+    const t = await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i)); });
     if (!open()) return;
     app.store(solved(app.save, it, t, Date.now()));
-    marks[i] = t.right && !t.helped ? 'gut' : 'fehler';
     if (!(t.right && !t.helped)) missed.push(it);
   }
   app.store(did(app.save, motifs ? 'focus' : 'round', Date.now()));
@@ -68,10 +67,9 @@ async function placement(app: App): Promise<void> {
     const it = placing(app.save, bank, app.rng, i);
     if (!it) break;
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
-    const t = await ask(d, it);
+    const t = await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i)); });
     if (!open()) return;
     app.store(solved(app.save, it, t, Date.now()));
-    marks[i] = t.right && !t.helped ? 'gut' : 'fehler';
   }
   app.store(did(place(app.save), 'round', Date.now()));
   const s = app.save, about = String(Math.round(s.rating.m / 50) * 50), first = STATIONS.find((x) => x.id === s.entry)!;

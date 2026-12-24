@@ -25,7 +25,7 @@ export default defineConfig({
       injectRegister: false,
       manifest: {
         id: base, name: 'Am Zug', short_name: 'Am Zug', description: 'Schachtraining, das sich dir anpasst.', lang: 'de',
-        start_url: base, scope: base, display: 'standalone', orientation: 'portrait', background_color: '#c9d0c0', theme_color: '#c9d0c0',
+        start_url: base, scope: base, display: 'standalone', orientation: 'portrait', background_color: '#f0f1ee', theme_color: '#f0f1ee',
         icons: [icon('icon-192.png', '192x192'), icon('icon-512.png', '512x512'), icon('icon-maskable-512.png', '512x512', 'maskable')],
       },
       // Everything is kept on the phone, both engines included, so it works without network from the second start on.

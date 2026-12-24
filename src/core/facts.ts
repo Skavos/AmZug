@@ -95,7 +95,12 @@ export function play(pos: Chess, line: readonly string[]): Run {
 }
 /** How far a line has to be followed until nothing is hanging in the air: the next move takes nothing, nobody is in check, nothing gets promoted. At least `min` half moves. */
 export function settle(r: Run, min = 1): number {
-  for (let i = min; i < r.line.length; i++) if (!r.takes[i] && !r.promotes[i] && !r.takes[i + 1] && !r.at[i]!.isCheck()) return i;
+  for (let i = min; i < r.line.length; i++) {
+    if (r.takes[i] || r.promotes[i] || r.at[i]!.isCheck()) continue;
+    // A pawn pushed forward to be taken starts something new, the first exchange is over by then.
+    const m = moveOf(r.at[i]!, r.line[i]!), fresh = r.at[i]!.board.getRole(m.from) === 'pawn' && r.takes[i + 1]?.at === m.to;
+    if (!r.takes[i + 1] || fresh) return i;
+  }
   return r.line.length;
 }
 export { between, ray };

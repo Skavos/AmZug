@@ -1,3 +1,4 @@
+import { HABIT, habits } from '../core/aim.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { after, keyOf, parseSan, read as readFen, say, START, uciOf, type NormalMove } from '../core/chess.ts';
 import { ENDINGS } from '../core/endings.ts';
@@ -106,11 +107,20 @@ export function classics(app: App): HTMLElement {
     h('div', { class: 'list' }, CLASSICS.map((c, i) => { const x = s.classics[c.id]; return h('button', { class: `row ${c.id === pick ? 'lit' : ''}`, disabled: i >= n, onclick: () => app.do({ do: 'classic', id: c.id }) }, h('b', {}, c.name), h('span', {}, i < n ? `${c.players[0]} gegen ${c.players[1]}, ${c.where}` : `Öffnet sich bei ${STATIONS[i - 1]?.name ?? ''}`), x ? h('em', {}, `${x.found} von ${x.of}`) : null); })));
 }
 
+/** Kinds of mistakes in games, and which plans have worked. */
+function slips(s: Save): HTMLElement | null {
+  const list = habits(s.games).filter((x) => x.now >= 0.1 || (x.was ?? 0) >= 0.1), per = (x: number): string => x.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  if (!list.length && !s.reached.length) return null;
+  return h('section', {}, h('h2', {}, 'Fehler in 40 Zügen'), s.aim ? h('p', {}, `Dein Vorsatz: ${HABIT[s.aim.cause].plan}`) : null,
+    list.length ? h('ul', { class: 'sums' }, list.map((x) => h('li', {}, h('b', {}, HABIT[x.cause].name), x.was === null ? null : h('small', {}, `Früher ${per(x.was)}`), h('em', {}, x.was !== null && x.now < x.was * 0.7 ? svg(ICON.check, 'tick') : null, per(x.now))))) : null,
+    s.reached.length ? h('p', {}, `Geschafft: ${s.reached.slice(-3).map((x) => `${HABIT[x.cause].name}, von ${per(x.before * 40)} auf ${per(x.after * 40)}`).join('. ')}.`) : null);
+}
 export function standing(app: App): HTMLElement {
   const s = app.save, r = shown(s.rating), soft = weak(s, Date.now()), led = s.games.slice(-40).filter((g) => !g.short && (g.high ?? 0) >= 78), games = [...s.games].reverse().slice(0, 12), rated = s.games.filter((g) => g.rated);
   return h('main', { class: 'page' }, bar('Stand', () => app.home()),
     h('section', {}, h('h2', {}, 'Spielstärke'), h('div', { class: 'power' }, flaps(r ? String(r.value) : '----'), h('p', {}, r ? (r.text.startsWith('etwa') ? 'Noch ungefähr. Mit jeder Wertungspartie wird die Zahl genauer.' : 'Aus deinen Wertungspartien: Ergebnis und Zugwahl.') : 'Steht nach der ersten Wertungspartie hier.')), s.days.length > 1 ? strength(s) : null),
     h('section', {}, h('h2', {}, 'Motive'), soft.length ? h('p', {}, `Am meisten bringt dir gerade: ${soft.map((x) => NAME[x]).join(' und ')}. Tippe auf ein Motiv, um es zu üben.`) : h('p', {}, 'Nach ein paar Runden steht hier, was sitzt und was fehlt.'), soft.length ? motifBars(s, (x) => app.do({ do: 'focus', motifs: [x] })) : null),
+    slips(s),
     h('section', {}, h('h2', {}, 'Partien'), games.length ? h('p', {}, `${s.games.length} gespielt, davon ${rated.length} gewertet: ${rated.filter((g) => g.score === 1).length} gewonnen, ${rated.filter((g) => g.score === 0.5).length} remis, ${rated.filter((g) => g.score === 0).length} verloren.`) : h('p', {}, 'Noch keine.'), led.length >= 3 ? h('p', {}, `Von ${led.length} Partien, in denen du klar besser standest, hast du ${led.filter((g) => g.score === 1).length} gewonnen.`) : null, h('ul', { class: 'games' }, games.map((g) => h('li', {}, face(g.foe), h('b', {}, `${g.end === 'short' ? (g.short?.to === undefined ? 'Gespielt' : COURSE[course(g.short.from, g.short.to)]) : result(g.score)} gegen ${foeName(g.foe)}`), h('small', {}, `${GAME[kindOf(g)]}, ${colour(g.side)}, ${Math.ceil(g.moves.length / 2)} Züge`))))));
 }
 

@@ -47,16 +47,17 @@ export function flaps(text: string, from = text, cls = ''): HTMLElement {
 /** The arm of an old signal. Flat: stop. Raised: go. */
 export type Aspect = 'halt' | 'frei' | 'ruhe';
 export class Signal {
-  readonly el = svg('<svg viewBox="0 0 64 88"><path class="mast" d="M20 88V8"/><path class="mast foot" d="M10 86h20"/><g class="arm"><path class="plate" d="M14 14h30v12H14z"/><circle class="plate" cx="50" cy="20" r="10"/><path class="edge" d="M20 20h22"/><circle class="edge" cx="50" cy="20" r="3"/></g><circle class="lamp" cx="20" cy="52" r="9"/></svg>', 'signal');
+  readonly el = svg('<svg viewBox="0 -9 64 97"><path class="mast" d="M20 88V8"/><path class="mast foot" d="M10 86h20"/><g class="arm"><path class="plate" d="M14 14h30v12H14z"/><circle class="plate" cx="50" cy="20" r="10"/><path class="edge" d="M20 20h22"/><circle class="edge" cx="50" cy="20" r="3"/></g><circle class="lamp" cx="20" cy="52" r="9"/></svg>', 'signal');
   constructor() { this.set('ruhe'); }
   set(a: Aspect): void { this.el.dataset.aspect = a; }
 }
 
 /** Progress of a round: one wagon for each task. */
 export type Wagon = 'offen' | 'jetzt' | 'gut' | 'fehler';
-export function wagons(list: readonly Wagon[], label?: string): HTMLElement {
+/** `fresh` is the one that has just been coupled on. */
+export function wagons(list: readonly Wagon[], label?: string, fresh = -1): HTMLElement {
   const good = list.filter((x) => x === 'gut').length, now = list.indexOf('jetzt');
-  return h('div', { class: 'wagons', role: 'img', 'aria-label': label ?? (now >= 0 ? `Aufgabe ${now + 1} von ${list.length}` : `${good} von ${list.length} richtig`) }, list.map((x) => h('i', { class: x })));
+  return h('div', { class: 'wagons', role: 'img', 'aria-label': label ?? (now >= 0 ? `Aufgabe ${now + 1} von ${list.length}` : `${good} von ${list.length} richtig`) }, list.map((x, i) => h('i', { class: i === fresh ? `${x} neu` : x })));
 }
 
 /** Portraits as on a sign: a head and the one thing one knows this person by. */

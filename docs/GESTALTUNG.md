@@ -35,7 +35,7 @@ Ein Stelltisch im alten Stellwerk: blassgrüne Mosaikplatten, schwarze Gleise, L
 - **Wert:** Wichtiges ist groß: Spielstärke, Ergebnis, Brett. Erklärendes ist klein.
 
 ## Bewegung
-Nur mit Bedeutung: Figur zieht, Arm hebt sich, Zahl klappt um. Höchstens 400 ms. Wer im Handy weniger Bewegung eingestellt hat, sieht keine.
+Nur mit Bedeutung: Figur zieht, Arm hebt sich, Zahl klappt um. Höchstens 400 ms, nur ein ganzes Wort auf den Fallblättern braucht bis zu einer Sekunde. Warten muss man auf nichts davon. Wer im Handy weniger Bewegung eingestellt hat, sieht keine.
 
 ## Texte
 Kurz, alltäglich, kein Lob und kein Tadel. Höchstens zwei Sätze zu einem Zug. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.

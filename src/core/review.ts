@@ -2,6 +2,8 @@ import type { Chess } from 'chessops/chess';
 import { after, ending, fenOf, read, say, type Color } from './chess.ts';
 import type { Engines, Line } from './engines.ts';
 import { LOOK, merit, points, reproach, slip, suited } from './judge.ts';
+import type { Cause, Tally } from './aim.ts';
+import { SAME } from './scenes.ts';
 import type { Motif } from './why.ts';
 
 /** A finished or running game. Everything the app keeps of it. */
@@ -40,8 +42,8 @@ export interface Review {
   moments: Moment[];
   /** Average points given away per own move, without the decided stretches. */
   accuracy: { loss: number; moves: number };
-  /** Own moves in a row without a serious mistake. */
-  clean: number;
+  /** What the game showed besides its result. */
+  tally: Tally;
 }
 
 /** What the engine thinks of every position. Usually already there when the game ends, because it was collected on the way. */
@@ -57,13 +59,26 @@ const worth = (pos: Chess, l: Line | null): number => (l ? points(l) : pos.isChe
 
 export const MOST = 3;
 /** Which mistakes to show: the ones that cost something, that could be found at this level, and that came while there was still something to lose. */
-export async function review(p: Play, strength: number, e: Engines, values?: (Line | null)[]): Promise<Review> {
+export async function review(p: Play & { halts?: { n: number; cause: Cause }[] }, strength: number, e: Engines, values?: (Line | null)[]): Promise<Review> {
   const h = positions(p), v = values ?? await evaluate(h, e), curve = h.map((pos, i) => { const x = worth(pos, v[i]!); return pos.turn === p.side ? x : 100 - x; });
   const mine = h.slice(0, -1).map((_, i) => i).filter((i) => h[i]!.turn === p.side);
   const lossAt = (i: number): number => (v[i] && p.moves[i] === v[i]!.uci ? 0 : Math.max(0, curve[i]! - curve[i + 1]!));
   const limit = slip(strength), open = mine.filter((i) => curve[i]! > 8 && curve[i]! < 95), usual = median(p.times) ?? 0;
-  let clean = 0, run = 0;
-  for (const i of mine) { run = lossAt(i) >= limit ? 0 : run + 1; clean = Math.max(clean, run); }
+  const tally: Tally = { own: open.length, slips: {}, given: 0, taken: 0, clean: 0 };
+  let run = 0;
+  for (const i of open) {
+    // What the opponent gave away with the move before, as long as it still mattered.
+    const gift = i > 0 && curve[i - 1]! < 88 ? curve[i]! - curve[i - 1]! : 0, lost = lossAt(i), slipped = lost >= limit;
+    // A mistake that Halt stopped was made all the same, though it is no longer among the moves.
+    const stopped = p.halts?.find((x) => x.n === i);
+    if (stopped) tally.slips[stopped.cause] = (tally.slips[stopped.cause] ?? 0) + 1;
+    if (gift >= limit) { tally.given++; if (!stopped && !slipped && lost <= gift / 2) tally.taken++; }
+    if (slipped) {
+      const cause: Cause = gift >= limit && curve[i + 1]! >= curve[i - 1]! - SAME ? 'missed' : reproach(h[i]!, p.moves[i]!, v[i + 1] ?? null).cause ?? 'other';
+      tally.slips[cause] = (tally.slips[cause] ?? 0) + 1;
+    }
+    run = slipped || stopped ? 0 : run + 1; tally.clean = Math.max(tally.clean, run);
+  }
   // The last own move after which the player was never again near level, although before it he was.
   const turning = mine.findLast((i) => curve[i]! >= 40 && curve[i + 1]! < 40 && lossAt(i) >= limit && curve.slice(i + 1).every((x) => x < 45)) ?? -1;
   const candidates = mine.filter((i) => lossAt(i) >= limit).map((i) => ({ i, w: lossAt(i) * (curve[i]! < 12 ? 0.3 : 1) + (i === turning ? 25 : 0) })).sort((a, b) => b.w - a.w).slice(0, 7);
@@ -76,7 +91,7 @@ export async function review(p: Play, strength: number, e: Engines, values?: (Li
     found.push({ ply: i, played: p.moves[i]!, better: a.uci, good: a.good, loss: lossAt(i), from: curve[i]!, to: curve[i + 1]!, why: why.text, gain: gain.text, motif: gain.motif ?? why.motif, findable: a.findable, hasty: t !== undefined && t < 3 && usual > 5, turning: i === turning, w: w * (0.35 + Math.min(1, a.findable * 1.5)) });
   }
   const moments = found.sort((a, b) => b.w - a.w).slice(0, MOST).sort((a, b) => a.ply - b.ply).map(({ w: _, ...m }) => m);
-  return { curve, moments, clean, accuracy: { loss: open.length ? open.reduce((s, i) => s + Math.min(50, lossAt(i)), 0) / open.length : 0, moves: open.length } };
+  return { curve, moments, tally, accuracy: { loss: open.length ? open.reduce((s, i) => s + Math.min(50, lossAt(i)), 0) / open.length : 0, moves: open.length } };
 }
 export function median(xs: readonly number[]): number | null {
   if (!xs.length) return null;

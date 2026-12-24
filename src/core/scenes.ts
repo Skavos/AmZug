@@ -29,10 +29,14 @@ export function extra(pos: Chess, side: Color): { mine: Role[]; theirs: Role[] }
   for (const r of ROLES) { const d = n(side, r) - n(foe, r); for (let i = 0; i < Math.abs(d); i++) (d > 0 ? mine : theirs).push(r); }
   return { mine, theirs };
 }
+/** Who has more on the board, in one sentence. Empty when it is the same. */
+export function pieces(pos: Chess, side: Color): string {
+  const { mine, theirs } = extra(pos, side), what = (r: Role[]): string => several(r, EINEN_MEHR);
+  return mine.length && theirs.length ? `Du hast ${what(mine)} mehr, der Gegner ${what(theirs)}.` : mine.length ? `Du hast ${what(mine)} mehr.` : theirs.length ? `Dir ${theirs.length > 1 ? 'fehlen' : 'fehlt'} ${several(theirs, EIN)}.` : '';
+}
 /** The position in one sentence, then the aim. Both are true for every scene, `tests/scenes.test.ts` looks. */
 export function brief(x: Scene): { head: string; text: string } {
-  const pos = read(x.fen), { mine, theirs } = extra(pos, pos.turn), what = (r: Role[]): string => several(r, EINEN_MEHR);
-  const mat = mine.length && theirs.length ? `Du hast ${what(mine)} mehr, der Gegner ${what(theirs)}.` : mine.length ? `Du hast ${what(mine)} mehr.` : theirs.length ? `Dir ${theirs.length > 1 ? 'fehlen' : 'fehlt'} ${several(theirs, EIN)}.` : 'Beide haben gleich viel.';
+  const pos = read(x.fen), mat = pieces(pos, pos.turn) || 'Beide haben gleich viel.';
   return x.mood === 'gleich' ? { head: 'Ausgeglichen', text: `${mat} Mach mehr daraus.` } : x.mood === 'vorn' ? { head: 'Du stehst besser', text: `${mat} Behalte den Vorteil.` } : { head: 'Du stehst schlechter', text: `${mat} Halte dagegen.` };
 }
 const EINEN_MEHR: Record<Role, string> = { ...DEN, pawn: 'einen Bauern', knight: 'einen Springer', bishop: 'einen Läufer', rook: 'einen Turm', queen: 'eine Dame' };

@@ -1,6 +1,6 @@
 /**
  * Finds positions for short games: from games between human-like players, calm, clearly judged and with a real choice.
- * `node tools/scenes.ts <seconds> <first seed>` adds to `data/scenes.tsv`, `node tools/scenes.ts pack` picks the ones for the app.
+ * `node tools/scenes.ts <seconds> <first seed> [lowest level] [highest]` adds to `data/scenes.tsv`, `node tools/scenes.ts pack` picks the ones for the app.
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -25,18 +25,18 @@ if (isMainThread && import.meta.main) {
     }
     writeFileSync(OUT, out.map(writeScene).join('\n') + '\n'); console.log(out.length);
   } else {
-    const secs = Number(process.argv[2] ?? 60), seed = Number(process.argv[3] ?? 1), stop = Date.now() + secs * 1000;
+    const secs = Number(process.argv[2] ?? 60), seed = Number(process.argv[3] ?? 1), [low, high] = [Number(process.argv[4] ?? 450), Number(process.argv[5] ?? 2150)], stop = Date.now() + secs * 1000;
     let n = 0;
     await Promise.all([0, 1, 2, 3].map((w) => new Promise<void>((done) => {
-      const t = new Worker(new URL(import.meta.url), { workerData: { scenes: true, w, seed, stop } });
+      const t = new Worker(new URL(import.meta.url), { workerData: { scenes: true, w, seed, stop, low, high } });
       t.on('message', (m: string) => { appendFileSync(RAW, m + '\n'); n++; }); t.on('exit', () => done());
     })));
     console.log(n);
   }
 } else if (!isMainThread && workerData?.scenes) {
-  const { w, seed, stop } = workerData as { w: number; seed: number; stop: number }, net = await maia(...HAVE), sf = new Stock({ Hash: 32 });
+  const { w, seed, stop, low, high } = workerData as Record<'w' | 'seed' | 'stop' | 'low' | 'high', number>, net = await maia(...HAVE), sf = new Stock({ Hash: 32 });
   for (let g = 0; Date.now() < stop; g++) {
-    const id = seed + g * 4 + w, r = rng(id), level = Math.round(450 + r() * 1700), a = mindOf(level), h = [read(START)], at = 14 + Math.floor(r() * 34), seen = [keyOf(h[0]!)];
+    const id = seed + g * 4 + w, r = rng(id), level = Math.round(low + r() * (high - low)), a = mindOf(level), h = [read(START)], at = 14 + Math.floor(r() * 34), seen = [keyOf(h[0]!)];
     let got = 0;
     while (h.length < at + 44 && got < 4 && Date.now() < stop) {
       const pos = h.at(-1)!;

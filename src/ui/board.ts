@@ -2,7 +2,7 @@ import { after, makeSquare, moveOf, other, uciOf, type Chess, type Color, type R
 import { h, still } from './dom.ts';
 import { pieceSvg } from './pieces.ts';
 
-export type Light = 'gelb' | 'rot' | 'gruen';
+export type Light = 'hell' | 'rot' | 'gruen';
 const NS = 'http://www.w3.org/2000/svg';
 const NAMES: Record<Role, string> = { pawn: 'Bauer', knight: 'Springer', bishop: 'Läufer', rook: 'Turm', queen: 'Dame', king: 'König' };
 export const SLIDE = 170;
@@ -80,7 +80,7 @@ export class Board {
     this.el.setAttribute('aria-label', `Schachbrett. Weiß: ${list('white')}. Schwarz: ${list('black')}.`);
   }
   /** Lights a move as a track. A knight's track has a bend. */
-  track(uci: string | null, light: Light = 'gelb', keep = false): void {
+  track(uci: string | null, light: Light = 'hell', keep = false): void {
     if (!keep) this.layer.replaceChildren();
     if (!uci) return;
     const a = this.at(sqOf(uci.slice(0, 2))), b = this.at(sqOf(uci.slice(2, 4))), p = (q: { x: number; y: number }): string => `${q.x * 100 + 50} ${q.y * 100 + 50}`;
@@ -90,7 +90,7 @@ export class Board {
     for (const [q, r] of [[a, 11], [b, 17]] as const) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', String(q.x * 100 + 50)); c.setAttribute('cy', String(q.y * 100 + 50)); c.setAttribute('r', String(r)); c.setAttribute('class', `stop ${light}`); this.layer.append(c); }
   }
   /** Lights single tiles, for hints. */
-  glow(squares: readonly Square[], light: Light = 'gelb'): void { this.tiles.forEach((t, sq) => { if (squares.includes(sq)) t.dataset.glow = light; else delete t.dataset.glow; }); }
+  glow(squares: readonly Square[], light: Light = 'hell'): void { this.tiles.forEach((t, sq) => { if (squares.includes(sq)) t.dataset.glow = light; else delete t.dataset.glow; }); }
   shake(sq: Square): void { const el = this.men.get(sq); if (el && !still.matches) { el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); } }
 
   // ---- Fingers ----
@@ -165,6 +165,6 @@ export class Board {
     setTimeout(() => addEventListener('pointerdown', function off(e) { if (!box.contains(e.target as Node)) { box.remove(); removeEventListener('pointerdown', off, true); } }, true));
   }
   /** Plays a move from the shown position and lights it. */
-  go(uci: string, light: Light = 'gelb'): Chess { const next = after(this.pos!, uci); this.set(next, uci); this.track(uci, light); return next; }
+  go(uci: string, light: Light = 'hell'): Chess { const next = after(this.pos!, uci); this.set(next, uci); this.track(uci, light); return next; }
 }
 export const sqOf = (name: string): Square => (name.charCodeAt(1) - 49) * 8 + name.charCodeAt(0) - 97;

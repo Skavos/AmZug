@@ -4,7 +4,7 @@ export interface Ending { id: string; name: string; goal: 'win' | 'draw'; /** Fr
 export const ENDINGS: Ending[] = [
   { id: 'tuerme', name: 'Matt mit zwei Türmen', goal: 'win', from: 400, starts: ['8/8/3k4/8/8/8/8/R3K2R w - - 0 1', '8/8/8/4k3/8/8/1R6/R5K1 w - - 0 1', '8/8/2k5/8/8/8/8/1K4RR w - - 0 1'],
     rules: ['Ein Turm sperrt eine Reihe, der andere gibt auf der nächsten Schach.', 'Kommt der König zu nah, geh mit dem Turm weit zur Seite.'] },
-  { id: 'dame', name: 'Matt mit der Dame', goal: 'win', from: 400, starts: ['8/8/3k4/8/8/8/8/Q3K3 w - - 0 1', '8/8/8/4k3/8/8/8/Q5K1 w - - 0 1', '5k2/8/8/8/8/1K6/8/7Q w - - 0 1'],
+  { id: 'dame', name: 'Matt mit der Dame', goal: 'win', from: 400, starts: ['8/8/3k4/8/8/8/8/Q3K3 w - - 0 1', '8/8/8/3k4/8/8/8/Q5K1 w - - 0 1', '5k2/8/8/8/8/1K6/8/7Q w - - 0 1'],
     rules: ['Dränge den König mit der Dame an den Rand, ohne Schach zu geben.', 'Dann hol deinen König dazu. Allein kann die Dame nicht matt setzen.', 'Vor jedem Zug: Hat der König noch ein Feld? Sonst ist es patt.'] },
   { id: 'turm', name: 'Matt mit dem Turm', goal: 'win', from: 700, starts: ['8/8/3k4/8/8/8/8/R3K3 w - - 0 1', '8/8/8/3k4/8/8/8/4K2R w - - 0 1', '8/3k4/8/8/3K4/8/8/7R w - - 0 1'],
     rules: ['Der Turm schneidet dem König Reihen ab, der eigene König hilft.', 'Stehen die Könige sich gegenüber, gib mit dem Turm Schach.', 'Stehen sie versetzt, mach einen Wartezug mit dem Turm.'] },

@@ -30,7 +30,7 @@ export const GOOD = 6;
 /** From here on it is a serious mistake. Stronger players are measured by smaller ones. */
 export const slip = (strength: number): number => (strength < 1200 ? 22 : strength < 1600 ? 18 : 14);
 
-export interface Advice { uci: string; /** How many people a bit above the player's level find a good move here. */ findable: number; good: string[]; line: Line }
+export interface Advice { uci: string; /** How many people a bit above the player's level find a good move here. */ findable: number; /** How many of them avoid a serious mistake here. */ safe: number; good: string[]; line: Line }
 /**
  * The move worth learning here: of all good ones the one that people slightly above the player's level find most often.
  * If the engine's first choice is far better than what they see, that is said by a low `findable`.
@@ -44,12 +44,13 @@ export async function suited(h: readonly Chess[], strength: number, e: Engines, 
   const top = Math.max(...[...seen.values()].map(points)), good = [...seen.values()].filter((l) => top - points(l) < GOOD);
   const p = (u: string): number => c.find((x) => x.uci === u)?.p ?? 0;
   good.sort((a, b) => p(b.uci) - p(a.uci));
-  return { uci: good[0]!.uci, findable: good.reduce((s, l) => s + p(l.uci), 0), good: good.map((l) => l.uci), line: good[0]! };
+  const known = [...seen.values()].reduce((s, l) => s + p(l.uci), 0), safe = [...seen.values()].filter((l) => top - points(l) < slip(strength)).reduce((s, l) => s + p(l.uci), 0);
+  return { uci: good[0]!.uci, safe: known > 0 ? safe / known : 1, findable: good.reduce((s, l) => s + p(l.uci), 0), good: good.map((l) => l.uci), line: good[0]! };
 }
 
 /** Why this move was a mistake, in one or two sentences. Empty when nothing certain can be said. */
 export function reproach(pos: Chess, uci: string, reply: Line | null): Said {
-  if (!reply) return { motif: null, text: '' };
+  if (!reply) return { motif: null, text: '', cause: 'other', costs: null };
   const next = after(pos, uci);
   return blame(fails(pos, uci, reply.pv, reply.mate), say(next, reply.uci));
 }

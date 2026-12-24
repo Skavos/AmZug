@@ -1,3 +1,5 @@
+import { CAUSES, type Aim, type Cause, type Reached, type Tally } from './aim.ts';
+import type { Role } from './chess.ts';
 import { STATIONS } from './foes.ts';
 import { dayOf, type Slip } from './memory.ts';
 import { newRating, type Rating } from './rating.ts';
@@ -17,8 +19,10 @@ export interface Card { slip: Slip; own?: Own }
 export interface Short { scene: string; from: number; to?: number }
 export type Kind = 'short' | 'practice' | 'rated';
 export const kindOf = (g: { rated: boolean; short?: Short }): Kind => (g.rated ? 'rated' : g.short ? 'short' : 'practice');
-export interface Game extends Play { short?: Short; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
-export interface Live extends Play { short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number }
+export interface Game extends Play { short?: Short; tally?: Tally; /** What was still there because a move was taken back after Halt. */ saved?: Role[]; /** Own moves that were taken back. */ back?: number; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
+/** A mistake taken back after Halt: the number of the half move and what kind it was. */
+export interface Stopped { n: number; cause: Cause }
+export interface Live extends Play { short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
 export type Doing = 'round' | 'focus' | 'game' | 'opening' | 'ending' | 'classic';
 
 export interface Save {
@@ -40,6 +44,9 @@ export interface Save {
   cards: Record<string, Card>;
   /** Tasks already seen and the day. */
   seen: Record<string, number>;
+  /** The plan for the next games, and those that worked. */
+  aim: Aim | null;
+  reached: Reached[];
   /** Openings being learned. */
   openings: string[];
   endings: Record<string, { slip: Slip; done: number }>;
@@ -56,7 +63,7 @@ export interface Save {
   buzz: boolean;
 }
 export const fresh = (): Save => ({
-  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), practice: newRating(1000), days: [], last: 0, cards: {}, seen: {}, openings: [], endings: {}, classics: {},
+  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), practice: newRating(1000), days: [], last: 0, cards: {}, seen: {}, aim: null, reached: [], openings: [], endings: {}, classics: {},
   stations: {}, games: [], live: null, done: [], pace: 14, tasks: 0, sound: true, buzz: true,
 });
 
@@ -83,8 +90,11 @@ export function read(text: string | null): Save | null {
   s.classics = keep<{ found: number; of: number }>(s.classics, (e) => isRecord(e) && num(e.found) && num(e.of));
   s.stations = keep<{ tries: number; won: number | null }>(s.stations, (e) => isRecord(e) && num(e.tries));
   s.seen = keep<number>(s.seen, num);
-  for (const k of ['days', 'openings', 'games', 'done'] as const) if (!Array.isArray(s[k])) (s[k] as unknown[]) = [];
+  if (!isRecord(s.aim) || !CAUSES.includes(s.aim.cause) || !['before', 'own', 'slips'].every((k) => num((s.aim as unknown as Record<string, unknown>)[k]))) s.aim = null;
+  for (const k of ['days', 'openings', 'games', 'done', 'reached'] as const) if (!Array.isArray(s[k])) (s[k] as unknown[]) = [];
   s.games = s.games.filter((g) => isRecord(g) && Array.isArray(g.moves) && Array.isArray(g.times) && typeof g.start === 'string');
+  s.reached = s.reached.filter((x) => isRecord(x) && CAUSES.includes(x.cause) && num(x.before) && num(x.after));
+  s.games = s.games.map((g) => { if (!g.tally || (isRecord(g.tally) && isRecord(g.tally.slips) && num(g.tally.own) && num(g.tally.clean) && num(g.tally.given) && num(g.tally.taken))) return g; const { tally: _, ...rest } = g; return rest; });
   if (!isRecord(s.live) || !Array.isArray(s.live.moves) || !Array.isArray(s.live.times) || !num(s.live.strength)) s.live = null;
   for (const k of ['last', 'pace', 'tasks'] as const) if (!num(s[k])) s[k] = f[k];
   return s;

@@ -9,6 +9,7 @@ import { expected, rate, rested } from './rating.ts';
 import { STRONGEST, WEAKEST } from './player.ts';
 import { NODES, nodeById, readLine, type Node } from './repertoire.ts';
 import type { Review } from './review.ts';
+import { follow, type Tally } from './aim.ts';
 import type { Motif, Said } from './why.ts';
 import { share, type Mood } from './scenes.ts';
 import { shuffle, type Rng } from './rng.ts';
@@ -159,7 +160,7 @@ export function placing(s: Save, bank: Bank, r: Rng, n: number): Item | null {
 }
 export function place(s: Save): Save {
   const m = s.skill.all.m, entry = [...STATIONS].reverse().find((x) => x.strength <= m - 60) ?? STATIONS[0]!;
-  return { ...s, placed: Math.round(m), entry: entry.id, rating: { m, sd: 230, n: 0 }, practice: { m: m + 60, sd: 230, n: 0 } };
+  return { ...s, placed: Math.round(m), entry: entry.id, rating: { m, sd: 230, n: 0 }, practice: { m: m + HEAD_START, sd: 230, n: 0 } };
 }
 
 // ---- Opponents ----
@@ -180,7 +181,13 @@ export const hopes = (s: Save, x: Station): number => expected(s.rating.m, x.str
  * In practice games the opponent plays exactly as strong as it helps now, whoever sits there. It follows the results of
  * practice games alone, because help makes the player stronger there. Rated games have fixed strengths instead.
  */
-export const practiceStrength = (s: Save): number => Math.round(Math.max(WEAKEST, Math.min(STRONGEST, s.practice.m + OFFSET[s.ease] - 60 * Math.min(3, Math.max(0, lostInRow(s) - 1)))) / 10) * 10;
+export const practiceStrength = (s: Save): number => {
+  // The first games know little about the player, the many tasks already a lot. With every game that turns around.
+  const t = 1 / (1 + s.practice.n / 3), m = t * (s.skill.all.m + HEAD_START) + (1 - t) * s.practice.m;
+  return Math.round(Math.max(WEAKEST, Math.min(STRONGEST, m + OFFSET[s.ease] - 60 * Math.min(3, Math.max(0, lostInRow(s) - 1)))) / 10) * 10;
+};
+/** A first guess of what Halt and Tipp are worth in a practice game. The results correct it. */
+const HEAD_START = 60;
 /** Most people stop after a loss. From the second in a row on, the next opponent is a little easier than the results alone say. */
 export function lostInRow(s: Save): number { const i = s.games.findLastIndex((g) => g.score > 0.35); return s.games.length - 1 - i; }
 /** The people for practice take turns among those nearby, so different styles come up. */
@@ -265,13 +272,13 @@ export function moods(s: Save): Record<Mood, number> {
   const g = s.games.slice(-40).filter((x) => !x.short && x.high !== undefined), led = g.filter((x) => x.high! >= 78);
   return { gleich: 1.4, vorn: led.length >= 3 ? 0.6 + 2 * led.filter((x) => x.score < 1).length / led.length : 1, hinten: 0.8 };
 }
-export interface Finish { score: number; end: string; /** Null when the game was too short to say anything. */ accuracy: { loss: number; moves: number } | null; curve?: number[]; stops?: Game['stops'] }
+export interface Finish { score: number; end: string; /** Null when the game was too short to say anything. */ accuracy: { loss: number; moves: number } | null; curve?: number[]; stops?: Game['stops']; tally?: Tally }
 /** Only games without help move the strength. Beating somebody in one of those also opens the station. */
 export function finished(s: Save, f: Finish, now: number): Save {
   const l = s.live;
   if (!l) return s;
-  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, short, ...play } = l, to = f.curve?.at(-1);
-  const game: Game = { ...play, day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}) };
+  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, halts = [], saved = [], short, ...play } = l, to = f.curve?.at(-1);
+  const game: Game = { ...play, day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(f.tally ? { tally: f.tally } : {}), ...(saved.length ? { saved } : {}), ...(halts.length ? { back: halts.length } : {}), ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}) };
   let { rating, practice, days, stations } = s;
   if (l.rated) {
     rating = rate(rated(s, now), l.strength, f.score, f.accuracy ?? undefined);
@@ -288,7 +295,7 @@ export function finished(s: Save, f: Finish, now: number): Save {
     practice = short ? { ...x, m: (x.m + practice.m) / 2 } : x;
   }
   const next = (f.stops ?? []).reduce<Save>((x, y) => keep(x, y.own, now), { ...s, live: null, games: [...s.games, game], rating, practice, days, stations });
-  return did(next, 'game', now);
+  return did({ ...next, ...follow(next, f.tally, day) }, 'game', now);
 }
 const NIMBLE = 125;
 const rated = (s: Save, now: number): Save['rating'] => (s.last ? rested(s.rating, dayOf(now) - s.last) : s.rating);
