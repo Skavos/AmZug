@@ -1,20 +1,50 @@
 # Am Zug
 
-Schachtraining: kurze Runden mit Aufgaben auf der eigenen Stufe, Partien gegen Gegner, die menschliche Fehler machen, und ein Rückblick, aus dem die eigenen Fehler wieder zu Aufgaben werden. Läuft im Browser und als App auf dem Handy, nach dem ersten Laden ganz ohne Netz.
+Schachtraining fürs Handy: kurze Runden mit Aufgaben auf der eigenen Stufe, Partien gegen Gegner, die menschliche Fehler machen, und ein Rückblick, aus dem die eigenen Fehler wieder zu Aufgaben werden. Sie liegt auf [skavos.github.io/AmZug](https://skavos.github.io/AmZug/) und läuft nach dem ersten Laden ganz ohne Netz.
 
-- Aufbau: [docs/KONZEPT.md](docs/KONZEPT.md)
-- Studien und Quellen: [docs/GRUNDLAGEN.md](docs/GRUNDLAGEN.md)
-- Aussehen: [docs/GESTALTUNG.md](docs/GESTALTUNG.md)
-- Prüfungen: [docs/PRUEFUNG.md](docs/PRUEFUNG.md)
+## Was die App kann
+
+- **Weiter:** ein Knopf, der das Nützlichste wählt. Alles lässt sich auch selbst wählen.
+- **Runde:** 8 Aufgaben, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt.
+- **Partien:** Übungspartie mit „Halt“ bei groben Fehlern, Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
+- **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen.
+- **Eröffnungen, Endspiele, Meisterpartien**, jeder Zug mit Grund.
+- **Stand:** Spielstärke, Strecke mit 13 festen Gegnern, was sitzt und was am meisten bringt.
+- **Sicherung:** als Datei, oder von selbst in die eigene Nextcloud, wenn Klarheit im selben Browser verbunden ist.
 
 ## Entwickeln
-```
+
+```bash
 npm ci
 npm run dev
-npm test
+npm test         # etwa vier Minuten
 npm run build
 ```
-Werkzeuge in `tools/`: `lichess.ts`, `tasks.ts` und `pack.ts` machen Aufgaben, `scenes.ts` Stellungen für Kurzpartien, `matches.ts` und `habits.ts` messen die Gegner, `audit.ts` prüft alle Lösungen nach, `loss.ts` die Fehler je Zug, `walk.mjs` geht im Browser durch die App, `icons.mjs` zeichnet die Symbole. Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen.
+
+Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
+
+| Werkzeug in `tools/` | Wofür |
+|---|---|
+| `lichess.ts`, `tasks.ts`, `pack.ts` | Aufgaben machen und auf eine Skala bringen |
+| `scenes.ts` | Stellungen für Kurzpartien |
+| `matches.ts`, `habits.ts` | Stärke der Gegner messen |
+| `audit.ts`, `advice.ts` | Lösungen und Rat mit einer tieferen Suche nachprüfen |
+| `loss.ts` | Fehler je Zug |
+| `walk.mjs` | im Browser durch die App gehen |
+| `icons.mjs` | Symbole zeichnen |
+
+Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen.
+
+## Dokumentation
+
+| Datei | Inhalt |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Regeln und Wünsche, verbindlich für jede Änderung. `CLAUDE.md` bindet sie nur ein. |
+| [docs/KONZEPT.md](docs/KONZEPT.md) | Aufbau: Runden, Partien, Rückblick, Schwierigkeit |
+| [docs/GRUNDLAGEN.md](docs/GRUNDLAGEN.md) | Studien, wie sicher sie sind und was die App daraus macht |
+| [docs/GESTALTUNG.md](docs/GESTALTUNG.md) | Gestaltung „Stellwerk“, Bedeutung jedes Aussehens |
+| [docs/PRUEFUNG.md](docs/PRUEFUNG.md) | was wie geprüft ist, mit Messwerten |
+| [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) | was entschieden und verworfen wurde, frühere Fehler |
 
 ## Lizenz
 GPL-3.0-or-later, siehe [LICENSE](LICENSE). Enthalten sind Stockfish und Maia Chess (GPL-3.0), chessops (GPL-3.0), ts-fsrs (MIT) und die Schrift Gidole (OFL). Links stehen in der App unter „Quellen und Lizenzen“.

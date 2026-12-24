@@ -1,0 +1,85 @@
+# AGENTS.md – Am Zug
+
+Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. Oberfläche deutsch, Code und Kommentare englisch.
+
+## Leitidee
+**So schnell wie möglich besser werden, und zwar gern.** Üben ist eine Folge kurzer, passend schwerer Entscheidungen am Brett, jede mit sofortiger, wahrer Rückmeldung. Eigene Fehler kommen wieder, bis sie sitzen. Es muss sich gegenüber chess.com lohnen: weniger Drumherum, bessere Rückmeldung.
+
+## Zusammenarbeit (in allen Apps gleich)
+- **Vor jeder Änderung: lohnt sie sich?** Gilt auch, wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist.
+  1. **Zweck:** Hilft sie dem, wofür die App da ist, oder schadet sie ihm?
+  2. **Risiko:** Was könnte dabei kaputtgehen (Daten, Bedienung, Offline, Updates)?
+  3. **Aufwand:** Lohnt sie sich, obwohl die App dadurch komplexer wird? Geht es einfacher oder ganz ohne?
+
+  Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, dann den Nutzer entscheiden lassen. Spricht nichts dagegen: einfach machen, ohne Rückfrage.
+- **Eigenes Urteil:** Nicht sofort zustimmen. Bei einem Einwand neu prüfen und begründen, auch wenn das Ergebnis „bleibt so“ heißt.
+- **Belege vor Gefühl:** Studien und Messungen entscheiden, mit Quelle und ehrlicher Grenze. Vorher in `docs/ENTSCHEIDUNGEN.md` nachsehen: Verworfenes nicht wieder vorschlagen.
+- **Nichts ungefragt entfernen:** Funktionen und gewohnte Abläufe erst nach Rückfrage streichen. Geht es um Logik oder Bedienung, bleibt das Aussehen.
+- **Verlass geht vor:** Daten gehen nie verloren, alte Sicherungen bleiben lesbar, alles läuft offline. Speicherformate nur erweitern.
+- **Diktierte Nachrichten:** Namen und Fachwörter kommen oft falsch an. Sinngemäß verstehen, die Deutung kurz nennen, nur bei echter Unklarheit fragen.
+- **Antworten an den Nutzer:** deutsch, kurz, einfache Wörter. Immer sagen, was geprüft ist und was nicht (das echte Handy meist nicht).
+- **Sichtbare Änderungen** erst als Bild zeigen (hell, dunkel, kleines Handy), wenn sie mehr als eine Kleinigkeit sind.
+- **Git:** Oft arbeiten mehrere Chats gleichzeitig. Vor dem Anfangen und vor jedem Push `git fetch` und `origin/main` zusammenführen, nie überschreiben, nie force-push. Ein Push auf `main` geht sofort aufs Handy: nur, wenn der Nutzer es in diesem Chat erlaubt hat. Danach den Lauf in GitHub Actions abwarten und Bescheid sagen, wenn es online ist. Commits deutsch: was sich ändert und warum.
+- **Öffentliches Repo:** nie echte Daten, Namen, Adressen (auch nicht von Nextcloud oder Worker), Schlüssel oder Persönliches aus Chats in Code, Tests, Bildern oder Doku.
+- **Doku mitziehen:** Ändert sich eine Regel, hier den alten Satz ersetzen, keinen zweiten anhängen. Gründe und Verworfenes gehören nach `docs/ENTSCHEIDUNGEN.md`. Diese Datei bleibt unter 200 Zeilen.
+
+## Aussehen und Texte (in allen Apps gleich)
+- **Kein KI-Look, der wichtigste Wunsch:** keine Floskeln, keine Erklärtexte zur Oberfläche, keine Verläufe, Schatten, Pillen, Kästen um alles oder farbigen Balken links, keine Allerweltsschrift, kein Creme mit Terrakotta, kein Lila. Das Aussehen kommt aus der Sache der App: eigen, aber schlicht und ruhig.
+- **Gleiches gleich, Verschiedenes verschieden**, im Aussehen und in den Wörtern. Jede Funktion hat genau einen Platz und einen Namen.
+- **SEEV** (Salience, Effort, Expectancy, Value): Häufiges und Wichtiges auffällig und nah am Daumen, Seltenes weiter weg oder zugeklappt, alles dort, wo man es erwartet. **CRAP** (Contrast, Repetition, Alignment, Proximity) für die Anordnung.
+- **Nicht überladen:** eine gefüllte Hauptaktion je Seite, höchstens ein Hinweis, nichts zweimal sagen, kein Scrollen wegen ein paar Punkten. Aber nie etwas verstecken, das der Nutzer geplant oder eingetragen hat.
+- **Nichts ändert sich still:** Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf oder in der Rückmeldung. „Rückgängig“ statt Rückfrage.
+- **Belohnen statt bestrafen:** keine Tages-Serien, keine Münzen, kein Schuldgefühl, nie Rot für Versäumtes. Nichts beschönigen und nichts behaupten, was nicht stimmt.
+- **Texte:** kurz, alltägliches Deutsch, keine halben Übersetzungen, kein Zuspruch. Wörter statt Zeichen: keine „→“, „…“, „·“, „✓“ und keine Gedankenstriche in der Oberfläche.
+
+## Verbote (Konflikt melden, nicht still umsetzen)
+1. **Nichts Falsches sagen.** Jeder Satz über eine Stellung wird aus dem Brett berechnet und ist getestet (`why.ts`). Lässt sich nichts Sicheres sagen, zeigt die App nur den Zug.
+2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe. Ausnahme auf Wunsch des Nutzers: die Runde „Schwachstellen“. Dort ist jede vierte Aufgabe etwas anderes.
+3. Keine Serien, Punkte, Münzen, Tagesziele, Erinnerungen, Käufe. Kein Rückstand in Zahlen.
+4. Hilfe zählt nie für die Spielstärke. Nur Wertungspartien zählen.
+5. Der Gegner kennt nur das Brett. Seine Stärke steht vor der Partie fest und ändert sich darin nicht.
+6. Keine fremden Server, kein Tracking, CSP nicht lockern. Einzige Ausnahme: die Sicherung in die eigene Nextcloud über Klarheits eingebettete Seite, nur in eine Richtung.
+7. Keine Uhr im Training. Nachdenken hilft auf jeder Stufe.
+
+## Am Zug: was der Nutzer will
+- **Die Rückmeldung ist das Wichtigste.** Sie muss stimmen, einen Grund nennen und zur Stufe passen: Empfohlen wird der gute Zug, den Leute knapp über der eigenen Stufe finden, nicht der erste des Motors.
+- **Belohnen mit echtem Können:** gelernte Züge, Stationen, weniger Fehler als sonst. Gestiegene Spielstärke steht am Ende einer Partie, gesunkene nicht. Die Zahl auf dem Start stimmt trotzdem immer.
+- **Ein Vorschlag, aber alles frei wählbar**, auch die Eröffnungen. „Weiter“ wählt das Nützlichste.
+- **Der Rückblick gehört zu jeder Partie:** höchstens drei Stellen, jede selbst zu lösen, danach kommen sie als Aufgaben wieder.
+- **Ein Vorsatz zur Zeit**, gegen den häufigsten Fehler.
+- **Eröffnungen:** wenige, jeder Zug mit Grund, erst ansehen, dann aus dem Kopf, dann gleich damit spielen.
+- **Kreativ ist die Form, nicht die Farbe.** Schlicht, aber nicht langweilig.
+
+## Wörter
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
+
+## Gestaltung „Stellwerk“
+Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen hat eine Bedeutung.
+- Weiß, Schwarz, **ein** Blau. Blau gefüllt ist nur die eine Hauptaktion. Kein Gelb. Rot und Grün gehören nur dem Signal.
+- Jede Seite mit Brett hat dieselben Plätze, das Brett springt nie. Die Meldung steht direkt darunter, die Hauptaktion unten beim Daumen.
+- Bewegung nur mit Bedeutung, höchstens 400 ms. Schrift: Gidole.
+- Text ≥ 7:1, Umrisse ≥ 3:1, nichts unter 14 px, Tippziele ≥ 44 px, 320 bis 412 px Breite (`sight.test.ts`).
+
+## Technik
+- Vite, TypeScript strict, ohne Framework (`h()` in `dom.ts`), chessops, ts-fsrs, Vitest. Motoren: Stockfish als WebAssembly, Maia über einen eigenen kleinen Rechenkern (`net.wasm`).
+- `src/core` reine Logik ohne Browser (Tests Pflicht), `src/ui` Oberfläche. Alles, was der Zufall entscheidet, bekommt ihn übergeben (`Rng`).
+- `KEY` und `FORMAT` in `save.ts` nie ändern. Neue Felder bekommen beim Lesen einen Ersatz (`read`).
+- Chancen kommen aus der freien Sammlung von Lichess (`tools/lichess.ts`), Fallen aus denselben Partien einen Zug früher und aus Partien zwischen den Gegnern (`tools/tasks.ts`), `tools/pack.ts` bringt beide auf die Skala der Partien und mischt die Motive gleichmäßig. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe.
+- Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): mit `tools/matches.ts` und `tools/habits.ts` neu messen.
+- Die Rohdaten der Aufgaben liegen gepackt in `data/roh.tar.xz` (`tar xJf data/roh.tar.xz -C data`), nach Änderungen neu packen. Zweifelhafte kommen in `raw/aussortiert.txt`, `tools/pack.ts` lässt sie weg.
+- Ändern sich Aufgaben: `tools/audit.ts 12` prüft alle Fallen und jede zwölfte Chance mit einer tieferen Suche nach (in sechs Teilen je 2 bis 3 Minuten).
+- Alle Apps unter derselben Adresse teilen sich den Speicher: nur Eigenes anfassen.
+- Jede Studie, die in der App steht (`src/ui/studies.ts`), steht auch in `docs/GRUNDLAGEN.md` (Test).
+- Lizenz GPL-3.0, weil die Motoren es verlangen.
+
+## Prüfen
+- Vor jedem Commit: `npm test` (etwa vier Minuten), `npm run build`, Verbote geprüft.
+- Was welcher Test misst und die letzten Zahlen stehen in `docs/PRUEFUNG.md`. Nach neuen Messungen dort eintragen.
+
+## Wo steht was
+- `README.md`: was die App kann, Befehle, Werkzeuge, Lizenz
+- `docs/KONZEPT.md`: Aufbau, Arten von Partien und Aufgaben, wie schwer etwas ist
+- `docs/GRUNDLAGEN.md`: Studien, wie sicher sie sind, Vergleich mit anderen Apps
+- `docs/GESTALTUNG.md`: Bedeutung von Aussehen, Farben, Bewegung, Texten
+- `docs/PRUEFUNG.md`: was wie geprüft ist, mit Messwerten
+- `docs/ENTSCHEIDUNGEN.md`: Entscheidungen, Verworfenes, frühere Fehler. **Vor einer Änderung lesen.**
