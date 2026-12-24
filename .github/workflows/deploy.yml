@@ -15,7 +15,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Learning, rules, texts, openings and endgames. Stockfish checks what the app teaches.
+  logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y stockfish
+      - run: npm ci
+      - run: npm test -- --exclude "tests/{sight,phone,offline}.test.ts"
+
+  # The app in a real browser: how it looks, how it handles, whether it works without network.
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      SLOW: 4
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npx vitest run tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-file-parallelism --retry=1
+
   build:
+    needs: [logic, browser]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,7 +54,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

@@ -6,6 +6,9 @@ type Pw = typeof import('playwright-core');
 let pw: Pw | null = null;
 try { pw = createRequire(import.meta.url)('playwright') as Pw; } catch { /* Then these tests are skipped. */ }
 export const HAS = pw !== null;
+/** The machines at GitHub are slower than a phone. There every time limit counts this many times. */
+export const SLOW = Number(process.env.SLOW ?? 1);
+export const chromium = (): Promise<import('playwright-core').Browser> => pw!.chromium.launch();
 export type Page = import('playwright-core').Page;
 export interface Size { w: number; h: number; dark?: boolean; calm?: boolean }
 

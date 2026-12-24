@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answers, HAS, lesson, move, open, ready, settle, tap, type Page } from './browser.ts';
+import { answers, HAS, SLOW, lesson, move, open, ready, settle, tap, type Page } from './browser.ts';
 
 /** What makes a good game for the phone: starts at once, forgives every interruption, works with one thumb. */
 const say = (p: Page): Promise<string> => p.evaluate(() => [...document.querySelectorAll('.say h2, .say p')].filter((x) => !(x as HTMLElement).hidden).map((x) => x.textContent).join(' | '));
@@ -20,15 +20,23 @@ describe.runIf(HAS)('Am Handy', () => {
   it('beim ersten Start sind es zwei Tipps bis zum ersten Zug, ohne Anmeldung und ohne Anleitung', () => on(async (p) => {
     expect(await p.locator('input, a, dialog').count()).toBe(0);
     const t = Date.now(); await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
-    expect(Date.now() - t).toBeLessThan(4000); expect(await say(p)).toMatch(/^(Weiß|Schwarz) am Zug$/);
+    expect(Date.now() - t).toBeLessThan(4000 * SLOW); expect(await say(p)).toMatch(/^(Weiß|Schwarz) am Zug$/);
   }));
-  it('danach ist es einer: die Hauptaktion startet sofort', () => on(async (p) => { await settle(p); const t = Date.now(); await p.locator('.go').tap(); await p.waitForSelector('.board, .page .row'); expect(Date.now() - t).toBeLessThan(1500); }));
+  it('danach ist es einer: die Hauptaktion startet sofort', () => on(async (p) => { await settle(p); const t = Date.now(); await p.locator('.go').tap(); await p.waitForSelector('.board, .page .row'); expect(Date.now() - t).toBeLessThan(1500 * SLOW); }));
+  it('gleich nach der Einstufung stimmt schon alles: dieselbe Zahl, nichts ist angeblich gelernt, die Hauptaktion passt zur Zeile', () => on(async (p) => {
+    for (const m of [230, 620, 1010, 1640]) {
+      await p.evaluate(async (m) => { const a = (window as any).app, { place, did } = await (window as any).part('src/core/plan.ts'), { newSkill } = await (window as any).part('src/core/skill.ts'), { fresh } = await (window as any).part('src/core/save.ts'); a.store(did(place({ ...fresh(), skill: newSkill(m, 170) }), 'round', Date.now())); a.home(); }, m);
+      await p.waitForTimeout(700); expect(Number(await p.locator('.power .flaps').getAttribute('aria-label'))).toBe(Math.round(m / 50) * 50);
+      const t = (await p.locator('main').innerText()).replace(/\s+/g, ' '); expect(t).toContain('geschätzt nach zehn Aufgaben'); expect(t, String(m)).not.toMatch(/Alles gelernt|undefined|NaN/); expect(await p.locator('.departures .lit').count()).toBe(1);
+      const lit = (await p.locator('.departures .lit').innerText()).split('\n')[0]!; expect((await p.locator('.go').innerText()).toLowerCase()).toContain(lit.toLowerCase());
+    }
+  }));
   it('ein falscher Zug wird sofort beantwortet, ein richtiger auch', () => on(async (p) => {
     await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p);
-    const a = await answers(p); await move(p, a.wrong); const t = Date.now(); await p.waitForSelector('[data-is=nochmal]'); expect(Date.now() - t).toBeLessThan(2500);
+    const a = await answers(p); await move(p, a.wrong); const t = Date.now(); await p.waitForSelector('[data-is=nochmal]'); expect(Date.now() - t).toBeLessThan(2500 * SLOW);
     expect((await say(p)).split(' | ')[1]!.length).toBeGreaterThan(10);
     await p.locator('[data-is=nochmal]').tap(); await ready(p);
-    if (a.need === 1) { const u = Date.now(); await move(p, a.right); await p.waitForSelector('[data-is=weiter]'); expect(Date.now() - u).toBeLessThan(700); }
+    if (a.need === 1) { const u = Date.now(); await move(p, a.right); await p.waitForSelector('[data-is=weiter]'); expect(Date.now() - u).toBeLessThan(700 * SLOW); }
   }));
   it('eine Partie übersteht das Schließen der App, Zug für Zug', () => on(async (p) => {
     await settle(p); await live(p, START); await mine(p); await move(p, 'e2e4'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 2); await mine(p);
@@ -70,7 +78,7 @@ describe.runIf(HAS)('Am Handy', () => {
   it('Halt kommt vor dem Schaden, erst als Frage, und lässt sich zurücknehmen', () => on(async (p) => {
     // The queen goes where a pawn takes it.
     await settle(p); await live(p, 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5Q2/PPPP1PPP/RNB1KBNR w KQkq - 0 3'); await mine(p); const t = Date.now(); await move(p, 'f3f6'); await p.waitForSelector('[data-is=zurueck]');
-    expect(Date.now() - t).toBeLessThan(5000); expect(await say(p)).toMatch(/^Halt \| Siehst du, was .* jetzt hat\?$/); expect(await moves(p)).toEqual([]);
+    expect(Date.now() - t).toBeLessThan(5000 * SLOW); expect(await say(p)).toMatch(/^Halt \| Siehst du, was .* jetzt hat\?$/); expect(await moves(p)).toEqual([]);
     await p.locator('[data-is=zeigen]').tap(); await p.waitForTimeout(250); expect(await say(p)).toMatch(/Dame/);
     await p.locator('[data-is=zurueck]').tap(); await mine(p); expect(await moves(p)).toEqual([]); expect(await p.evaluate(() => Object.keys((window as any).app.save.cards).filter((k) => k.startsWith('m:')).length)).toBeGreaterThan(0);
   }));

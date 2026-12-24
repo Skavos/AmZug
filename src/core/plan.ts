@@ -279,8 +279,10 @@ function remember(s: Save, g: Pick<Game, 'start' | 'moves' | 'side'>, b: Book | 
 }
 
 // ---- Endgames and famous games ----
+/** The first ones are for everybody, the harder ones wait until one is strong enough. */
+export const endingReach = (s: Save): number => Math.max(400, s.rating.m + 150);
 export function endingFor(s: Save, now: number): string | null {
-  const fit = ENDINGS.filter((e) => e.from <= s.rating.m + 150);
+  const fit = ENDINGS.filter((e) => e.from <= endingReach(s));
   return fit.find((e) => { const x = s.endings[e.id]; return x && isDue(x.slip, now); })?.id ?? fit.find((e) => !s.endings[e.id])?.id ?? null;
 }
 export function ended(s: Save, id: string, right: boolean, now: number): Save {

@@ -1,5 +1,6 @@
 import { STATIONS } from '../core/foes.ts';
 import { dayOf } from '../core/memory.ts';
+import { shown } from '../core/rating.ts';
 import { did, example, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, type Item } from '../core/plan.ts';
 import { newSkill, strengthIn } from '../core/skill.ts';
 import { NAME, type Motif } from '../core/why.ts';
@@ -51,7 +52,7 @@ function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['
 /** The foot of every ending: what comes next, or enough for now. */
 export function end(app: App, ...top: (HTMLElement | null)[]): void {
   const x = next(app.save, Date.now()), o = offer(app.save, x);
-  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => app.do(x), `${o.what}: ${o.detail}, etwa ${o.minutes} Min.`), plain('Genug für jetzt', () => app.home()))));
+  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => app.do(x), `${o.detail}, etwa ${o.minutes} Min.`), plain('Genug für jetzt', () => app.home()))));
 }
 
 /** First start: one question, ten tasks, then a place on the line. */
@@ -72,6 +73,6 @@ async function placement(app: App): Promise<void> {
     app.store(solved(app.save, it, t, Date.now()));
   }
   app.store(did(place(app.save), 'round', Date.now()));
-  const s = app.save, about = String(Math.round(s.rating.m / 50) * 50), first = STATIONS.find((x) => x.id === s.entry)!;
+  const s = app.save, about = String(shown(s.rating).value), first = STATIONS.find((x) => x.id === s.entry)!;
   end(app, h('section', { class: 'result' }, h('p', {}, 'Deine Spielstärke ist etwa'), flaps(about, '1000'), h('p', {}, `Deine Strecke beginnt bei ${first.name}. Jede gewonnene Wertungspartie bringt dich eine Station weiter.`), h('p', { class: 'soft' }, 'Die Zahl ist eine erste Schätzung. Nach ein paar Partien stimmt sie genauer.')));
 }

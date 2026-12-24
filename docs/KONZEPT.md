@@ -8,10 +8,16 @@ Ein Knopf, „Weiter“, wählt das Nützlichste:
    - **Übungspartie:** Bei groben Fehlern, die man auf dieser Stufe sehen kann, kommt „Halt“. Der Gegner ist genau so stark, wie es gerade hilft.
    - **Wertungspartie:** ohne Hilfe gegen eine feste Stärke. Nur sie ändert die Spielstärke und öffnet Stationen.
    - **Kurzpartie:** acht eigene Züge aus der Mitte einer Partie, mal ausgeglichen, mal mit Vorteil, mal im Nachteil. Wer klare Vorteile oft nicht gewinnt, bekommt mehr davon. Danach kann man zu Ende spielen.
-3. **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen. Danach kommen sie als Aufgaben wieder. Auf Wunsch geht es ab dieser Stelle noch einmal weiter.
+3. **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen. Danach kommen sie als Aufgaben wieder. Davor steht eine Bilanz: grobe Fehler und übersehene Angriffe in dieser Partie, daneben, wie viele es sonst bei gleich vielen Zügen sind. So sieht man, was besser war, auch wenn die Partie verloren ging. Auf Wunsch geht es ab dieser Stelle noch einmal weiter.
 4. Dazwischen, wenn es passt: eine neue **Eröffnung**, ein **Endspiel**, eine **Meisterpartie**.
 
 Alles davon lässt sich auch selbst wählen.
+
+## Vorsatz
+Wiederholt sich eine Art von Fehler, schlägt die App **einen** Satz vor, zum Beispiel: „Wenn der Gegner gezogen hat, schaue ich, was er jetzt angreift.“ Nach jeder Partie steht, wie oft der Fehler diesmal kam. Ist er selten geworden, ist der Vorsatz fertig.
+
+## Eröffnungen
+Man wählt je Farbe eine Richtung (Weiß e4 oder d4, Schwarz e5 oder c6 gegen e4). Jede Eröffnung besteht aus Linien, benannt nach dem, was der Gegner spielt. Eine Linie antippen heißt: Züge mit Grund ansehen, sie aus dem Kopf spielen, sehen was dazukam, dann gleich acht Züge damit gegen einen Gegner. Alle Züge kommen in den Runden wieder. In echten Partien zählt mit, ob man sie wusste. Gründe dafür: `GRUNDLAGEN.md`, „Eröffnungen: warum so“.
 
 ## Aufgaben
 Immer dieselbe Frage: „Weiß am Zug.“ Drei Arten, vorher nicht zu unterscheiden:

@@ -2,7 +2,7 @@ import { HABIT, habits } from '../core/aim.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { stationById, STATIONS } from '../core/foes.ts';
-import { classicFor, depthFor, endingFor, gameNext, inGames, known, lineNodes, next, openClassics, openingLesson, partnerFor, reached, repertoire, weak, type Step } from '../core/plan.ts';
+import { classicFor, depthFor, endingFor, endingReach, gameNext, inGames, known, lineNodes, next, openClassics, openingLesson, partnerFor, reached, repertoire, weak, type Step } from '../core/plan.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { shown } from '../core/rating.ts';
 import { dayOf } from '../core/memory.ts';
@@ -22,9 +22,9 @@ import { colour, COURSE, foeName, GAME, moves, offer, result } from './words.ts'
 let last: string | null = null;
 
 export function home(app: App): HTMLElement {
-  const s = app.save, now = Date.now(), step = next(s, now), o = offer(s, step), r = shown(s.rating), text = r ? String(r.value) : '----', from = last ?? text;
+  const s = app.save, now = Date.now(), step = next(s, now), o = offer(s, step), r = shown(s.rating), text = String(r.value), from = last ?? text;
   last = text;
-  const old = s.days.find((d) => d.d >= dayOf(now) - 30), gain = r && old && s.days.length > 1 ? r.value - Math.round(old.r / 10) * 10 : 0;
+  const old = s.days.find((d) => d.d >= dayOf(now) - 30), gain = old && s.days.length > 1 ? Math.round((s.rating.m - old.r) / 10) * 10 : 0;
   const op = openingLesson(s), en = endingFor(s, now), cl = classicFor(s), soft = weak(s, now);
   /** Always the same places, whatever is recommended. */
   const rows: [Step['do'], Step | null, () => void][] = [
@@ -35,17 +35,18 @@ export function home(app: App): HTMLElement {
     ['ending', en ? { do: 'ending', id: en } : null, () => app.endings()],
     ['classic', cl ? { do: 'classic', id: cl } : null, () => app.classics()],
   ];
+  const later = ENDINGS.find((e) => e.from > endingReach(s));
   const names = { round: 'Runde', focus: 'Schwachstellen', game: 'Partie', opening: 'Eröffnungen', ending: 'Endspiele', classic: 'Meisterpartien' } as Record<string, string>;
   const lit = step.do === 'resume' || step.do === 'look' ? 'game' : step.do;
   return h('main', { class: 'home' },
     h('header', {}, h('h1', {}, 'Am Zug'), cloudButton(() => app.settings()), h('button', { class: 'icon', 'aria-label': 'Einstellungen', onclick: () => app.settings() }, svg(ICON.gear))),
-    h('button', { class: 'power', onclick: () => app.standing(), 'aria-label': r ? `Spielstärke ${r.text}. Zum Stand` : 'Spielstärke noch unbekannt. Zum Stand' }, flaps(text, from), h('span', {}, h('b', {}, 'Spielstärke'), h('small', {}, r ? (gain ? `${gain > 0 ? '+' : '−'}${Math.abs(gain)} in 30 Tagen` : r.text.startsWith('etwa') ? 'noch ungefähr' : 'aus Wertungspartien') : 'nach der ersten Wertungspartie'))),
+    h('button', { class: 'power', onclick: () => app.standing(), 'aria-label': `Spielstärke ${r.text}. Zum Stand` }, flaps(text, from), h('span', {}, h('b', {}, 'Spielstärke'), h('small', {}, !s.rating.n ? 'geschätzt nach zehn Aufgaben' : gain ? `${gain > 0 ? '+' : '−'}${Math.abs(gain)} in 30 Tagen` : r.text.startsWith('etwa') ? 'noch ungefähr' : 'aus Wertungspartien'))),
     lineStrip(s, () => app.line()),
     h('nav', { class: 'departures', 'aria-label': 'Üben' }, rows.map(([k, x, to]) => {
       const f = x && offer(s, x);
-      return h('button', { class: k === lit ? 'lit' : '', disabled: k === 'focus' && !x, onclick: to }, h('i', {}), h('b', {}, names[k]!), h('span', {}, f ? f.detail : k === 'focus' ? 'Zeigen sich nach ein paar Runden' : 'Alles gelernt'), h('small', {}, f ? `${f.minutes} Min.` : ''));
+      return h('button', { class: k === lit ? 'lit' : '', disabled: k === 'focus' && !x, onclick: to }, h('i', {}), h('b', {}, names[k]!), h('span', {}, f ? f.detail : k === 'focus' ? 'Zeigen sich nach ein paar Runden' : k === 'ending' && later ? `Das nächste ab Stärke ${later.from}` : k === 'classic' && openClassics(s) < CLASSICS.length ? 'Die nächste kommt mit der nächsten Station' : 'Alles gelernt'), h('small', {}, f ? `${f.minutes} Min.` : ''));
     })),
-    h('div', { class: 'keys' }, go(o.start, () => app.do(step), `${o.what}: ${o.detail}, etwa ${o.minutes} Min.`)));
+    h('div', { class: 'keys' }, go(o.start, () => app.do(step), `${o.detail}, etwa ${o.minutes} Min.`)));
 }
 
 export function line(app: App): HTMLElement {
@@ -68,7 +69,7 @@ export function openings(app: App): HTMLElement {
     return h('button', { class: `row ${lesson?.opening === o.id ? 'lit' : ''}`, onclick: () => app.opening(o.id) }, h('b', {}, o.name), h('span', {}, `${k.have} von ${k.of} Zügen`), k.have === k.of ? svg(ICON.check, 'tick') : meter(k.have, k.of));
   })));
   return h('main', { class: 'page' }, bar('Eröffnungen', () => app.home()),
-    h('p', { class: 'lead' }, g ? `In den letzten ${g.games} Partien hast du ${g.right} von ${g.of} gelernten Zügen gewusst.` : 'Eine Eröffnung mit Weiß, eine Antwort auf jeden ersten Zug mit Schwarz. Das reicht lange.'),
+    h('p', { class: 'lead' }, g ? `In den letzten ${g.games} Partien hast du ${g.right} von ${g.of} gelernten Zügen gewusst.` : 'Eine Eröffnung mit Weiß, eine Antwort auf jeden ersten Zug mit Schwarz. Mehr brauchst du am Anfang nicht.'),
     group('white', either('Dein erster Zug', s.play.white, [['e4', 'Zuerst e4'], ['d4', 'Zuerst d4']], (x) => pick({ white: x as 'e4' }))),
     group('black', either('Deine Antwort auf e4', s.play.black, [['e5', 'e5 gegen e4'], ['c6', 'c6 gegen e4']], (x) => pick({ black: x as 'e5' }))));
 }
@@ -89,7 +90,7 @@ export function opening(app: App, id: string): HTMLElement {
 export function endings(app: App): HTMLElement {
   const s = app.save, pick = endingFor(s, Date.now());
   return h('main', { class: 'page' }, bar('Endspiele', () => app.home()), h('p', { class: 'lead' }, 'Diese Stellungen kommen in echten Partien vor. Der Gegner verteidigt sich fehlerlos.'),
-    h('div', { class: 'list' }, ENDINGS.map((e) => { const x = s.endings[e.id]; return h('button', { class: `row ${e.id === pick ? 'lit' : ''}`, onclick: () => app.do({ do: 'ending', id: e.id }) }, h('b', {}, e.name), h('span', {}, `${e.goal === 'win' ? 'Gewinnen' : 'Remis halten'}${x ? (x.done ? `, ${x.done} mal geschafft` : ', noch einmal') : e.from > s.rating.m + 150 ? `, ab etwa ${e.from}` : ''}`), x?.done ? svg(ICON.check, 'tick') : null); })));
+    h('div', { class: 'list' }, ENDINGS.map((e) => { const x = s.endings[e.id]; return h('button', { class: `row ${e.id === pick ? 'lit' : ''}`, onclick: () => app.do({ do: 'ending', id: e.id }) }, h('b', {}, e.name), h('span', {}, `${e.goal === 'win' ? 'Gewinnen' : 'Remis halten'}${x ? (x.done ? `, ${x.done} mal geschafft` : ', noch einmal') : e.from > endingReach(s) ? `, ab etwa ${e.from}` : ''}`), x?.done ? svg(ICON.check, 'tick') : null); })));
 }
 export function classics(app: App): HTMLElement {
   const s = app.save, n = openClassics(s), pick = classicFor(s);
@@ -108,7 +109,7 @@ function slips(s: Save): HTMLElement | null {
 export function standing(app: App): HTMLElement {
   const s = app.save, r = shown(s.rating), soft = weak(s, Date.now()), led = s.games.slice(-40).filter((g) => !g.short && (g.high ?? 0) >= 78), games = [...s.games].reverse().slice(0, 12), rated = s.games.filter((g) => g.rated);
   return h('main', { class: 'page' }, bar('Stand', () => app.home()),
-    h('section', {}, h('h2', {}, 'Spielstärke'), h('div', { class: 'power' }, flaps(r ? String(r.value) : '----'), h('p', {}, r ? (r.text.startsWith('etwa') ? 'Noch ungefähr. Mit jeder Wertungspartie wird die Zahl genauer.' : 'Aus deinen Wertungspartien. Es zählt das Ergebnis und wie gut deine Züge waren.') : 'Steht nach der ersten Wertungspartie hier.')), s.days.length > 1 ? strength(s) : null),
+    h('section', {}, h('h2', {}, 'Spielstärke'), h('div', { class: 'power' }, flaps(String(r.value)), h('p', {}, r.text.startsWith('etwa') ? 'Noch ungefähr. Mit jeder Wertungspartie wird die Zahl genauer.' : 'Aus deinen Wertungspartien.')), s.days.length > 1 ? strength(s) : null, h('p', { class: 'soft' }, 'Es zählt das Ergebnis und wie gut deine Züge waren. Die Zahl passt grob zu Lichess, bei Chess.com ist sie meist niedriger.')),
     h('section', {}, h('h2', {}, 'Motive'), soft.length ? h('p', {}, `Am meisten bringt dir gerade: ${soft.map((x) => NAME[x]).join(' und ')}. Tippe auf ein Motiv, um es zu üben.`) : h('p', {}, 'Nach ein paar Runden steht hier, was sitzt und was fehlt.'), soft.length ? motifBars(s, (x) => app.do({ do: 'focus', motifs: [x] })) : null),
     slips(s),
     h('section', {}, h('h2', {}, 'Partien'), games.length ? h('p', {}, `${s.games.length} gespielt, davon ${rated.length} gewertet: ${rated.filter((g) => g.score === 1).length} gewonnen, ${rated.filter((g) => g.score === 0.5).length} remis, ${rated.filter((g) => g.score === 0).length} verloren.`) : h('p', {}, 'Noch keine.'), led.length >= 3 ? h('p', {}, `Von ${led.length} Partien, in denen du klar besser standest, hast du ${led.filter((g) => g.score === 1).length} gewonnen.`) : null, h('ul', { class: 'games' }, games.map((g) => h('li', {}, face(g.foe), h('b', {}, `${g.end === 'short' ? (g.short?.to === undefined ? 'Gespielt' : COURSE[course(g.short.from, g.short.to)]) : result(g.score)} gegen ${foeName(g.foe)}`), h('small', {}, `${GAME[kindOf(g)]}, ${colour(g.side)}, ${moves(Math.ceil(g.moves.length / 2))}`))))));
@@ -118,14 +119,14 @@ export function settings(app: App): HTMLElement {
   const s = (): Save => app.save, again = (): void => app.settings();
   const pick = (label: string, value: boolean, set: (v: boolean) => void): HTMLElement => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(value), onclick: () => { set(!value); again(); } }, h('b', {}, label), h('i', {}));
   const field = h('textarea', { 'aria-label': 'Sicherung', spellcheck: 'false', autocapitalize: 'off' }), note = h('p', { role: 'status' }), paste = h('div', { hidden: true }, field, alt('Laden', () => { const x = read(field.value); if (!x) { note.textContent = 'Das ist keine Sicherung von Am Zug.'; return; } const old = app.save; app.store(x); note.replaceChildren('Geladen. ', plain('Rückgängig', () => { app.store(old); again(); })); }));
-  const ease: [Ease, string, string][] = [['locker', 'Locker', 'Etwa 85 von 100 Aufgaben gelingen'], ['normal', 'Normal', 'Etwa 75 von 100'], ['fordernd', 'Fordernd', 'Etwa 65 von 100']];
+  const ease: [Ease, string, string][] = [['locker', 'Locker', 'Etwa 85 von 100 Aufgaben gelingen'], ['normal', 'Normal', 'Etwa 75 von 100 Aufgaben gelingen'], ['fordernd', 'Fordernd', 'Etwa 65 von 100 Aufgaben gelingen']];
   return h('main', { class: 'page' }, bar('Einstellungen', () => app.home()),
     h('section', {}, h('h2', {}, 'Wie schwer'), h('div', { class: 'three', role: 'radiogroup', 'aria-label': 'Wie schwer' }, ease.map(([id, name]) => h('button', { role: 'radio', 'aria-checked': String(s().ease === id), onclick: () => { app.store({ ...s(), ease: id }); again(); } }, name))), h('p', { class: 'soft' }, `${ease.find((e) => e[0] === s().ease)![2]}. Auch deine Gegner richten sich danach.`)),
     h('section', {}, h('h2', {}, 'Ton'), pick('Geräusche', s().sound, (v) => app.store({ ...s(), sound: v })), pick('Vibrieren', s().buzz, (v) => app.store({ ...s(), buzz: v }))),
     h('section', {}, h('h2', {}, 'Sicherung'), app.full ? h('p', {}, 'Der Speicher ist voll. Der Stand wird gerade nicht gespeichert.') : null, cloudLine(), h('div', { class: 'two' },
       alt('Kopieren', () => { void navigator.clipboard.writeText(JSON.stringify(s())).then(() => { note.textContent = 'Kopiert.'; }, () => { paste.hidden = false; field.value = JSON.stringify(s()); field.select(); note.textContent = 'Bitte von Hand kopieren.'; }); }),
       alt('Einfügen', () => { paste.hidden = false; field.focus(); })), paste, note),
-    h('section', {}, h('div', { class: 'list' }, h('button', { class: 'row', onclick: () => app.studies() }, h('b', {}, 'Studien'), h('span', {}, 'Warum die App so gebaut ist')), h('button', { class: 'row', onclick: () => app.sources() }, h('b', {}, 'Quellen und Lizenzen'), h('span', {}, 'Wessen Arbeit hier drinsteckt')))),
+    h('section', {}, h('div', { class: 'list' }, h('button', { class: 'row', onclick: () => app.studies() }, h('b', {}, 'Studien'), h('span', {}, 'Warum die App so gebaut ist')), h('button', { class: 'row', onclick: () => app.sources() }, h('b', {}, 'Quellen und Lizenzen'), h('span', {}, 'Von wem Teile dieser App sind')))),
     h('p', { class: 'soft' }, `Version ${__APP_VERSION__}`));
 }
 export function studies(app: App): HTMLElement {

@@ -6,7 +6,7 @@ export interface Rating { m: number; sd: number; n: number }
 export const LOW = 300, HIGH = 2700;
 const STEP = 20, GRID = Array.from({ length: (HIGH - LOW) / STEP + 1 }, (_, i) => LOW + i * STEP);
 /** Above: no number yet. Below: no "etwa" any more. */
-export const GUESS = 190, SURE = 110;
+export const SURE = 110;
 /** What a game adds in doubt, and a day. */
 const DRIFT = 18, PER_DAY = 8, WIDEST = 260;
 
@@ -41,8 +41,7 @@ export function rate(r: Rating, foe: number, score: number, acc?: Accuracy): Rat
 }
 export const rested = (r: Rating, days: number): Rating => ({ ...r, sd: Math.min(Math.max(WIDEST, r.sd), Math.hypot(r.sd, PER_DAY * Math.sqrt(Math.max(0, days)))) });
 /** As it is shown. Never more exact than it is. */
-export const shown = (r: Rating): { text: string; value: number } | null => {
-  if (r.sd > GUESS || !r.n) return null;
-  const value = Math.round(r.m / 10) * 10;
-  return { value, text: r.sd > SURE ? `etwa ${Math.round(r.m / 50) * 50}` : String(value) };
+export const shown = (r: Rating): { text: string; value: number } => {
+  const step = r.sd > SURE ? 50 : 10, value = Math.round(r.m / step) * step;
+  return { value, text: r.sd > SURE ? `etwa ${value}` : String(value) };
 };

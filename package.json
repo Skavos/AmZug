@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Schachtraining, das sich dem Spieler anpasst",
+  "description": "Schach mit Aufgaben und Gegnern, die zur eigenen Stärke passen",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "vite",

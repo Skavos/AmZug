@@ -226,7 +226,7 @@ export function told(app: App, old: App['save']): void {
   const kids: (HTMLElement | null)[] = [
     h('section', { class: 'result' }, flaps(how, '', 'word'), h('p', {}, g.end === 'short' && p?.to !== undefined ? `Kurzpartie gegen ${foeName(g.foe)}. Am Anfang standest du ${stands(p.from)}, am Ende ${stands(p.to)}.` : `gegen ${foeName(g.foe)} in ${inMoves(Math.ceil(g.moves.length / 2))}. ${END[g.end]}.`)),
     won ? h('section', { class: 'reach' }, h('h2', {}, `Station ${foeName(g.foe)} erreicht`), h('div', { class: 'strip' }, stop(stationById(g.foe)!, 'hinter'), next ? stop(next, 'naechste') : null)) : null,
-    g.rated && b ? h('section', { class: 'power' }, h('h2', {}, 'Spielstärke'), h('div', {}, flaps(String(b.value), a ? String(a.value) : String(b.value)), a && b.value > a.value ? h('b', { class: 'num' }, `+${b.value - a.value}`) : null)) : null,
+    g.rated ? h('section', { class: 'power' }, h('h2', {}, 'Spielstärke'), h('div', {}, flaps(String(b.value), String(a.value)), b.value > a.value ? h('b', { class: 'num' }, `+${b.value - a.value}`) : null)) : null,
     summary(old, g),
     g.curve ? h('section', {}, h('h2', {}, 'Verlauf'), curve(g)) : null,
   ];

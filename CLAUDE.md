@@ -23,14 +23,18 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 7. Keine Uhr im Training. Nachdenken hilft auf jeder Stufe.
 
 ## Wörter
-Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Sicherung. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.
+
+## Aussehen
+Weiß, Schwarz, ein Blau. Blau gefüllt ist nur die eine Hauptaktion, kein Gelb. Rot und Grün gehören dem Signal. Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen.
 
 ## Technik
 - Vite, TypeScript strict, ohne Framework (`h()` in `dom.ts`), chessops, ts-fsrs, Vitest. Motoren: Stockfish als WebAssembly, Maia über einen eigenen kleinen Rechenkern (`net.wasm`).
 - `src/core` reine Logik ohne Browser (Tests Pflicht), `src/ui` Oberfläche. Alles, was der Zufall entscheidet, bekommt ihn übergeben (`Rng`).
 - `KEY` und `FORMAT` in `save.ts` nie ändern. Neue Felder bekommen beim Lesen einen Ersatz (`read`).
 - Aufgaben entstehen mit `tools/tasks.ts` und `tools/pack.ts`. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe.
-- Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): mit `tools/matches.ts` neu messen.
+- Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): mit `tools/matches.ts` und `tools/habits.ts` neu messen.
+- Ändern sich Aufgaben: `tools/audit.ts` prüft jede Lösung mit einer tieferen Suche nach.
 - Alle Apps unter derselben Adresse teilen sich den Speicher: nur Eigenes anfassen.
 - Lizenz GPL-3.0, weil die Motoren es verlangen.
 - Vor jedem Commit: `npm test`, `npm run build`.

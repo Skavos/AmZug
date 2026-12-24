@@ -128,8 +128,7 @@ export async function endgame(app: App, id: string): Promise<void> {
 export async function classic(app: App, id: string): Promise<void> {
   const c = CLASSICS.find((x) => x.id === id)!, me = c.players[c.side === 'white' ? 0 : 1], d = new Desk(c.side), open = app.board(d.el, c.name, d.top, () => app.classics());
   let pos = read(START), found = 0, of = 0;
-  d.top.lastElementChild!.replaceChildren(h('span', { class: 'soft' }, `${c.players[0]} gegen ${c.players[1]}, ${c.where}`));
-  d.board.set(pos); d.say(c.name, c.story);
+  d.board.set(pos); d.say(`${c.players[0]} gegen ${c.players[1]}`, `${c.where[0]!.toUpperCase()}${c.where.slice(1)}. ${c.story}`);
   await d.press({ is: 'los', label: 'Los', kind: 'go' });
   if (!open()) return;
   const sans = c.moves.split(' ');

@@ -4,7 +4,7 @@ import type { Plugin } from 'vite';
 import pkg from './package.json' with { type: 'json' };
 
 // On GitHub the path follows the repository name.
-const base = `/${process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'AmZug'}/`;
+const base = `/${process.env.GITHUB_REPOSITORY?.split('/')[1] || 'AmZug'}/`;
 
 /** The browser itself guarantees that nothing leaves the phone. Both engines are WebAssembly, which needs its own word. */
 function contentSecurityPolicy(): Plugin {
@@ -24,7 +24,7 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        id: base, name: 'Am Zug', short_name: 'Am Zug', description: 'Schachtraining, das sich dir anpasst.', lang: 'de',
+        id: base, name: 'Am Zug', short_name: 'Am Zug', description: 'Schach mit Aufgaben und Gegnern, die zu deiner Stärke passen.', lang: 'de',
         start_url: base, scope: base, display: 'standalone', orientation: 'portrait', background_color: '#f0f1ee', theme_color: '#f0f1ee',
         icons: [icon('icon-192.png', '192x192'), icon('icon-512.png', '512x512'), icon('icon-maskable-512.png', '512x512', 'maskable')],
       },
