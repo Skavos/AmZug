@@ -10,12 +10,12 @@ import type { Said } from './why.ts';
 export interface Halt { said: Said; reply: string; verdict: Verdict; advice: Advice; gain: Said }
 /** Below this even stronger players mostly go wrong here, so stopping would teach nothing. */
 export const SAFE = 0.3;
-/** `loss` is what the move gives away, also when nothing is said about it. */
-export async function halt(h: readonly Chess[], uci: string, strength: number, e: Engines, best?: Line): Promise<{ loss: number; stop: Halt | null }> {
-  const pos = h.at(-1)!, v = await judge(pos, uci, e, best), fine = { loss: v.loss, stop: null };
+/** `loss` is what the move gives away, also when nothing is said about it, `line` how it would go on. */
+export async function halt(h: readonly Chess[], uci: string, strength: number, e: Engines, best?: Line): Promise<{ loss: number; line: string[]; stop: Halt | null }> {
+  const pos = h.at(-1)!, v = await judge(pos, uci, e, best), line = [uci, ...(v.reply?.pv ?? [])], fine = { loss: v.loss, line, stop: null };
   if (v.loss < slip(strength) || !v.reply || v.after > 88) return fine;
   const said = reproach(pos, uci, v.reply);
   if (!said.text) return fine;
   const a = await suited(h, strength, e, v.best);
-  return a.good.includes(uci) || a.safe < SAFE ? fine : { loss: v.loss, stop: { said, reply: v.reply.uci, verdict: v, advice: a, gain: merit(pos, a.line) } };
+  return a.good.includes(uci) || a.safe < SAFE ? fine : { loss: v.loss, line, stop: { said, reply: v.reply.uci, verdict: v, advice: a, gain: merit(pos, a.line) } };
 }

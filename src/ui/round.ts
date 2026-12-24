@@ -1,7 +1,7 @@
 import { STATIONS } from '../core/foes.ts';
 import { dayOf } from '../core/memory.ts';
 import { shown } from '../core/rating.ts';
-import { did, example, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, stated, type Item } from '../core/plan.ts';
+import { did, example, quizOf, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, stated, type Item } from '../core/plan.ts';
 import { strengthIn } from '../core/skill.ts';
 import { NAME, type Motif } from '../core/why.ts';
 import type { App } from './app.ts';
@@ -9,20 +9,35 @@ import { ask, demo } from './ask.ts';
 import { flaps, go, plain, wagons, type Wagon } from './bits.ts';
 import { Desk } from './desk.ts';
 import { h } from './dom.ts';
+import { SHORT } from '../core/scenes.ts';
+import { playable, playOn } from './game.ts';
+import { addNote, newTune, playTune } from './sound.ts';
 import { offer } from './words.ts';
 
+/** A round that is already chosen, so its first position can be shown on the start page. */
+export interface Ready { key: string; show: (Item & { k: 'task' }) | null; items: Item[] }
+let ready: Promise<Ready> | null = null, readyKey = '';
+export function prepare(app: App, motifs?: readonly Motif[]): Promise<Ready> {
+  const s = app.save, key = JSON.stringify([motifs ?? null, dayOf(Date.now()), s.ease, s.done, s.skill.all, Object.keys(s.cards).length, Object.keys(s.seen).length]);
+  if (!ready || key !== readyKey) {
+    readyKey = key;
+    ready = app.bank().then((bank) => ({ key, show: motifs ? example(s, bank, motifs, app.rng) : null, items: motifs ? makeFocus(s, bank, motifs, Date.now(), app.rng) : makeRound(s, bank, Date.now(), app.rng) }));
+    ready.catch(() => { ready = null; });
+  }
+  return ready;
+}
 /** Eight tasks, then the missed ones once more. With motifs it is about those weak points. */
 export async function round(app: App, motifs?: readonly Motif[]): Promise<void> {
-  const bank = await app.bank(), show = motifs ? example(app.save, bank, motifs, app.rng) : null;
+  const { show, items } = await prepare(app, motifs);
+  ready = null; newTune();
   if (show) app.store({ ...app.save, seen: { ...app.save.seen, [show.task.id]: dayOf(Date.now()) } });
-  const items = motifs ? makeFocus(app.save, bank, motifs, Date.now(), app.rng) : makeRound(app.save, bank, Date.now(), app.rng);
   if (!items.length) { app.home(); return; }
-  const d = new Desk('white'), marks: Wagon[] = items.map(() => 'offen'), before = app.save.skill, missed: Item[] = [];
+  const d = new Desk(quizOf(show ?? items[0]!).side), marks: Wagon[] = items.map(() => 'offen'), before = app.save.skill, missed: Item[] = [];
   const open = app.board(d.el, motifs ? 'Schwachstellen' : 'Runde', d.top);
   if (show) { d.top.lastElementChild!.replaceChildren(h('b', {}, 'Beispiel')); await demo(d, show, open); if (!open()) return; }
   for (const [i, it] of items.entries()) {
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
-    const t = await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i)); });
+    const t = await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; if (good) addNote(); d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i)); });
     if (!open()) return;
     app.store(solved(app.save, it, t, Date.now()));
     if (!(t.right && !t.helped)) missed.push(it);
@@ -34,25 +49,37 @@ export async function round(app: App, motifs?: readonly Motif[]): Promise<void> 
     await ask(d, it);
     if (!open()) return;
   }
-  roundEnd(app, marks, items, before);
+  playTune();
+  roundEnd(app, marks, items, before, motifs !== undefined);
 }
 
-function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['skill']): void {
+function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['skill'], focus: boolean): void {
   const s = app.save, good = marks.filter((x) => x === 'gut').length, today = dayOf(Date.now());
   const motifs = [...new Set(items.flatMap((i) => (i.k === 'task' && !i.back && i.task.motif ? [i.task.motif] : [])))];
   const up = motifs.map((m) => ({ m, by: strengthIn(s.skill, m) - strengthIn(before, m) })).filter((x) => x.by > 8).sort((a, b) => b.by - a.by).slice(0, 2);
   const again = items.filter((_, i) => marks[i] === 'fehler').map((i) => s.cards[i.id]?.slip.due).filter((x): x is number => x !== undefined && x > today);
   const soon = again.length ? Math.min(...again) - today : 0;
   const lines = [
-    up.length ? `Besser geworden: ${up.map((x) => NAME[x.m as Motif]).join(', ')}.` : '',
     again.length ? `${again.length === 1 ? 'Eine Aufgabe kommt' : `${again.length} Aufgaben kommen`} ${soon === 1 ? 'morgen' : `in ${soon} Tagen`} wieder.` : good === items.length ? 'Alles auf Anhieb. Die nächste Runde wird etwas schwerer.' : '',
   ].filter(Boolean);
-  end(app, h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), ...lines.map((l) => h('p', {}, l))));
+  // Somebody else's move decides whether a win on the board becomes a win. So what was just solved is played on at once.
+  const won = playable(items.flatMap((x, i) => (x.k === 'task' && marks[i] === 'gut' ? [x.task] : [])).reverse()), x = next(s, Date.now());
+  const on = won.length ? { start: 'Gleich damit spielen', detail: `${SHORT} Züge ab einer gelösten Aufgabe`, minutes: 4, run: () => void playOn(app, won) } : null;
+  end(app,
+    h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), ...lines.map((l) => h('p', {}, l))),
+    up.length ? h('section', {}, h('h2', {}, 'Besser geworden'), h('div', { class: 'bars' }, up.map((x) => grown(NAME[x.m as Motif], strengthIn(before, x.m), strengthIn(s.skill, x.m), s.rating.m)))) : null,
+    ...(on && !s.live && (focus || (x.do === 'game' && x.kind === 'short')) ? [on] : []));
+}
+/** How often somebody of this strength solves a task on the player's level, before and now. */
+function grown(name: string, was: number, now: number, level: number): HTMLElement {
+  const pc = (x: number): number => Math.round(100 / (1 + 10 ** ((level - x) / 400)));
+  return h('div', { class: 'bar-row grown', role: 'img', 'aria-label': `${name}: vorher ${pc(was)}, jetzt ${pc(now)} von 100` }, h('b', {}, name), h('i', { style: `--a:${pc(was)}%;--b:${pc(now)}%` }), h('span', {}, `+${Math.max(1, pc(now) - pc(was))}`));
 }
 /** The foot of every ending: what comes next, or enough for now. */
-export function end(app: App, ...top: (HTMLElement | null)[]): void {
-  const x = next(app.save, Date.now()), o = offer(app.save, x);
-  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => app.do(x), `${o.detail}, etwa ${o.minutes} Min.`), plain('Genug für jetzt', () => app.home()))));
+interface Other { start: string; detail: string; minutes: number; run: () => void }
+export function end(app: App, ...all: (HTMLElement | Other | null)[]): void {
+  const x = next(app.save, Date.now()), own = all.find((y): y is Other => y !== null && 'run' in y), o = own ?? offer(app.save, x), top = all.filter((y): y is HTMLElement => y instanceof HTMLElement);
+  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => { if (own) own.run(); else app.do(x); }, `${o.detail}, etwa ${o.minutes} Min.`), plain('Genug für jetzt', () => app.home()))));
 }
 
 /** First start: one question, ten tasks, then a place on the line. */

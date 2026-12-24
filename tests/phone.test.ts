@@ -75,6 +75,66 @@ describe.runIf(HAS)('Am Handy', () => {
     const reply = (await moves(p))[1]; if (reply !== 'e7e5') return;
     await move(p, 'd2d3'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 4); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug \| Hier war Sf3 geplant\.$/);
   }));
+  it('läuft die Lösung, steht der Satz über den eigenen Fehler nicht mehr da', () => on(async (p) => {
+    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p);
+    const a = await answers(p); await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); await p.locator('[data-is=loesung]').tap();
+    expect(await p.locator('.say').innerText()).toMatch(/^Die Lösung/); expect(await p.locator('.say').innerText()).not.toMatch(/Noch nicht|Da geht mehr/);
+  }));
+  it('wer vom Start aus sofort weitertippt, landet nicht wieder auf dem Start, und die Zurück-Geste geht danach noch', () => on(async (p) => {
+    await settle(p); const page = (): Promise<string> => p.evaluate(() => document.body.dataset.page!);
+    for (let i = 0; i < 3; i++) {
+      await p.evaluate(() => { const a = (window as any).app; a.openings(); }); await p.waitForTimeout(150);
+      await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'round' }); }); await ready(p); await p.waitForTimeout(400); expect(await page()).toBe('brett');
+      await p.goBack(); await p.waitForFunction(() => document.body.dataset.page === 'start'); await p.waitForTimeout(150); expect(await page()).toBe('start');
+    }
+  }));
+  it('auf dem Start steht schon die Stellung, die dann auch kommt', () => on(async (p) => {
+    const at = (sel: string): Promise<string> => p.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-sq]`)].length ? '' : sel, sel), men = (): Promise<string> => p.evaluate(() => { const d = (window as any).desk.board, b = d.position.board; return `${d.side} ${[...b.occupied].map((s: number) => `${s}${b.get(s).color[0]}${b.get(s).role}`).join(' ')}`; });
+    expect(await at('.none')).toBe('.none'); await settle(p);
+    const was = await p.evaluate(async () => { const a = (window as any).app, { prepare } = await (window as any).part('src/ui/round.ts'), { quizOf } = await (window as any).part('src/core/plan.ts'), { read, after } = await (window as any).part('src/core/chess.ts'); a.store({ ...a.save, done: [] }); a.home(); const r = await prepare(a), q = quizOf(r.items[0]), pos = q.last ? after(read(q.fen), q.last) : read(q.fen); return `${q.side} ${[...pos.board.occupied].map((s: number) => `${s}${pos.board.get(s).color[0]}${pos.board.get(s).role}`).join(' ')}`; });
+    expect(await main(p)).toMatch(/^Runde starten/); expect(await p.locator('.go .pic svg').count()).toBe(was.split(' ').length - 1);
+    await p.locator('.go').tap(); await ready(p); expect(await men()).toBe(was);
+  }));
+  it('nach den Schwachstellen geht es ab einer gelösten Aufgabe weiter, mit dem Vorteil, den man dort geholt hat', () => on(async (p) => {
+    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'focus', motifs: ['fork', 'free'] })); const ends: string[] = [];
+    for (let i = 0; i < 60 && !(await p.evaluate(() => Boolean((window as any).desk?.board.onMove))); i++) { if (await p.locator('.keys .go').count()) await p.locator('.keys .go').tap(); await p.waitForTimeout(250); } // First comes an example.
+    for (let n = 0; n < 9 && !(await p.locator('.end').count()); n++) {
+      await ready(p); if (await p.locator('.end').count()) break;
+      const need = (await answers(p)).need;
+      for (let k = 0; k < need; k++) { await p.waitForFunction(() => Boolean((window as any).desk.board.onMove)); const m = k ? await p.evaluate((k) => (window as any).quiz.line[k * 2], k) : (await answers(p)).right; await move(p, m); await p.waitForTimeout(80); }
+      await p.waitForSelector('[data-is=weiter]'); ends.push(await p.evaluate(() => { const b = (window as any).desk.board.position; return [...b.board.occupied].map((s: number) => `${s}${b.board.get(s).role}`).join(); })); await p.locator('[data-is=weiter]').tap(); await p.waitForTimeout(400);
+    }
+    await p.waitForSelector('.end'); expect(await main(p)).toMatch(/^Gleich damit spielen/); await p.locator('.go').tap(); await mine(p);
+    const l = await p.evaluate(() => (window as any).app.save.live); expect(l.short.scene).toMatch(/^t:/); expect(l.short.from).toBeGreaterThan(50); expect(await say(p)).toMatch(/^Spiel weiter \| /);
+    expect(await p.evaluate(async (fen) => { const { read } = await (window as any).part('src/core/chess.ts'), b = read(fen); return [...b.board.occupied].map((s: number) => `${s}${b.board.get(s).role}`).join(); }, l.start)).toSatisfy((x: string) => ends.includes(x));
+  }), 90_000);
+  it('nutzt man einen groben Fehler des Gegners, steht da, was daran gut war', () => on(async (p) => {
+    // The opponent has just put the queen where the knight takes it.
+    await settle(p); await live(p, START, { moves: ['e2e4', 'e7e5', 'g1f3', 'd8g5'] }); await mine(p); await move(p, 'f3g5'); await p.waitForFunction(() => /Gut gesehen/.test(document.querySelector('.say h2')!.textContent!), null, { timeout: 8000 * SLOW });
+    expect(await say(p)).toBe('Gut gesehen | Sxg5 schlägt die Dame auf g5, die nicht gedeckt war.'); await mine(p); expect(await moves(p)).toHaveLength(6);
+  }));
+  it('ein guter Zug ohne Fehler davor wird nicht gelobt', () => on(async (p) => { await settle(p); await live(p, START, { moves: ['e2e4', 'e7e5'] }); await mine(p); const seen: string[] = []; await move(p, 'g1f3'); for (let i = 0; i < 20 && (await moves(p)).length < 4; i++) { seen.push(await say(p)); await p.waitForTimeout(150); } expect(seen.join()).not.toMatch(/Gut gesehen|Halt/); }));
+  it('was in der letzten Partie neu war, wird empfohlen und dann gelernt', () => on(async (p) => {
+    await settle(p); await p.evaluate(async (start) => {
+      const { part, app } = window as any, P = await part('src/core/plan.ts'), now = Date.now(); let s = { ...app.save, games: [], cards: {}, play: { white: 'e4', black: 'e5' } };
+      s = P.openingLesson(s, 'italienisch', 0).nodes.reduce((x: any, n: any) => P.learned(x, n, true, now - 4 * 864e5), s);
+      s = P.finished({ ...s, live: { start, moves: ['e2e4', 'c7c5', 'g1f3', 'd7d6'], side: 'white', times: [], foe: 'karin', strength: 950, rated: false, seed: 1, helped: 0 } }, { score: 0, end: 'mate', accuracy: null }, now);
+      s = P.did(P.did(P.did({ ...s, games: s.games.map((g: any) => ({ ...g, looked: true })), done: [] }, 'round', now), 'round', now), 'game', now); app.store(s); app.home();
+    }, START);
+    expect(await main(p)).toMatch(/^Eröffnung lernen/); expect(await p.locator('.departures .lit').innerText()).toMatch(/Gegen Sizilianisch, kam zuletzt vor/);
+    await p.locator('.go').tap(); await p.waitForSelector('.say'); await p.waitForFunction(() => /Sizilianisch/.test(document.querySelector('.say h2')!.textContent!)); expect(await say(p)).toBe('Gegen Sizilianisch | Dieser Anfang kam in deiner letzten Partie vor.');
+  }));
+  it('Eröffnungen durchspielen: von vorne, ohne Hilfe, bis jede Linie einmal sitzt', () => on(async (p) => {
+    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'drill' })); let own = 0, slips = 0;
+    const want = (): Promise<string | null> => p.evaluate(async () => { const { app, desk, part } = window as any; if (!desk?.board.onMove || !desk.board.position) return null; const { nodeAt } = await part('src/core/repertoire.ts'), { keyOf } = await part('src/core/chess.ts'); return nodeAt(desk.board.side, keyOf(desk.board.position), app.save.play)?.move ?? null; });
+    for (let i = 0; i < 600 && !(await p.locator('.end').count()); i++) {
+      const m = await want(); if (!m) { await p.waitForTimeout(80); continue; }
+      expect(await say(p)).not.toMatch(/[a-h][1-8]/); // Nothing is given away before the move.
+      if (own === 1) { await p.getByText('Zug zeigen').tap(); slips++; await p.waitForTimeout(60); expect((await say(p)).split(' | ')[1]!.length).toBeGreaterThan(10); }
+      own++; await move(p, m); await p.waitForTimeout(80);
+    }
+    await p.waitForSelector('.end'); expect(slips).toBe(1); const n = Number((await p.locator('.result .flaps').getAttribute('aria-label'))!.split(' ')[2]); expect(own).toBeGreaterThan(n); expect((await p.locator('.result').innerText())).toMatch(/kommt morgen wieder/);
+  }), 90_000);
   it('Halt kommt vor dem Schaden, erst als Frage, und lässt sich zurücknehmen', () => on(async (p) => {
     // The queen goes where a pawn takes it.
     await settle(p); await live(p, 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5Q2/PPPP1PPP/RNB1KBNR w KQkq - 0 3'); await mine(p); const t = Date.now(); await move(p, 'f3f6'); await p.waitForSelector('[data-is=zurueck]');

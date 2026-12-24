@@ -16,7 +16,8 @@ const GRADE: Record<Outcome, Grade> = { missed: Rating.Again, slow: Rating.Hard,
 export function review(old: Slip | null, how: Outcome, now: number): Slip {
   const card: Card = old ? { ...createEmptyCard(old.last), due: new Date(old.last), stability: old.s, difficulty: old.d, reps: old.n, lapses: old.lapses, state: 2, last_review: new Date(old.last) } : createEmptyCard(now);
   const c = f.next(card, now, GRADE[how]).card;
-  return { due: dayOf(now) + Math.max(1, Math.round(c.scheduled_days)), s: c.stability, d: c.difficulty, n: (old?.n ?? 0) + 1, lapses: c.lapses, last: now };
+  // What went wrong comes back tomorrow, however well it was known before. The app says so.
+  return { due: dayOf(now) + (how === 'missed' ? 1 : Math.max(1, Math.round(c.scheduled_days))), s: c.stability, d: c.difficulty, n: (old?.n ?? 0) + 1, lapses: c.lapses, last: now };
 }
 export const isDue = (s: Slip, now: number): boolean => s.due <= dayOf(now);
 /** How likely it is still known. */

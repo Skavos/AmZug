@@ -34,13 +34,31 @@ function tone(at: number, hz: number, vol: number, len: number, type: Oscillator
 /** A small bell, as the ones that announced a train to the next signal box. */
 const bell = (at: number, hz: number, vol: number): void => { tone(at, hz, vol, 0.9); tone(at, hz * 2.76, vol * 0.35, 0.4); tone(at, hz * 5.4, vol * 0.15, 0.15); };
 
-export function sound(n: Name): void {
+/**
+ * A round has a tune: every solved task adds the next note, and at the end it is played as far as it got. Nothing is
+ * taken away for a mistake, so there is only something to win.
+ */
+const TUNE = [587, 659, 740, 880, 988, 1175, 1319, 1480];
+let got = 0;
+export function newTune(): void { got = 0; }
+export function addNote(): void { got = Math.min(TUNE.length, got + 1); }
+export function playTune(): void {
+  sound('station', true);
+  if (!on || !ctx || ctx.state !== 'running') return;
+  for (let i = 0; i < got; i++) bell(i * 0.13, TUNE[i]!, 0.13);
+  if (got === TUNE.length) { bell(got * 0.13 + 0.05, TUNE[0]! * 2, 0.12); bell(got * 0.13 + 0.05, TUNE[2]! * 2, 0.1); }
+  got = 0;
+}
+/** The lightest touch there is, when a piece is picked up or put down. */
+export function touch(): void { if (buzzing) try { navigator.vibrate?.(8); } catch { /* not every phone */ } }
+
+export function sound(n: Name, silent = false): void {
   if (buzzing && (n === 'halt' || n === 'frei')) try { navigator.vibrate?.(n === 'halt' ? [24, 60, 24] : 14); } catch { /* not every phone */ }
-  if (!on || !ctx || !out || ctx.state !== 'running') return;
+  if (silent || !on || !ctx || !out || ctx.state !== 'running') return;
   if (n === 'zug') knock(0, 900, 0.5);
   else if (n === 'schlag') { knock(0, 620, 0.7, 0.07); knock(0.045, 1300, 0.3); }
   else if (n === 'halb') bell(0.03, 880, 0.12);
-  else if (n === 'frei') { knock(0, 420, 0.5, 0.09); bell(0.08, 880, 0.16); bell(0.2, 1175, 0.14); }
+  else if (n === 'frei') { knock(0, 420, 0.5, 0.09); if (got) { bell(0.08, TUNE[got - 1]!, 0.18); bell(0.2, TUNE[got - 1]! * 1.5, 0.1); } else { bell(0.08, 880, 0.16); bell(0.2, 1175, 0.14); } }
   else if (n === 'halt') { knock(0, 260, 0.9, 0.14); knock(0.1, 210, 0.6, 0.16); }
   else if (n === 'klapp') for (let i = 0; i < 5; i++) knock(i * 0.05, 1700 + i * 90, 0.12, 0.02);
   else { bell(0, 784, 0.16); bell(0.16, 988, 0.16); bell(0.32, 1319, 0.18); }

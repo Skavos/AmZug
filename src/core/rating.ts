@@ -14,11 +14,14 @@ export const newRating = (m: number, sd = 260): Rating => ({ m, sd, n: 0 });
 export const expected = (me: number, foe: number): number => 1 / (1 + 10 ** ((foe - me) / 400));
 const bell = (x: number, m: number, sd: number): number => -((x - m) ** 2) / (2 * sd * sd);
 
-/** Average loss of points per move at a strength, and how much one game scatters around it. Measured with `tools/loss.ts`. */
+/**
+ * Points a move gives away in a typical game at a strength, and how much one game scatters around it. Counted in 23,000
+ * rapid games of people on Lichess (`tools/people.ts real`). The app looks less deep than Lichess and finds 11 in 100 less.
+ */
 export interface Accuracy { loss: number; moves: number }
-const LOSS: [number, number][] = [[400, 13.8], [600, 13], [800, 11.2], [1000, 8.4], [1200, 6.6], [1400, 5.2], [1600, 4.1], [1800, 3.1], [2000, 2.6], [2200, 2.2], [2400, 1.8]];
-/** One game scatters around it by about a third, at every strength. `TRUST`: people differ more than the engine-made players this was measured with. */
-const SCATTER = 2.3, TRUST = 0.5;
+const LOSS: [number, number][] = [[400, 9], [600, 7.1], [800, 6.1], [1000, 5.2], [1200, 4.5], [1400, 4], [1600, 3.6], [1800, 3.3], [2000, 2.9], [2200, 2.4], [2400, 2]];
+/** `SCATTER` is for one move, a game of n moves scatters by the root of n less. `TRUST`: someone who is always more careful than others of his strength must not be rated by that alone. */
+const SCATTER = 2.5, TRUST = 0.5;
 export function lossAt(r: number): number {
   const i = LOSS.findIndex(([x]) => x >= r);
   if (i <= 0) return i === 0 ? LOSS[0]![1] : LOSS.at(-1)![1];

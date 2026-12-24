@@ -2,6 +2,7 @@ import type { Color } from '../core/chess.ts';
 import { alt, go, plain, Signal, type Aspect } from './bits.ts';
 import { Board } from './board.ts';
 import { h } from './dom.ts';
+import { drawn } from './pieces.ts';
 
 export interface Key<T extends string> { is: T; label: string; kind: 'go' | 'alt' | 'plain' }
 /**
@@ -13,8 +14,8 @@ export class Desk {
   readonly top = h('div', { class: 'top' });
   readonly signal = new Signal();
   board: Board;
-  private readonly head = h('h2', {});
-  private readonly text = h('p', {});
+  private head: HTMLElement = h('h2', {});
+  private text: HTMLElement = h('p', {});
   private readonly keys = h('div', { class: 'keys' });
   private readonly frame = h('div', { class: 'frame' });
   private readonly below = h('div', { class: 'below' });
@@ -31,7 +32,10 @@ export class Desk {
     this.board = new Board(side);
     this.frame.replaceChildren(this.board.el);
   }
-  say(head: string, text = '', a: Aspect = 'ruhe'): void { this.head.textContent = head; this.text.textContent = text; this.text.hidden = !text; this.below.replaceChildren(); this.signal.set(a); this.el.dataset.aspect = a; }
+  say(head: string, text = '', a: Aspect = 'ruhe'): void {
+    // New nodes only for new words, so nothing moves when the same thing is said again.
+    const put = (el: HTMLElement, tag: 'h2' | 'p', t: string): HTMLElement => { if (el.dataset.t === t) return el; const x = h(tag, { 'data-t': t }, ...drawn(t)); el.replaceWith(x); return x; };
+    this.head = put(this.head, 'h2', head); this.text = put(this.text, 'p', text); this.text.hidden = !text; this.below.replaceChildren(); this.signal.set(a); this.el.dataset.aspect = a; }
   add(...x: (Node | null)[]): void { this.below.append(...x.filter((y): y is Node => y !== null)); }
 
   /** Shows buttons and waits until one is pressed. */

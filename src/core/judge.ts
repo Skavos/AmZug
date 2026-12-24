@@ -1,7 +1,7 @@
 import type { Chess } from 'chessops/chess';
 import { after, ending, fenOf, say } from './chess.ts';
 import type { Engines, Line } from './engines.ts';
-import { achieves, blame, fails, praise, type Said } from './why.ts';
+import { blame, explain, fails, type Said } from './why.ts';
 import { cpOf, win } from './win.ts';
 
 /** How deep the app looks. Enough to be right about everything a club player can see, quick enough for a phone. */
@@ -67,4 +67,4 @@ export function reproach(pos: Chess, uci: string, reply: Line | null): Said {
   return blame(fails(pos, uci, reply.pv, reply.mate), say(next, reply.uci));
 }
 /** What a strong move achieves. */
-export const merit = (pos: Chess, l: Pick<Line, 'pv' | 'mate'>): Said => praise(achieves(pos, l.pv, l.mate));
+export const merit = (pos: Chess, l: Pick<Line, 'pv' | 'mate'>): Said => explain(pos, l.pv, l.mate);

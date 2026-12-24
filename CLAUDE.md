@@ -23,17 +23,17 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 7. Keine Uhr im Training. Nachdenken hilft auf jeder Stufe.
 
 ## Wörter
-Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.
 
 ## Aussehen
-Weiß, Schwarz, ein Blau. Blau gefüllt ist nur die eine Hauptaktion, kein Gelb. Rot und Grün gehören dem Signal. Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen.
+Eine Farbfamilie: Bahnhofsblau von fast weiß bis fast schwarz. Kräftig blau gefüllt ist nur die eine Hauptaktion, kein Gelb. Rot und Grün gehören dem Signal und dem, was auf dem Brett dazu eingezeichnet ist (`marks.ts`), nie vor dem Zug. Figuren in Texten sind graublau, weil sie für beide Farben stehen. Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen.
 
 ## Technik
 - Vite, TypeScript strict, ohne Framework (`h()` in `dom.ts`), chessops, ts-fsrs, Vitest. Motoren: Stockfish als WebAssembly, Maia über einen eigenen kleinen Rechenkern (`net.wasm`).
 - `src/core` reine Logik ohne Browser (Tests Pflicht), `src/ui` Oberfläche. Alles, was der Zufall entscheidet, bekommt ihn übergeben (`Rng`).
 - `KEY` und `FORMAT` in `save.ts` nie ändern. Neue Felder bekommen beim Lesen einen Ersatz (`read`).
 - Chancen kommen aus der freien Sammlung von Lichess (`tools/lichess.ts`), Fallen aus denselben Partien einen Zug früher und aus Partien zwischen den Gegnern (`tools/tasks.ts`), `tools/pack.ts` bringt beide auf die Skala der Partien und mischt die Motive gleichmäßig. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe.
-- Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): mit `tools/matches.ts` und `tools/habits.ts` neu messen.
+- Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): Maßstab sind echte Leute. `tools/heat.ts` vergleicht dieselben Stellungen, `tools/people.ts` ganze Partien, beide brauchen den Anfang einer Monatsdatei von `database.lichess.org`. Darin stehen Namen, darum nie ins Repo, nur die Summen. Danach `tools/matches.ts` und `tools/habits.ts`.
 - Die Rohdaten der Aufgaben liegen gepackt in `data/roh.tar.xz` (`tar xJf data/roh.tar.xz -C data`), nach Änderungen neu packen. Zweifelhafte kommen in `raw/aussortiert.txt`, `tools/pack.ts` lässt sie weg.
 - Ändern sich Aufgaben: `tools/audit.ts 12` prüft alle Fallen und jede zwölfte Chance mit einer tieferen Suche nach (in sechs Teilen je 2 bis 3 Minuten).
 - Alle Apps unter derselben Adresse teilen sich den Speicher: nur Eigenes anfassen.

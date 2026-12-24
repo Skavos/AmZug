@@ -1,7 +1,7 @@
 /**
  * Adds tasks from the free puzzle collection of Lichess (CC0, https://database.lichess.org/#puzzles). Real people solved
  * them, so their difficulty is measured.
- * `node tools/lichess.ts pool <puzzle.csv.zst> <pool.jsonl>` picks well-tested ones, evenly over motifs and difficulty.
+ * `node tools/lichess.ts pool <puzzle.csv.zst> <pool.jsonl> [each] [low] [high]` picks well-tested ones, evenly over motifs and difficulty.
  * `node tools/lichess.ts check <pool.jsonl> <seconds>` looks at each with the engine and the app's own explanations and
  * appends what holds to `data/raw/lichess.jsonl`. Can be repeated until nothing is left.
  * `node tools/lichess.ts traps <puzzle.csv.zst> <seconds> <pool.jsonl>` turns other puzzles around: before the solution
@@ -59,16 +59,18 @@ function earlier(pos: Chess, p: (h: Chess, uci: string) => number): { before: Ch
 }
 
 if (isMainThread && process.argv[2] === 'pool') {
+  const each = Number(process.argv[5] ?? EACH), low = Number(process.argv[6] ?? 0), high = Number(process.argv[7] ?? 9999);
+  const used = new Set(existsSync(CHANCES) ? readFileSync(CHANCES, 'utf8').trim().split('\n').filter(Boolean).map((l) => (JSON.parse(l) as { id: string }).id) : []);
   const pools = new Map<string, { n: number; list: Raw[] }>(), r = rng(20261224); let all = 0, good = 0;
   for (const l of rows(process.argv[3]!)) {
-    const raw = parse(l); all++; if (!raw) continue;
+    const raw = parse(l); all++; if (!raw || raw.rating < low || raw.rating >= high || used.has(raw.id)) continue;
     good++;
     const theme = THEMES.find((t) => raw.themes.includes(t)); if (!theme) continue;
     const key = `${theme}:${Math.floor(raw.rating / BAND)}`, x = pools.get(key) ?? { n: 0, list: [] };
-    x.n++; if (x.list.length < EACH) x.list.push(raw); else { const k = Math.floor(r() * x.n); if (k < EACH) x.list[k] = raw; } pools.set(key, x);
+    x.n++; if (x.list.length < each) x.list.push(raw); else { const k = Math.floor(r() * x.n); if (k < each) x.list[k] = raw; } pools.set(key, x);
   }
   // One of each kind in turn, so an unfinished check is still even.
-  const out: Raw[] = []; for (let i = 0; i < EACH; i++) for (const x of pools.values()) if (x.list[i]) out.push(x.list[i]!);
+  const out: Raw[] = []; for (let i = 0; i < each; i++) for (const x of pools.values()) if (x.list[i]) out.push(x.list[i]!);
   writeFileSync(process.argv[4]!, out.map((x) => JSON.stringify(x)).join('\n') + '\n');
   console.log(`${all} gelesen, ${good} gut geprüft, ${out.length} ausgewählt`);
   for (const t of THEMES) console.log(t.padEnd(18), [...pools].filter(([k]) => k.startsWith(`${t}:`)).sort((a, b) => Number(a[0].split(':')[1]) - Number(b[0].split(':')[1])).map(([k, x]) => `${Number(k.split(':')[1]) * BAND}:${x.n}`).join(' '));

@@ -1,5 +1,6 @@
-import { did, learned, makeFocus, makeRound, next, openingLesson, place, placing, PLACING, practiceStrength, finished, solved, stated, type Item } from '../src/core/plan.ts';
+import { did, learned, makeFocus, makeRound, next, openingLesson, place, placing, PLACING, practiceStrength, finished, recalled, runs, solved, stated, type Item } from '../src/core/plan.ts';
 import { STATIONS } from '../src/core/foes.ts';
+import { recall } from '../src/core/memory.ts';
 import { expected, lossAt } from '../src/core/rating.ts';
 import { rng, type Rng } from '../src/core/rng.ts';
 import { fresh, trim, type Save } from '../src/core/save.ts';
@@ -47,10 +48,11 @@ export function career(p: Person, said: number, months: number, seed: number, gr
         const f = STATIONS.find((y) => y.id === x.foe)!, w = r(), strength = x.kind === 'rated' ? f.strength : practiceStrength(s), e = expected(p.m + (x.kind === 'rated' ? 0 : HELP), strength), score = w < e - 0.05 ? 1 : w < e + 0.05 ? 0.5 : 0;
         s = { ...s, live: { start: '', moves: ['e2e4'], side: 'white', times: [], foe: x.foe, strength, rated: x.kind === 'rated', ...(x.kind === 'short' ? { short: { scene: 'x', from: 50 } } : {}), seed: 1, helped: 0 } };
         // How exactly somebody plays scatters from game to game, and people of one strength differ in it as well.
-        const loss = Math.exp(Math.log(lossAt(p.m) + 0.5) + careful + normal(r) * 2.3 / Math.sqrt(30)) - 0.5;
+        const loss = Math.exp(Math.log(lossAt(p.m) + 0.5) + careful + normal(r) * 2.5 / Math.sqrt(30)) - 0.5;
         s = finished(s, { score, end: 'mate', accuracy: x.kind === 'rated' ? { loss: Math.max(0, loss), moves: 30 } : null }, now);
         s = { ...s, games: s.games.map((g) => ({ ...g, looked: true })) };
       } else if (x.do === 'opening') { const l = openingLesson(s, x.id)!; for (const n of l.nodes) s = learned(s, n, true, now); s = did(s, 'opening', now); }
+      else if (x.do === 'drill') { for (const l of runs(s, now, x.id)) for (const n of l.nodes) s = recalled(s, n, r() < recall(s.cards[`o:${n.id}`]!.slip, now), now); s = did(s, 'opening', now); }
       else if (x.do === 'ending') { s = { ...s, endings: { ...s.endings, [x.id]: { slip: { due: d + 1e5, s: 9, d: 5, n: 1, lapses: 0, last: now }, done: 1 } } }; s = did(s, 'ending', now); }
       else if (x.do === 'classic') { s = did({ ...s, classics: { ...s.classics, [x.id]: { found: 3, of: 6 } } }, 'classic', now); }
     }

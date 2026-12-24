@@ -1,6 +1,8 @@
 import { after, makeSquare, moveOf, other, uciOf, type Chess, type Color, type Role, type Square } from '../core/chess.ts';
+import type { Mark } from '../core/marks.ts';
 import { h, still } from './dom.ts';
 import { pieceSvg } from './pieces.ts';
+import { touch } from './sound.ts';
 
 export type Light = 'hell' | 'rot' | 'gruen';
 const NS = 'http://www.w3.org/2000/svg';
@@ -58,6 +60,7 @@ export class Board {
         if (taken && taken !== el) { this.men.delete(to); taken.classList.add('gone'); setTimeout(() => taken.remove(), SLIDE); }
         this.men.set(to, el);
         this.seat(el, to);
+        el.classList.remove('land'); void el.offsetWidth; el.classList.add('land');
       }
     }
     this.pos = pos;
@@ -72,6 +75,18 @@ export class Board {
     }
     this.tiles.forEach((t, sq) => t.classList.toggle('check', pos.isCheck() && sq === pos.board.kingOf(pos.turn)));
     this.label();
+  }
+  /** Back to an earlier position of the same game: every piece slides to where it came from, taken ones come back. */
+  back(pos: Chess): void {
+    const want = new Map([...pos.board].map(([sq, p]) => [sq, `${p.color}-${p.role}`])), free = [...this.men].filter(([sq, el]) => want.get(sq) !== el.dataset.p);
+    for (const [sq] of free) this.men.delete(sq);
+    for (const [sq, p] of want) {
+      if (this.men.has(sq)) continue;
+      const i = free.findIndex(([, el]) => el.dataset.p === p);
+      if (i >= 0) { const [[, el]] = free.splice(i, 1) as [[Square, HTMLElement]]; this.men.set(sq, el); this.seat(el, sq); }
+    }
+    for (const [, el] of free) el.remove();
+    this.set(pos);
   }
   /** For screen readers: where everything stands. */
   private label(): void {
@@ -89,6 +104,29 @@ export class Board {
     for (const c of ['bed', `lamps ${light}`]) { const l = document.createElementNS(NS, 'path'); l.setAttribute('d', d); l.setAttribute('class', c); this.layer.append(l); }
     for (const [q, r] of [[a, 11], [b, 17]] as const) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', String(q.x * 100 + 50)); c.setAttribute('cy', String(q.y * 100 + 50)); c.setAttribute('r', String(r)); c.setAttribute('class', `stop ${light}`); this.layer.append(c); }
   }
+  /** The found move: the track turns green and a ring runs out from where it ends. */
+  good(uci: string): void {
+    this.track(uci, 'gruen');
+    if (still.matches) return;
+    const b = this.at(sqOf(uci.slice(2, 4))), c = document.createElementNS(NS, 'circle');
+    for (const [k, v] of Object.entries({ cx: b.x * 100 + 50, cy: b.y * 100 + 50, r: 58, class: 'gruen ring' })) c.setAttribute(k, String(v));
+    this.layer.append(c); setTimeout(() => c.remove(), 420);
+  }
+  /** Shows what a sentence is about: thin lines to what is hit, a ring around it. Added to the track of the move. */
+  mark(list: readonly Mark[], light: Light = 'gruen'): void {
+    const seen = new Set<Square>();
+    list.forEach(({ from, at }, i) => {
+      const b = this.at(at), x = b.x * 100 + 50, y = b.y * 100 + 50, late = `--d:${i * 110 + 160}ms`;
+      if (from !== undefined) {
+        // From the edge of the piece to the ring, so neither is painted over.
+        const a = this.at(from), u = a.x * 100 + 50, v = a.y * 100 + 50, len = Math.hypot(x - u, y - v), k = (t: number): string => `${u + ((x - u) * t) / len} ${v + ((y - v) * t) / len}`;
+        for (const c of ['ray under', `ray ${light}`]) { const l = document.createElementNS(NS, 'path'); l.setAttribute('d', `M${k(34)}L${k(Math.max(35, len - 45))}`); l.setAttribute('pathLength', '1'); l.setAttribute('class', c); l.setAttribute('style', late); this.layer.append(l); }
+      }
+      if (seen.has(at)) return;
+      seen.add(at);
+      for (const c of ['aim under', `aim ${light}`]) { const o = document.createElementNS(NS, 'circle'); for (const [n, w] of Object.entries({ cx: x, cy: y, r: 45, class: c, style: late })) o.setAttribute(n, String(w)); this.layer.append(o); }
+    });
+  }
   /** Lights single tiles, for hints. */
   glow(squares: readonly Square[], light: Light = 'hell'): void { this.tiles.forEach((t, sq) => { if (squares.includes(sq)) t.dataset.glow = light; else delete t.dataset.glow; }); }
   shake(sq: Square): void { const el = this.men.get(sq); if (el && !still.matches) { el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); } }
@@ -96,7 +134,9 @@ export class Board {
   // ---- Fingers ----
   private targets(from: Square): Square[] { return this.pos ? [...this.pos.dests(from)].map((to) => { const b = this.pos!.board; return b.getColor(to) === this.pos!.turn ? (to > from ? from + 2 : from - 2) : to; }) : []; }
   private choose(sq: Square | null): void {
+    if (this.from !== null) this.men.get(this.from)?.classList.remove('up');
     this.from = sq;
+    if (sq !== null) this.men.get(sq)?.classList.add('up');
     const to = sq === null ? [] : this.targets(sq), foe = this.pos && this.pos.board[other(this.pos.turn)];
     this.tiles.forEach((t, i) => { t.classList.toggle('from', i === sq); t.classList.toggle('to', to.includes(i) && !foe?.has(i)); t.classList.toggle('hit', to.includes(i) && Boolean(foe?.has(i))); });
   }
@@ -112,7 +152,7 @@ export class Board {
     if (this.from !== null && this.targets(this.from).includes(sq)) return;
     if (this.pos.board.getColor(sq) !== this.pos.turn) { this.choose(null); return; }
     const was = this.from === sq;
-    this.choose(sq);
+    this.choose(sq); if (!was) touch();
     const el = this.men.get(sq)!;
     this.drag = { id: e.pointerId, el, x: e.clientX, y: e.clientY, moved: false, was };
     this.el.setPointerCapture(e.pointerId);
@@ -146,7 +186,7 @@ export class Board {
   }
   private play(from: Square, to: Square): void {
     const pos = this.pos!, pawn = pos.board.getRole(from) === 'pawn' && (to >= 56 || to < 8), hear = this.onMove!;
-    this.choose(null);
+    this.choose(null); touch();
     if (!pawn) { hear(uciOf(pos, moveOf(pos, makeSquare(from) + makeSquare(to)))); return; }
     const { x, y } = this.at(to), box = h('div', { class: 'promote', role: 'dialog', 'aria-label': 'Umwandeln in' });
     // The tap that opened this also ends as a click right where the first piece now is. Only a new touch counts.
@@ -166,5 +206,16 @@ export class Board {
   }
   /** Plays a move from the shown position and lights it. */
   go(uci: string, light: Light = 'hell'): Chess { const next = after(this.pos!, uci); this.set(next, uci); this.track(uci, light); return next; }
+}
+/** A small board to look at, for what comes next. It is a picture, not a page of its own. */
+export function mini(pos: Chess, side: Color): HTMLElement {
+  const el = h('span', { class: 'mini', 'aria-hidden': 'true' });
+  for (const [sq, p] of pos.board) {
+    const f = sq & 7, r = sq >> 3, m = h('i', {});
+    m.style.left = `${(side === 'white' ? f : 7 - f) * 12.5}%`; m.style.top = `${(side === 'white' ? 7 - r : r) * 12.5}%`;
+    m.innerHTML = pieceSvg(p.role, p.color === 'white');
+    el.append(m);
+  }
+  return el;
 }
 export const sqOf = (name: string): Square => (name.charCodeAt(1) - 49) * 8 + name.charCodeAt(0) - 97;

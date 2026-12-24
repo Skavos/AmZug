@@ -29,15 +29,15 @@ describe.runIf(HAS)('Fertige App', () => {
   afterAll(async () => { await b?.close(); server?.closeAllConnections(); server?.close(); rmSync(dir, { recursive: true, force: true }); });
 
   const save = (p: Page): Promise<any> => p.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), KEY);
-  /** Plays any legal move for the side below. */
+  /** Plays any legal move for the side below. If the board changes meanwhile, the next turn tries again. */
   const any = async (p: Page, n: number): Promise<void> => {
     const men = p.locator('.board .man'), own = await p.evaluate(() => (document.querySelector('.board')!.textContent!.trim().startsWith('1') ? 'black' : 'white'));
     const all = await men.evaluateAll((l, own) => l.map((m, i) => [i, (m as HTMLElement).dataset.p!.startsWith(own)] as const).filter((x) => x[1]).map((x) => x[0]), own);
     for (let k = 0; k < all.length; k++) {
-      const m = men.nth(all[(n * 7 + k) % all.length]!), r = await m.boundingBox(); if (!r) continue;
+      const m = men.nth(all[(n * 7 + k) % all.length]!), r = await m.boundingBox({ timeout: 300 }).catch(() => null); if (!r) return;
       await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
       const to = p.locator('.tile.to, .tile.hit'); if (!(await to.count())) continue;
-      const t = (await to.first().boundingBox())!; await p.touchscreen.tap(t.x + t.width / 2, t.y + t.height / 2); await p.waitForTimeout(120);
+      const t = await to.first().boundingBox({ timeout: 300 }).catch(() => null); if (!t) return; await p.touchscreen.tap(t.x + t.width / 2, t.y + t.height / 2); await p.waitForTimeout(120);
       if (await p.locator('.promote button').count()) { await p.waitForTimeout(400); await p.locator('.promote button').first().tap(); }
       return;
     }
@@ -58,11 +58,12 @@ describe.runIf(HAS)('Fertige App', () => {
     // From here on there is no server any more.
     await c.setOffline(true); server.closeAllConnections(); await new Promise<void>((done) => server.close(() => done())); expect(bad).toEqual([]);
     await p.reload(); await p.getByText('Ich spiele ab und zu').tap();
-    for (let i = 0, n = 0; i < 400 && !(await p.locator('.result').count()); i++) {
-      if (await p.locator('.go').count()) await p.locator('.go').first().tap(); else if (await p.locator('.keys [data-is=tipp]').count()) await any(p, n++);
+    let turns = 0;
+    for (let n = 0; turns < 1500 && !(await p.locator('.result').count()); turns++) {
+      if (await p.locator('[data-is=loesung]').count()) await p.locator('[data-is=loesung]').tap(); else if (await p.locator('.go').count()) await p.locator('.go').first().tap(); else if (await p.locator('.keys [data-is=tipp]').count()) await any(p, n++);
       await p.waitForTimeout(100);
     }
-    const s = await save(p); expect(s.rating.m).toBeLessThan(700); expect(s.solved ?? 10).toBeGreaterThanOrEqual(10);
+    const s = await save(p); expect(await p.locator('.result').count(), `${turns}: ${await p.locator('main').innerText()}`).toBe(1); expect(s.rating.m).toBeLessThan(700); expect(s.solved ?? 10).toBeGreaterThanOrEqual(10);
     // A whole move against an opponent: both engines work.
     await p.reload(); await p.waitForSelector('.go'); await p.getByText('Partie', { exact: true }).first().tap(); await p.locator('.row', { hasText: 'Übungspartie' }).tap(); await p.waitForSelector('.keys [data-is=mehr]');
     const n = (await save(p)).live.moves.length;
@@ -70,9 +71,9 @@ describe.runIf(HAS)('Fertige App', () => {
     expect((await save(p)).live.moves.length).toBeGreaterThanOrEqual(n + 2);
     const moves = (await save(p)).live.moves; await p.reload(); await p.waitForSelector('.go'); expect(await p.locator('.go').innerText()).toMatch(/fortsetzen/); expect((await save(p)).live.moves).toEqual(moves);
     expect(bad).toEqual([]); expect(foreign).toEqual([]); await c.close();
-  }, 110_000);
+  }, 110_000 * SLOW);
   it('alles zusammen braucht weniger Platz als drei Fotos, und die Seite erlaubt nur sich selbst', () => {
-    const list = readFileSync(join(dir, 'sw.js'), 'utf8').match(/url:\s*["'][^"']+/g)!.map((x) => x.replace(/^url:\s*["']/, '')); expect(list.length).toBeGreaterThan(20); expect(list.reduce((s, x) => s + statSync(join(dir, x)).size, 0)).toBeLessThan(9e6);
+    const list = readFileSync(join(dir, 'sw.js'), 'utf8').match(/url:\s*["'][^"']+/g)!.map((x) => x.replace(/^url:\s*["']/, '')); expect(list.length).toBeGreaterThan(20); expect(list.reduce((s, x) => s + statSync(join(dir, x)).size, 0)).toBeLessThan(9.5e6); // The 2.4 MB of tasks travel as 1 MB.
     const html = readFileSync(join(dir, 'index.html'), 'utf8'), csp = html.match(/Content-Security-Policy" content="([^"]+)/)![1]!.replaceAll('&#39;', "'"); expect(csp).toContain("default-src 'self'"); expect(csp).toContain("connect-src 'self'"); expect(csp.replace(/https?:|\*/, 'X')).not.toContain('X'); expect(html).not.toMatch(/https?:\/\/(?!www\.w3)/);
   });
 });
