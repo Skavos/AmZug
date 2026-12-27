@@ -34,7 +34,7 @@ describe('Die Lektionen', () => {
   it('keine Stellung kommt zweimal vor, sie werden je Lektion schwerer', () => { for (const l of LESSONS) { const x = of(l.id); expect(new Set(x.map((p) => p.fen.split(' ')[0])).size, l.id).toBe(x.length); for (let i = 1; i < x.length; i++) expect(x[i]!.level).toBeGreaterThanOrEqual(x[i - 1]!.level); } });
   it('alle Züge gehen, und zu dem gemeinten gibt es immer einen Satz', () => {
     for (const p of all) {
-      const pos = at(p), legal = moves(pos); expect(p.good, p.fen).toContain(p.line[0]);
+      const pos = at(p), legal = moves(pos); expect(p.good, p.fen).toContain(p.line[0]); expect(new Set(p.good).size, p.fen).toBe(p.good.length);
       expect(shown(p), `${p.lesson} ${p.fen}`).toContain(p.line[0]); for (const m of p.good) expect(legal, p.fen).toContain(m); for (const m of shown(p)) { expect(told(p, m), `${p.lesson} ${p.fen} ${m}`).toMatch(/^[A-ZÄÖÜa-h].*\.$/); expect(told(p, m)).not.toMatch(/undefined|NaN/); }
       let q = pos; for (const m of p.line) { expect(moves(q), `${p.fen} ${m}`).toContain(m); q = after(q, m); }
     }

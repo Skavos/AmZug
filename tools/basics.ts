@@ -122,7 +122,7 @@ if (isMainThread && import.meta.main) {
   } else if (what === 'write') {
     const proofs = new Map(lines(from).map((l) => { const x = JSON.parse(l) as Proof; return [x.id, x] as const; })), out: string[] = [], n: Record<string, number> = {};
     for (const [id, list] of chosen(process.argv.slice(4))) {
-      const kept = list.flatMap((x) => { const p = proofs.get(x.id); return p?.good.length ? [{ ...x, good: p.good }] : []; }).slice(0, EACH).sort((a, b) => a.level - b.level);
+      const kept = list.flatMap((x) => { const p = proofs.get(x.id); return p?.good.length ? [{ ...x, good: [...new Set(p.good)] }] : []; }).slice(0, EACH).sort((a, b) => a.level - b.level);
       n[id] = kept.length;
       for (const x of kept) out.push([id, x.fen, x.last, x.good.join(' '), x.line.slice(0, id === TRICK || MOTIFS.includes(id) ? 9 : 1).join(' '), x.level].join('\t'));
     }
