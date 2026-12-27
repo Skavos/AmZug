@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HARD, pace, risk, TIPS, tips } from '../src/core/care.ts';
+import { HARD, pace, risk } from '../src/core/care.ts';
 import { after, fenOf, read as readFen, START, type Chess } from '../src/core/chess.ts';
 import { halt, WORSE } from '../src/core/halt.ts';
 import { LOOK } from '../src/core/judge.ts';
@@ -9,7 +9,7 @@ import { did, finished, gameNext, kindNext, lead, leadKey, leadMove, learned, li
 import { rng } from '../src/core/rng.ts';
 import { fresh, kindOf, read, type Game, type Kind, type Save } from '../src/core/save.ts';
 import { newSkill } from '../src/core/skill.ts';
-import { because, offer, reason, tipKey } from '../src/ui/words.ts';
+import { because, offer, reason } from '../src/ui/words.ts';
 import { both, maia, Stock } from '../tools/engines.ts';
 import { DAY, MON } from './helpers.ts';
 import { big, career } from './people.ts';
@@ -126,16 +126,10 @@ describe('Zeit an heiklen Stellen', () => {
     const t = read(JSON.stringify({ ...s, games: [{ ...game(), hard: 'x' }], live: { ...s.live!, hard: [null] } }))!; expect(t.games[0]!.hard).toBeUndefined(); expect(t.live!.hard).toEqual([]);
   });
 });
-describe('Drei Tipps je Partie', () => {
-  it('jede Stelle zählt einmal, danach ist Schluss, und schon Gezeigtes bleibt', () => {
-    expect(tips(undefined, 4)).toEqual({ left: TIPS, free: false }); expect(tips([4], 4)).toEqual({ left: TIPS - 1, free: true }); expect(tips([4, 8, 12], 14)).toEqual({ left: 0, free: false }); expect(tips([4, 8, 12], 12).free).toBe(true);
-    expect([tips([], 0), tips([2, 4], 6), tips([2, 4], 4), tips([2, 4, 6], 8)].map(tipKey)).toEqual(['Tipp, noch 3', 'Tipp, noch 1', 'Tipp', 'Kein Tipp mehr']);
-  });
-  it('sie gehören zur laufenden Partie, und die nächste beginnt mit drei', () => {
-    const s: Save = { ...placed(), live: { start: START, moves: ['e2e4', 'e7e5'], side: 'white', times: [1], tips: [0, 2], foe: 'karin', strength: 900, rated: false, seed: 1, helped: 2 } };
-    expect(read(JSON.stringify(s))).toEqual(s); expect(read(JSON.stringify({ ...s, live: { ...s.live!, tips: 'x' } }))!.live!.tips).toEqual([]);
-    const done = finished(s, { score: 0, end: 'resign', accuracy: null }, MON); expect(done.live).toBeNull(); expect(done.games.at(-1)).not.toHaveProperty('tips');
-  });
+it('eine Partie aus der Zeit mit Tipps lässt sich weiter lesen und beenden', () => {
+  const s: Save = { ...placed(), live: { start: START, moves: ['e2e4', 'e7e5'], side: 'white', times: [1], tips: [0, 2], foe: 'karin', strength: 900, rated: false, seed: 1, helped: 2 } };
+  expect(read(JSON.stringify(s))).toEqual(s); expect(read(JSON.stringify({ ...s, live: { ...s.live!, tips: 'x' } }))!.live!.tips).toEqual([]);
+  const done = finished(s, { score: 0, end: 'resign', accuracy: null }, MON); expect(done.live).toBeNull(); expect(done.games.at(-1)).not.toHaveProperty('tips');
 });
 it('Übungsgegner sind etwas schwächer als man selbst, Wertungsgegner nicht', () => {
   const s: Save = { ...placed(1000), practice: { m: 1000, sd: 60, n: 200 } }; expect(practiceStrength(s)).toBeGreaterThanOrEqual(850); expect(practiceStrength(s)).toBeLessThanOrEqual(930);

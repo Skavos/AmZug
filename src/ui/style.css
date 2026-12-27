@@ -36,7 +36,7 @@ h1 { font-size: 30px; line-height: 1.1; } h2 { font-size: 20px; line-height: 1.2
 .go b { font-size: 24px; line-height: 1.15; } .go span { font-size: 15px; text-wrap: balance; }
 .go:active { transform: translateY(3px); box-shadow: inset 0 0 0 4px var(--here), inset 0 0 0 5.5px #ffffffb3; }
 .alt { min-height: 48px; padding: 6px 14px; border: 1.5px solid var(--edge); border-radius: 10px; text-align: center; } .alt:active { background: var(--plate); }
-.plain { min-height: 48px; padding: 6px 12px; text-align: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .plain:disabled { color: var(--soft); text-decoration: none; }
+.plain { min-height: 48px; padding: 6px 12px; text-align: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .keys { margin-top: auto; padding-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
 .keys .go, .keys > :only-child, .keys .go + :last-child, .keys > p { grid-column: 1 / -1; }
 

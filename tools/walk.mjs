@@ -65,7 +65,6 @@ if (what === 'game') {
       return (await engines.lines(fenOf(pos), 'depth 9'))[0].uci;
     }, [i, silly]);
     if (i === 1) await shot('zug');
-    if (i === 6 && !rated) { await p.locator('[data-is=tipp]').tap(); await p.waitForSelector('[data-is=zeig]'); console.log('Tipp:', await say()); await shot('tipp'); await p.locator('[data-is=zeig]').tap(); await p.waitForTimeout(200); console.log('Zug:', await say()); await shot('tippzug'); }
     const t = Date.now(); await play(m);
     await p.waitForFunction(() => document.querySelector('[data-is=zurueck], [data-is=mehr], .end') || /denkt/.test(document.querySelector('.say h2')?.textContent ?? ''));
     if (await p.locator('[data-is=zurueck]').count()) { halts++; console.log(`Halt nach ${Date.now() - t} ms`, m, await say()); await shot('halt'); await p.locator('[data-is=zeigen]').tap(); await p.waitForTimeout(300); console.log('  ', await say()); await shot('gezeigt'); await p.locator('[data-is=trotzdem]').tap(); }

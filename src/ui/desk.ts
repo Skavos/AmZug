@@ -5,7 +5,7 @@ import { Board } from './board.ts';
 import { h } from './dom.ts';
 import { drawn } from './pieces.ts';
 
-export interface Key<T extends string> { is: T; label: string; kind: 'go' | 'alt' | 'plain'; /** Stays in its place, but there is nothing left to press. */ off?: boolean }
+export interface Key<T extends string> { is: T; label: string; kind: 'go' | 'alt' | 'plain' }
 /**
  * Every page with a board has the same places: above who or what, then the board, below the signal with one short
  * message, at the bottom under the thumb what can be done.
@@ -60,6 +60,6 @@ export class Desk {
   }
   /** Buttons that stay while something else happens. */
   put<T extends string>(keys: Key<T>[], hear: (k: T) => void): void {
-    this.keys.replaceChildren(...keys.map((k) => { const el = k.kind === 'go' ? go(k.label, () => hear(k.is)) : k.kind === 'alt' ? alt(k.label, () => hear(k.is)) : plain(k.label, () => hear(k.is)); el.dataset.is = k.is; el.disabled = k.off ?? false; return el; }));
+    this.keys.replaceChildren(...keys.map((k) => { const el = k.kind === 'go' ? go(k.label, () => hear(k.is)) : k.kind === 'alt' ? alt(k.label, () => hear(k.is)) : plain(k.label, () => hear(k.is)); el.dataset.is = k.is; return el; }));
   }
 }

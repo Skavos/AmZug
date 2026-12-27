@@ -6,7 +6,7 @@ Schachtraining fürs Handy: kurze Runden mit Aufgaben auf der eigenen Stufe, Par
 
 - **Ein Vorschlag auf dem Start:** das Nützlichste, warum gerade das, und was danach kommt. Alles lässt sich auch selbst wählen.
 - **Runde:** 8 Aufgaben, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt.
-- **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen und drei Tipps. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
+- **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
 - **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen.
 - **Eröffnungen, Endspiele, Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
 - **Stand:** Spielstärke, Strecke mit 13 festen Gegnern, was sitzt und was am meisten bringt.

@@ -201,7 +201,7 @@ export const practiceStrength = (s: Save): number => {
   const t = 1 / (1 + s.practice.n / 3), m = t * (s.skill.all.m + HEAD_START) + (1 - t) * s.practice.m;
   return Math.round(Math.max(WEAKEST, Math.min(STRONGEST, m + EASIER[s.ease] - 60 * Math.min(3, Math.max(0, lostInRow(s) - 1)))) / 10) * 10;
 };
-/** A first guess of what Halt and Tipp are worth in a practice game. The results correct it. */
+/** A first guess of what Halt is worth in a practice game. The results correct it. */
 const HEAD_START = 60;
 /** Most people stop after a loss. From the second in a row on, the next opponent is a little easier than the results alone say. */
 export function lostInRow(s: Save): number { const i = s.games.findLastIndex((g) => g.score > 0.35); return s.games.length - 1 - i; }

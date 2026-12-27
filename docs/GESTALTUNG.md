@@ -16,7 +16,6 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, 
 | Kleines Blau | hier geht es weiter: empfohlene Zeile, nächste Station, laufende Aufgabe | nie als Schmuck |
 | Helles Feld auf dem Brett | letzter Zug und gewählte Figur | |
 | Umrandeter Knopf | gleichwertige Wahl daneben | |
-| Graues Wort ohne Strich am Platz eines Knopfs | hier gibt es nichts mehr anzutippen („Kein Tipp mehr“) | |
 | Unterstrichener Text | Ausweg oder Hilfe | |
 | Rotes Gleis, roter Arm waagerecht | so geht dein Zug schief | nie für Zahlen oder Ergebnisse |
 | Grünes Gleis, Arm gehoben | ein guter Zug | |

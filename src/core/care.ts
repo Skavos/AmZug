@@ -7,13 +7,6 @@ import { median, type Play } from './review.ts';
 
 /** From here on it is worth taking time, see docs/PRUEFUNG.md. */
 export const HARD = 30;
-/** Tips in one game. Halt comes by itself, a tip has to be asked for, and help on demand takes away part of the learning. */
-export const TIPS = 3;
-/** Tips that are left before half move `n`. Asking again in the same place is free, that one has been paid for. */
-export function tips(asked: readonly number[] = [], n: number): { left: number; free: boolean } {
-  const free = asked.includes(n);
-  return { left: Math.max(0, TIPS - asked.length), free };
-}
 /**
  * Where thinking pays. Out of 100 people as strong as the player, how many make a serious mistake in this position?
  * Overlooking a win counts as well as walking into something, so the number never says which of the two it is.
