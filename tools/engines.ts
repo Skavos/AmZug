@@ -15,7 +15,8 @@ export async function maia(...levels: number[]): Promise<Maia> {
 export type { Line } from '../src/core/engines.ts';
 /** Stockfish as a program of its own. Values are always seen from the side to move. */
 export class Stock {
-  private readonly p = spawn('/usr/games/stockfish', [], { stdio: ['pipe', 'pipe', 'ignore'] });
+  // Another version with STOCKFISH=/path. The app brings its own, newer one.
+  private readonly p = spawn(process.env.STOCKFISH ?? '/usr/games/stockfish', [], { stdio: ['pipe', 'pipe', 'ignore'] });
   private buffer = '';
   private hear: ((line: string) => void) | null = null;
   constructor(options: Record<string, string | number> = {}) {

@@ -34,7 +34,7 @@ Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
 | `walk.mjs` | im Browser durch die App gehen |
 | `icons.mjs` | Symbole zeichnen |
 
-Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen.
+Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen, eine andere Fassung geht mit `STOCKFISH=/pfad`.
 
 ## Dokumentation
 

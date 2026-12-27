@@ -150,8 +150,8 @@ describe('Nimm dir Zeit', () => {
   const at = async (m: string, s = 1000): Promise<{ h: Chess[]; r: number }> => { const h: Chess[] = [readFen(START)]; for (const x of m.split(' ').filter(Boolean)) h.push(after(h.at(-1)!, x)); return { h, r: await risk(h.slice(-8), s, e, (await sf.lines(fenOf(h.at(-1)!), LOOK))[0]!) }; };
   it('nicht in ruhigen Stellungen', async () => { for (const m of ['', 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5', 'e2e4 e7e5 g1f3 b8c6 f1c4 c6d4']) expect((await at(m)).r, m).toBeLessThan(HARD); });
   it('wo eine Falle liegt und wo es etwas zu gewinnen gibt, sieht man keinen Unterschied', async () => {
-    // Elephant trap: Nxd5 loses a piece. And a queen that stands there for the taking.
-    for (const m of ['d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 b8d7 c4d5 e6d5', 'e2e4 e7e5 g1f3 d8g5']) expect((await at(m)).r, m).toBeGreaterThanOrEqual(HARD);
+    // Elephant trap: Nxd5 loses a piece. And a queen on c6 that Bb5 pins. Both are clear for every version of Stockfish: where a move lies just at the edge of a serious mistake, the versions differ.
+    for (const m of ['d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 b8d7 c4d5 e6d5', 'e2e4 d7d5 e4d5 d8d5 b1c3 d5c6']) expect((await at(m)).r, m).toBeGreaterThanOrEqual(HARD);
   });
   it('die Leiste zeigt nach dem eigenen Zug, was der Zug wert war', async () => {
     const { h } = await at('d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 b8d7 c4d5 e6d5'), bad = await halt(h, 'c3d5', 1000, e), good = await halt(h, 'e2e3', 1000, e);

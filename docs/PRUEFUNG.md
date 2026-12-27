@@ -37,6 +37,8 @@
 | 35 bis 50 | 5 % | 42 % | 12 Sek. |
 | über 50 | 6 % | 52 % | 11 Sek. |
 
+Gemessen wurde mit Stockfish 16, in der App steckt Stockfish 19. An 648 derselben Stellungen urteilten beide in 96 von 100 Fällen gleich. Mit der Fassung der App machten 43 von 100 Leuten an heiklen Stellen einen groben Fehler (Zufall etwa 5), sonst 5. Liegt ein Zug genau an der Grenze zum groben Fehler, weichen die Fassungen voneinander ab.
+
 - Die Grenze liegt bei 30: Das sind 12 % der Stellungen, 46 von 100 Leuten machten dort einen groben Fehler, sonst 8. Diese Stellungen enthalten 45 % aller groben Fehler, gut die Hälfte passiert also anderswo.
 - Mehr Zeit an heiklen Stellen: unter 10 Sekunden 50 % grobe Fehler, 10 bis 40 Sekunden 41 %, darüber 48 %. Der Zufall macht je Wert 4 bis 8 aus, ein Beweis ist das nicht. In ruhigen Stellungen waren es unter 10 Sekunden 3,5 %, danach nicht weniger.
 
