@@ -92,7 +92,8 @@ h1 { font-size: 30px; line-height: 1.1; } h2 { font-size: 20px; line-height: 1.2
 .fig { white-space: nowrap; } .fig .svg { display: inline-block; width: 1.12em; height: 1.12em; vertical-align: -.2em; margin-right: .02em; } .fig .body { fill: var(--dark); stroke: currentColor; stroke-width: 9; paint-order: stroke; stroke-linejoin: round; } .fig .cut { stroke: currentColor; stroke-width: 6; } .fig .letter { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .say { display: grid; grid-template-columns: 52px 1fr; gap: 14px; padding: 14px 16px 0; min-height: 112px; align-items: start; } .say h2 { font-size: 24px; min-height: 29px; } .say p { margin-top: 3px; font-size: 17px; line-height: 1.35; }
 .signal { width: 52px; height: 79px; margin-top: -5px; } .mast { stroke: var(--ink); stroke-width: 5; } .foot { stroke-width: 6; } .plate { fill: #fdfdf7; stroke: #0f2136; stroke-width: 2.5; } .edge { stroke: var(--red-lamp); stroke-width: 5; fill: none; } .arm { transform-origin: 20px 20px; transition: transform 380ms cubic-bezier(.3, 1.5, .5, 1); } .lamp { fill: var(--board); stroke: var(--ink); stroke-width: 2.5; transition: fill 160ms; }
-[data-aspect=frei] .arm { transform: rotate(-42deg); } [data-aspect=frei] .lamp { fill: var(--green-lamp); } [data-aspect=halt] .lamp { fill: var(--red-lamp); }
+[data-aspect=frei] .arm { transform: rotate(-42deg); } [data-aspect=frei] .lamp { fill: var(--green-lamp); } [data-aspect=halt] .lamp { fill: var(--red-lamp); } [data-aspect=zeit] .lamp { fill: #ffffff; }
+[data-aspect=zeit] .say h2 { width: max-content; max-width: 100%; margin-bottom: 7px; padding: 3px 12px; background: var(--ink); color: var(--panel); border-radius: 4px; }
 .desk .keys { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); min-height: 64px; }
 
 /* ---- Pages ---- */

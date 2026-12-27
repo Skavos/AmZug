@@ -24,6 +24,7 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, 
 | Dünne Linie mit Ring am Ende | darum geht es im Satz darunter: Diese Figur wirkt auf jene | nie vor dem Zug, das wäre verraten |
 | Kleines Brett im blauen Schild | genau diese Stellung kommt als Nächstes | nur auf dem Start |
 | Schmale Leiste links am Brett | wie du nach deinem letzten Zug stehst, die eigene Farbe wächst von unten | nie in Wertungspartien, nie nach dem Zug des Gegners |
+| Kleines Schild unter dem Brett, hell auf dunkel oder umgekehrt, weiße Lampe | hier lohnt Nachdenken („Nimm dir Zeit“) | nie in Wertungspartien, der Arm bleibt unten |
 | Dunkelblaue Tafel | Abfahrtstafel und Fallblätter: was es gibt und wie es steht | |
 | Gefüllter Punkt, gefüllter Wagen | geschafft oder gelernt | |
 | Offener Punkt, leerer Wagen | kommt noch | |

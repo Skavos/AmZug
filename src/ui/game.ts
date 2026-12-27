@@ -145,6 +145,8 @@ export async function play(app: App): Promise<void> {
   let plan = '';
   /** The own move just made use of a mistake, and that still stands there. */
   let praise = false;
+  /** Where the bell has already rung for a hard position. */
+  const rung = new Set<number>();
   while (!(over ??= decided())) {
     const pos = hist.at(-1)!, n = hist.length - 1;
     if (live().short && pos.turn === l0.side && own() >= SHORT) {
@@ -175,7 +177,9 @@ export async function play(app: App): Promise<void> {
     // Something taken back after Halt is worth the time as well.
     const slow = !l0.rated && n > 0 && (live().hard?.includes(n) || rescue.n === n);
     if (start && n === first) d.say(start.head, `${start.text} ${colour(l0.side)} ist am Zug.`);
-    else d.say(pos.isCheck() ? 'Schach' : slow ? 'Nimm dir Zeit' : 'Du bist am Zug', plan ? `Hier war ${plan} geplant.` : slow ? careful(n) : words(n));
+    else d.say(pos.isCheck() ? 'Schach' : slow ? 'Nimm dir Zeit' : 'Du bist am Zug', plan ? `Hier war ${plan} geplant.` : slow ? careful(n) : words(n), slow && !pos.isCheck() ? 'zeit' : 'ruhe');
+    // Heard once at each place, not again after taking something back.
+    if (slow && !rung.has(n)) { rung.add(n); if (rescue.n !== n) sound('zeit'); }
     plan = '';
     const t = performance.now(), tip = tips(live().tips, n), keys: Key<'tipp' | 'zeig' | 'mehr'>[] = [...(l0.rated ? [] : [{ is: 'tipp', label: tipKey(tip), kind: 'plain', off: !tip.free && !tip.left }] as const), { is: 'mehr', label: 'Beenden', kind: 'plain' }];
     let x = await d.move(...keys);
@@ -205,10 +209,11 @@ export async function play(app: App): Promise<void> {
       if (seenIt) stand(seenIt.after, !stopIt);
       if (stopIt) {
         d.say('Halt', `Siehst du, was ${foe.name} jetzt hat?`, 'halt'); sound('halt');
-        app.store(keep({ ...app.save, live: { ...live(), helped: live().helped + 1 } }, ownOf(hist, uci, live().moves.at(-1) ?? null, { better: stopIt.advice.uci, good: stopIt.advice.good, findable: stopIt.advice.findable }, stopIt.said, stopIt.gain, app.save, foe.id, Date.now()), Date.now()));
+        app.store({ ...app.save, live: { ...live(), helped: live().helped + 1 } });
+        if (stopIt.teach) app.store(keep(app.save, ownOf(hist, uci, live().moves.at(-1) ?? null, { better: stopIt.advice.uci, good: stopIt.advice.good, findable: stopIt.advice.findable }, stopIt.said, stopIt.gain, app.save, foe.id, Date.now()), Date.now()));
         let k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'zeigen', label: 'Antwort zeigen', kind: 'alt' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' });
         if (!open()) return;
-        if (k === 'zeigen') { d.board.go(stopIt.reply, 'rot'); d.board.mark(marks(stopIt.said.about ?? [], d.board.position!, other(l0.side)), 'rot'); sound('schlag'); d.say('Halt', stopIt.said.text, 'halt'); k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' }); if (!open()) return; }
+        if (k === 'zeigen') { d.board.go(stopIt.reply, 'rot'); d.board.mark(marks(stopIt.said.about ?? [], d.board.position!, other(l0.side)), 'rot'); sound('schlag'); d.say('Halt', stopIt.text, 'halt'); k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' }); if (!open()) return; }
         if (k === 'zurueck') {
           if (rescue.n !== n) { rescue.n = n; rescue.costs = stopIt.said.costs ?? null; app.store({ ...app.save, live: { ...live(), halts: [...(live().halts ?? []), { n, cause: stopIt.said.cause ?? 'other' }] } }); }
           d.stand(level); d.board.set(pos); d.board.track(live().moves.at(-1) ?? null); continue;

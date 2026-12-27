@@ -1,6 +1,6 @@
 /** Sounds of a signal box: wood, levers, relays. Made here, so nothing has to be loaded. Quiet until the first touch, as browsers want it. */
 let ctx: AudioContext | null = null, out: GainNode | null = null, noise: AudioBuffer | null = null, on = true, buzzing = true;
-export type Name = 'zug' | 'schlag' | 'frei' | 'halb' | 'halt' | 'klapp' | 'station';
+export type Name = 'zug' | 'schlag' | 'frei' | 'halb' | 'halt' | 'klapp' | 'station' | 'zeit';
 
 export function setSound(sound: boolean, buzz: boolean): void { on = sound; buzzing = buzz; if (out) out.gain.value = on ? 0.5 : 0; }
 export function wake(): void {
@@ -53,11 +53,13 @@ export function playTune(): void {
 export function touch(): void { if (buzzing) try { navigator.vibrate?.(8); } catch { /* not every phone */ } }
 
 export function sound(n: Name, silent = false): void {
-  if (buzzing && (n === 'halt' || n === 'frei')) try { navigator.vibrate?.(n === 'halt' ? [24, 60, 24] : 14); } catch { /* not every phone */ }
+  if (buzzing && (n === 'halt' || n === 'frei' || n === 'zeit')) try { navigator.vibrate?.(n === 'halt' ? [24, 60, 24] : 14); } catch { /* not every phone */ }
   if (silent || !on || !ctx || !out || ctx.state !== 'running') return;
   if (n === 'zug') knock(0, 900, 0.5);
   else if (n === 'schlag') { knock(0, 620, 0.7, 0.07); knock(0.045, 1300, 0.3); }
   else if (n === 'halb') bell(0.03, 880, 0.12);
+  // Low and after the knock of the opponent's piece, so it is not taken for praise.
+  else if (n === 'zeit') { bell(0.22, 392, 0.13); bell(0.5, 392, 0.09); }
   else if (n === 'frei') { knock(0, 420, 0.5, 0.09); if (got) { bell(0.08, TUNE[got - 1]!, 0.18); bell(0.2, TUNE[got - 1]! * 1.5, 0.1); } else { bell(0.08, 880, 0.16); bell(0.2, 1175, 0.14); } }
   else if (n === 'halt') { knock(0, 260, 0.9, 0.14); knock(0.1, 210, 0.6, 0.16); }
   else if (n === 'klapp') for (let i = 0; i < 5; i++) knock(i * 0.05, 1700 + i * 90, 0.12, 0.02);

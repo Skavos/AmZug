@@ -142,6 +142,12 @@ describe.runIf(HAS)('Am Handy', () => {
     await p.locator('[data-is=zeigen]').tap(); await p.waitForTimeout(250); expect(await say(p)).toMatch(/Dame/);
     await p.locator('[data-is=zurueck]').tap(); await mine(p); expect(await moves(p)).toEqual([]); expect(await p.evaluate(() => Object.keys((window as any).app.save.cards).filter((k) => k.startsWith('m:')).length)).toBeGreaterThan(0);
   }));
+  it('Halt kommt auch, wenn die App keinen sicheren Grund kennt, und zeigt dann nur die Antwort', () => on(async (p) => {
+    await settle(p); await live(p, 'rnb1kr2/ppb3pp/2p5/4p3/2B5/1PPN2P1/P5PP/R1B2RK1 b q - 0 16'); await mine(p); await move(p, 'c8d7'); await p.waitForSelector('[data-is=zurueck]'); expect(await moves(p)).toEqual([]);
+    await p.locator('[data-is=zeigen]').tap(); await p.waitForTimeout(250); expect(await say(p)).toBe('Halt | Nach Txf8+ stehst du schlechter.');
+    // Nothing to learn from it, so it does not come back as a task.
+    await p.locator('[data-is=zurueck]').tap(); await mine(p); expect(await p.evaluate(() => Object.keys((window as any).app.save.cards).filter((k) => k.startsWith('m:')).length)).toBe(0);
+  }));
   it('die Leiste bewegt sich nur nach eigenen Zügen, sinkt bei Halt und steht nach dem Zurücknehmen wieder wie vorher', () => on(async (p) => {
     const bar = (): Promise<number> => p.evaluate(() => parseFloat((document.querySelector('.gauge') as HTMLElement).style.getPropertyValue('--p')));
     await settle(p); await live(p, START, { moves: 'e2e4 e7e5 d1f3 d7d6'.split(' ') }); await mine(p); await p.waitForTimeout(1500); const before = await bar();
@@ -156,8 +162,8 @@ describe.runIf(HAS)('Am Handy', () => {
   }));
   it('in der Wertungspartie gibt es weder Leiste noch „Nimm dir Zeit“, auch an einer heiklen Stelle', () => on(async (p) => {
     const trap = { moves: 'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 b8d7 c4d5 e6d5'.split(' '), hard: [10] };
-    await settle(p); await live(p, START, trap); await mine(p); expect(await say(p)).toMatch(/^Nimm dir Zeit/); expect(await p.locator('.gauge').count()).toBe(1);
-    await live(p, START, { ...trap, rated: true }); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug/); expect(await p.locator('.gauge').count()).toBe(0);
+    await settle(p); await live(p, START, trap); await mine(p); expect(await say(p)).toMatch(/^Nimm dir Zeit/); expect(await p.locator('.gauge').count()).toBe(1); expect(await p.locator('.desk').getAttribute('data-aspect')).toBe('zeit');
+    await live(p, START, { ...trap, rated: true }); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug/); expect(await p.locator('.gauge').count()).toBe(0); expect(await p.locator('.desk').getAttribute('data-aspect')).toBe('ruhe');
   }));
   it('drei Tipps je Partie: Der Knopf zählt mit, dieselbe Stelle kostet nur einmal, danach kommt keiner mehr', () => on(async (p) => {
     const key = p.locator('.keys [data-is=tipp]'), used = (): Promise<number[]> => p.evaluate(() => (window as any).app.save.live.tips ?? []);

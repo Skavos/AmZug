@@ -44,8 +44,8 @@ export function flaps(text: string, from = text, cls = ''): HTMLElement {
   return el;
 }
 
-/** The arm of an old signal. Flat: stop. Raised: go. */
-export type Aspect = 'halt' | 'frei' | 'ruhe';
+/** The arm of an old signal. Flat: stop. Raised: go. `zeit` leaves the arm alone: before a move it must not say which way it goes. */
+export type Aspect = 'halt' | 'frei' | 'ruhe' | 'zeit';
 export class Signal {
   readonly el = svg('<svg viewBox="0 -9 64 97"><path class="mast" d="M20 88V8"/><path class="mast foot" d="M10 86h20"/><g class="arm"><path class="plate" d="M14 14h30v12H14z"/><circle class="plate" cx="50" cy="20" r="10"/><path class="edge" d="M20 20h22"/><circle class="edge" cx="50" cy="20" r="3"/></g><circle class="lamp" cx="20" cy="52" r="9"/></svg>', 'signal');
   constructor() { this.set('ruhe'); }

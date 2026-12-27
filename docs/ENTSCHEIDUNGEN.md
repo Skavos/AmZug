@@ -21,6 +21,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Leiste am Rand nur in Übungs- und Kurzpartien und nur nach eigenen Zügen | Nutzer. Schlüge sie nach dem Zug des Gegners aus, wäre sein Fehler verraten. |
 | „Nimm dir Zeit“ an heiklen Stellen, ohne zu sagen, warum | Nutzer: weiß nicht, wie lange er nachdenken soll. Der Hinweis auf die Stelle half in einem Versuch auch danach noch, der Zug selbst nicht. |
 | Drei Tipps je Partie statt beliebig vieler | Nutzer, auf Vorschlag. Wer im Versuch jederzeit Hilfe holen konnte, lernte weniger als halb so viel. Halt bleibt ohne Grenze, weil er von selbst kommt. In den Aufgaben ändert sich nichts. |
+| Halt bei jedem groben Fehler, nach dem man schlechter steht, auch ohne sicheren Grund (seit 27. Dezember 2026) | Nutzer: „Schon wieder verloren“, ein einziger Zug hatte entschieden. Vorher schwieg Halt, wenn die App keinen Grund wusste oder wenn auch Stärkere dort meist danebenliegen. So gingen 60 von 157 solchen Fehlern durch. Ohne Grund steht jetzt nur die Antwort da und wie man danach steht. Bleibt es ausgeglichen und fehlt der Grund, läuft die Partie weiter. |
+| „Nimm dir Zeit“ steht auf einem Schild und klingt leise | Der Nutzer hat es übersehen. Es sah aus wie jedes andere „Du bist am Zug“. |
 | Der Start sagt, warum etwas dran ist und was danach kommt | Nutzer: fühlt sich nicht gut geführt. |
 | Schwierigkeit der Aufgaben von echten Leuten gemessen (Lichess) | Die Schätzung mit Maia lag um etwa 430 Punkte daneben. |
 | Keine Uhr | Nachdenken verbessert die Züge auf jeder Stufe. |
@@ -43,6 +45,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Lange Eröffnungsfolgen auswendig | Partien hängen auf dieser Stufe selten daran, Gegner weichen früh ab |
 | Leiste wie bei chess.com, die sich nach jedem Zug bewegt | verrät Fehler des Gegners und zieht den Blick vom Brett |
 | Empfohlene Bedenkzeit in Sekunden oder eine Uhr in der Übungspartie | Die eigene Messung gibt keine genaue Zahl her, und eine Uhr macht Druck. |
+| Der Gegner passt sich mitten in der Partie an, dafür kein Halt | Nutzer hat gefragt. Er müsste absichtlich etwas stehen lassen, ein Sieg wäre dann nicht echt, und der eigene Fehler bliebe unbemerkt. Er passt sich zwischen den Partien an. |
+| Übungspartie ganz ohne Hilfe | Nutzer hat gefragt. Dafür gibt es die Wertungspartie, sie wechselt sich mit der Übungspartie ab. |
 | Fragen zum Ankreuzen | wirken schwächer als selbst ziehen |
 | Einschätzen, ob jemand nach Niederlagen schlechter spielt („Tilt“) | zwei große Auswertungen widersprechen sich |
 

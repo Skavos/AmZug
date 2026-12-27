@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HARD, pace, risk, TIPS, tips } from '../src/core/care.ts';
 import { after, fenOf, read as readFen, START, type Chess } from '../src/core/chess.ts';
-import { halt } from '../src/core/halt.ts';
+import { halt, WORSE } from '../src/core/halt.ts';
 import { LOOK } from '../src/core/judge.ts';
 import { dayOf } from '../src/core/memory.ts';
 import { OPENINGS } from '../src/core/openings.ts';
@@ -156,5 +156,17 @@ describe('Nimm dir Zeit', () => {
   it('die Leiste zeigt nach dem eigenen Zug, was der Zug wert war', async () => {
     const { h } = await at('d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 b8d7 c4d5 e6d5'), bad = await halt(h, 'c3d5', 1000, e), good = await halt(h, 'e2e3', 1000, e);
     expect(bad.after).toBeLessThan(35); expect(bad.loss).toBeGreaterThan(15); expect(good.after).toBeGreaterThan(48); expect(good.stop).toBeNull();
+  });
+  it('kein grober Fehler, nach dem man schlechter steht, geht ohne Halt durch', async () => {
+    // From games of people. For the first two the app knows no certain reason, in the last two most stronger people go wrong as well.
+    for (const [fen, uci, said] of [
+      ['r7/pp1B1R1p/1kn5/4p1pq/6Q1/2P5/PP6/1R1K4 b - - 5 23', 'h5g4', /^Nach Lxg4 stehst du schlechter\.$/],
+      ['rnb1kr2/ppb3pp/2p5/4p3/2B5/1PPN2P1/P5PP/R1B2RK1 b q - 0 16', 'c8d7', /^Nach Txf8\+ stehst du schlechter\.$/],
+      ['8/1p3Rpp/2p5/k7/n7/2r3P1/P3B1PP/7K w - - 0 35', 'f7b7', /^Tc1 führt in 2 Zügen zum Matt\./],
+      ['r1bk3r/pp1n2pp/1b2pP2/8/1P6/P5P1/1B2KPBP/3R3R b - - 0 17', 'g7f6', /^Mit Lxf6 greift der Läufer/],
+    ] as const) { const x = await halt([readFen(fen)], uci, 1000, e); expect(x.after, fen).toBeLessThanOrEqual(WORSE); expect(x.stop?.text, fen).toMatch(said); }
+  });
+  it('bleibt es ausgeglichen und lässt sich kein Grund nennen, geht die Partie weiter', async () => {
+    const x = await halt([readFen('rnbk1b1r/ppp2ppp/4p3/4P3/8/1Pn3P1/PBP2PBP/R3K1NR b KQ - 1 9')], 'f8b4', 1000, e); expect(x.after).toBeGreaterThan(WORSE); expect(x.stop).toBeNull();
   });
 });

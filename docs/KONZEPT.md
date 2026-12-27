@@ -7,7 +7,7 @@ Die Karte auf dem Start wählt das Nützlichste, sagt in einem Satz, warum, und 
 1. **Runde:** 8 Aufgaben, gemischt aus fälligen eigenen Fehlern, Eröffnungszügen und neuen Stellungen auf der eigenen Stufe, etwa 5 Minuten.
    Jede vierte Runde gilt den **Schwachstellen**: den beiden Motiven, die gerade am meisten kosten. Eine einzelne lässt sich auf der Seite „Stand“ wählen. Danach geht es gleich weiter: acht Züge ab einer gelösten Aufgabe, mit dem Vorteil, den man dort geholt hat.
 2. **Partie** gegen jemanden, der passt, in drei Arten, die sich abwechseln:
-   - **Übungspartie:** Bei groben Fehlern, die man auf dieser Stufe sehen kann, kommt „Halt“. Der Gegner ist etwas schwächer als man selbst und spielt die Eröffnung, die man zuletzt geübt hat.
+   - **Übungspartie:** Bei jedem groben Fehler, nach dem man schlechter steht, kommt „Halt“. Bleibt es ausgeglichen, nur, wenn man ihn auf dieser Stufe sehen kann und der Grund feststeht. Der Gegner ist etwas schwächer als man selbst und spielt die Eröffnung, die man zuletzt geübt hat.
    - **Wertungspartie:** ohne Hilfe gegen eine feste Stärke. Nur sie ändert die Spielstärke und öffnet Stationen.
    - **Kurzpartie:** acht eigene Züge aus der Mitte einer Partie, mal ausgeglichen, mal mit Vorteil, mal im Nachteil. Wer klare Vorteile oft nicht gewinnt, bekommt mehr davon. Danach kann man zu Ende spielen.
 
@@ -41,13 +41,13 @@ Das Wichtigste an der App. Regeln, nach denen sie kommt:
 - **Als Bild:** Linien zeigen, welche Figur auf welche wirkt, Ringe, wer betroffen ist. Der Satz darunter sagt dasselbe. Vor dem Zug ist nie etwas eingezeichnet.
 - **Nur wenn etwas war:** „Gut gesehen“ gibt es in Partien nur, wenn man einen groben Fehler des Gegners ausnutzt. „Halt“ nur bei eigenen groben Fehlern. Sonst läuft die Partie ohne Unterbrechung.
 - **Geprüft:** Jeder Satz und jede Linie ist aus dem Brett berechnet und mit einer zweiten Schachbibliothek nachgesehen.
-- **Als Klang:** Jede auf Anhieb gelöste Aufgabe ist ein Ton. Am Ende der Runde erklingt, was zusammenkam.
+- **Als Klang:** Jede auf Anhieb gelöste Aufgabe ist ein Ton. Am Ende der Runde erklingt, was zusammenkam. Zwei tiefe, leise Glocken heißen „Nimm dir Zeit“.
 - **Als Fortschritt:** Nach einer Runde für Schwachstellen wachsen die Balken der Motive, in denen man besser geworden ist. Nur die, bei denen das stimmt.
 
 ## Wie es steht und wie lange nachdenken
 Nur in Übungs- und Kurzpartien, nie in Wertungspartien:
 - **Leiste am Rand:** Die eigene Farbe wächst von unten. Sie bewegt sich nur nach eigenen Zügen, so verrät sie nie einen Fehler des Gegners. Bei Halt sinkt sie, nach dem Zurücknehmen steht sie wieder wie vorher.
-- **„Nimm dir Zeit“** steht statt „Du bist am Zug“, wo nach Rechnung mindestens 30 von 100 Leuten der eigenen Stufe einen groben Fehler machen, etwa an jeder achten Stelle. Das Übersehen eines Gewinns zählt genauso wie ein Verlust, also ist nichts verraten. Sonst reichen meist ein paar Sekunden. Eine Uhr gibt es nicht.
+- **„Nimm dir Zeit“** steht auf einem dunklen Schild statt „Du bist am Zug“ und klingt leise, wo nach Rechnung mindestens 30 von 100 Leuten der eigenen Stufe einen groben Fehler machen, etwa an jeder achten Stelle. Das Übersehen eines Gewinns zählt genauso wie ein Verlust, also ist nichts verraten. Sonst reichen meist ein paar Sekunden. Eine Uhr gibt es nicht.
 - **Tipp:** drei je Partie, der Knopf sagt, wie viele noch da sind. Zuerst leuchtet nur die Figur, auf Wunsch kommt der Zug, beides zusammen ist ein Tipp. An derselben Stelle noch einmal ansehen kostet nichts. Halt zählt nicht dazu, er kommt von selbst.
 - **Danach** steht da, wie lange man an solchen Stellen nachgedacht hat und wie lange sonst. Das zählt auch in Wertungspartien, dort aber ohne Hinweis während der Partie.
 
