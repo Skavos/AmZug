@@ -34,7 +34,7 @@ Welche Lektion als Nächstes kommt: zuerst eine, die nicht geklappt hat, dann ei
 
 Üben kann man auf drei Wegen, je Lektion liegen bis zu 60 Stellungen bereit:
 - **In der Lektion** vier Stellungen, bei denen man weiß, worum es geht.
-- **„Weiter üben“** danach: sofort vier andere. Klappt es jetzt, gilt die Lektion als geschafft, sie kommt deshalb aber nicht später wieder.
+- **„Weiter üben“** danach: sofort vier andere. Klappt es jetzt, gilt die Lektion als geschafft. Der Abstand bis zum nächsten Mal wird dadurch nicht länger.
 - **„8 gemischte Aufgaben“** im Kapitel: Stellungen aus allen seinen Lektionen, ohne zu sagen, welche Idee gemeint ist. Danach steht da, welche Lektionen man noch einmal ansehen kann, und diese kommen am nächsten Tag wieder dran.
 
 ## Aufgaben
