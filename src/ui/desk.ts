@@ -1,4 +1,5 @@
 import type { Color } from '../core/chess.ts';
+import { stands } from '../core/scenes.ts';
 import { alt, go, plain, Signal, type Aspect } from './bits.ts';
 import { Board } from './board.ts';
 import { h } from './dom.ts';
@@ -19,11 +20,15 @@ export class Desk {
   private readonly keys = h('div', { class: 'keys' });
   private readonly frame = h('div', { class: 'frame' });
   private readonly below = h('div', { class: 'below' });
+  private readonly gauge: HTMLElement | null;
 
-  constructor(side: Color) {
+  /** `gauge` adds the bar at the edge of the board that shows how the player stands. */
+  constructor(side: Color, gauge = false) {
     if (import.meta.env.DEV) Object.assign(window, { desk: this });
     this.board = new Board(side);
-    this.frame.append(this.board.el);
+    this.gauge = gauge ? h('div', { class: `gauge ${side}`, role: 'img' }, h('i', {})) : null;
+    this.frame.append(...(this.gauge ? [this.gauge] : []), this.board.el);
+    if (gauge) this.frame.classList.add('gauged');
     this.el = h('main', { class: 'desk' }, this.top, this.frame, h('section', { class: 'say', 'aria-live': 'polite' }, this.signal.el, h('div', {}, this.head, this.text, this.below)), this.keys);
   }
   /** The own colour is always at the bottom. */
@@ -31,6 +36,11 @@ export class Desk {
     if (side === this.board.side) return;
     this.board = new Board(side);
     this.frame.replaceChildren(this.board.el);
+  }
+  /** The own colour grows from below, as on the board. Never quite empty or full, the game is not over yet. */
+  stand(points: number): void {
+    this.gauge?.style.setProperty('--p', `${Math.max(3, Math.min(97, Math.round(points)))}%`);
+    this.gauge?.setAttribute('aria-label', `Du stehst ${stands(points)}`);
   }
   say(head: string, text = '', a: Aspect = 'ruhe'): void {
     // New nodes only for new words, so nothing moves when the same thing is said again.

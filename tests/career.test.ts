@@ -14,11 +14,11 @@ describe('Mal gewinnt man, mal verliert man', () => {
       let run = 0;
       for (const [k, g] of games.entries()) { sum += g.score; n++; if (k < 6) first += g.score; run = g.score === 0 ? run + 1 : 0; longest = Math.max(longest, run); }
     }
-    // The aim is a little more than half of the points.
-    expect(sum / n).toBeGreaterThan(0.48); expect(sum / n).toBeLessThan(0.62);
+    // The aim is about two of three points.
+    expect(sum / n).toBeGreaterThan(0.58); expect(sum / n).toBeLessThan(0.74);
     // Fits early on already, and nobody loses endlessly.
-    expect(first / 48).toBeGreaterThan(0.36); expect(first / 48).toBeLessThan(0.74);
-    expect(longest).toBeLessThanOrEqual(7);
+    expect(first / 48).toBeGreaterThan(0.48); expect(first / 48).toBeLessThan(0.84);
+    expect(longest).toBeLessThanOrEqual(5);
   });
   it('ohne Anpassung wäre es deutlich schlechter', () => {
     // The same people against somebody of the strength they named at the start.

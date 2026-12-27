@@ -4,9 +4,9 @@ Schachtraining fürs Handy: kurze Runden mit Aufgaben auf der eigenen Stufe, Par
 
 ## Was die App kann
 
-- **Ein Vorschlag auf dem Start:** das Nützlichste, mit der nächsten Stellung als kleinem Brett. Alles lässt sich auch selbst wählen.
+- **Ein Vorschlag auf dem Start:** das Nützlichste, warum gerade das, und was danach kommt. Alles lässt sich auch selbst wählen.
 - **Runde:** 8 Aufgaben, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt.
-- **Partien:** Übungspartie mit „Halt“ bei groben Fehlern, Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
+- **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
 - **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen.
 - **Eröffnungen, Endspiele, Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
 - **Stand:** Spielstärke, Strecke mit 13 festen Gegnern, was sitzt und was am meisten bringt.
@@ -28,6 +28,7 @@ Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
 | `lichess.ts`, `tasks.ts`, `pack.ts` | Aufgaben machen und auf eine Skala bringen |
 | `scenes.ts` | Stellungen für Kurzpartien |
 | `people.ts`, `heat.ts` | Gegner mit echten Leuten vergleichen |
+| `think.ts` | nachmessen, wo Nachdenken lohnt |
 | `matches.ts`, `habits.ts` | Gegner untereinander messen |
 | `audit.ts`, `advice.ts` | Lösungen und Rat mit einer tieferen Suche nachprüfen |
 | `walk.mjs` | im Browser durch die App gehen |

@@ -44,7 +44,7 @@ export function* played(file: string): Generator<Played> {
   }
 }
 /** The file is a row of packed pieces, each led by twelve bytes that say how long it is. */
-function* rows(path: string): Generator<string> {
+export function* rows(path: string): Generator<string> {
   const f = openSync(path, 'r'), head = Buffer.alloc(12); let pos = 0, rest = '';
   while (readSync(f, head, 0, 12, pos) === 12 && head.readUInt32LE(0) === 0x184d2a50) {
     const size = head.readUInt32LE(8), b = Buffer.alloc(size); if (readSync(f, b, 0, size, pos + 12) < size) break;

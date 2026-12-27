@@ -22,10 +22,10 @@ export type Kind = 'short' | 'practice' | 'rated';
 export const kindOf = (g: { rated: boolean; short?: Short }): Kind => (g.rated ? 'rated' : g.short ? 'short' : 'practice');
 /** What of the learned opening was played in a game: how many moves right, and the first one that was not. */
 export interface Book { right: number; missed?: { id: string; n: number } }
-export interface Game extends Played { book?: Book; short?: Short; tally?: Tally; /** What was still there because a move was taken back after Halt. */ saved?: Role[]; /** Own moves that were taken back. */ back?: number; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
+export interface Game extends Played { /** The learned line the opponent went into. */ lead?: string; /** Half moves before which thinking was worth it, see `care.ts`. */ hard?: number[]; book?: Book; short?: Short; tally?: Tally; /** What was still there because a move was taken back after Halt. */ saved?: Role[]; /** Own moves that were taken back. */ back?: number; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
 /** A mistake taken back after Halt: the number of the half move and what kind it was. */
 export interface Stopped { n: number; cause: Cause }
-export interface Live extends Played { short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
+export interface Live extends Played { lead?: string; hard?: number[]; short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
 export type Doing = 'round' | 'focus' | 'game' | 'opening' | 'ending' | 'classic';
 
 export interface Save {
@@ -100,6 +100,8 @@ export function read(text: string | null): Save | null {
   s.games = s.games.filter((g) => isRecord(g) && Array.isArray(g.moves) && Array.isArray(g.times) && typeof g.start === 'string');
   s.reached = s.reached.filter((x) => isRecord(x) && CAUSES.includes(x.cause) && num(x.before) && num(x.after));
   s.games = s.games.map((g) => { if (!g.tally || (isRecord(g.tally) && isRecord(g.tally.slips) && num(g.tally.own) && num(g.tally.clean) && num(g.tally.given) && num(g.tally.taken))) return g; const { tally: _, ...rest } = g; return rest; });
+  s.games = s.games.map((g) => { if (g.hard === undefined || (Array.isArray(g.hard) && g.hard.every(num))) return g; const { hard: _, ...rest } = g; return rest; });
+  if (isRecord(s.live) && s.live.hard !== undefined && !(Array.isArray(s.live.hard) && s.live.hard.every(num))) s.live = { ...s.live, hard: [] };
   if (!isRecord(s.live) || !Array.isArray(s.live.moves) || !Array.isArray(s.live.times) || !num(s.live.strength)) s.live = null;
   for (const k of ['last', 'pace', 'tasks'] as const) if (!num(s[k])) s[k] = f[k];
   return s;

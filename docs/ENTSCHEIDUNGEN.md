@@ -15,6 +15,12 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Belohnen statt bestrafen, mit sichtbarem Können | Nutzer hat gefragt, die Studien sprechen dafür: Belohntes hält länger, Preise nehmen Lust. |
 | Gegner mit menschlichen Fehlern (Maia) statt gewürfelten | Man übt, was in echten Partien vorkommt. |
 | Übungspartie passt sich an, Wertungspartie nie | Sonst wäre Fortschritt nicht zu sehen. |
+| Übungsgegner etwas schwächer als man selbst (zwei von drei Punkten, vorher gut die Hälfte) | Nutzer: verliert oft und spielt sie darum ungern. Viele hören nach Niederlagen auf, am meisten Spaß macht ein kleiner eigener Vorteil. |
+| Nach einer verlorenen Partie zuerst eine Kurzpartie | wie oben. Die Wertungspartie, die dran war, kommt danach. |
+| In der Übungspartie spielt der Gegner die zuletzt geübte Eröffnung | Nutzer: übt eine, dann kommt eine andere. Die Wertungspartie bleibt gemischt. |
+| Leiste am Rand nur in Übungs- und Kurzpartien und nur nach eigenen Zügen | Nutzer. Schlüge sie nach dem Zug des Gegners aus, wäre sein Fehler verraten. |
+| „Nimm dir Zeit“ an heiklen Stellen, ohne zu sagen, warum | Nutzer: weiß nicht, wie lange er nachdenken soll. Der Hinweis auf die Stelle half in einem Versuch auch danach noch, der Zug selbst nicht. |
+| Der Start sagt, warum etwas dran ist und was danach kommt | Nutzer: fühlt sich nicht gut geführt. |
 | Schwierigkeit der Aufgaben von echten Leuten gemessen (Lichess) | Die Schätzung mit Maia lag um etwa 430 Punkte daneben. |
 | Keine Uhr | Nachdenken verbessert die Züge auf jeder Stufe. |
 | Ein Blau in Stufen, kein Gelb | Nutzer: keine seltsamen Farben. Kreativ ist die Form. |
@@ -34,6 +40,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Abzeichen, Ranglisten, Münzen, Serien | nehmen auf Dauer Lust. Strecke mit festen Gegnern reicht. |
 | Etiketten für jeden Zug der Partie | lenken auf Kleinigkeiten. Höchstens drei Stellen je Partie. |
 | Lange Eröffnungsfolgen auswendig | Partien hängen auf dieser Stufe selten daran, Gegner weichen früh ab |
+| Leiste wie bei chess.com, die sich nach jedem Zug bewegt | verrät Fehler des Gegners und zieht den Blick vom Brett |
+| Empfohlene Bedenkzeit in Sekunden oder eine Uhr in der Übungspartie | Die eigene Messung gibt keine genaue Zahl her, und eine Uhr macht Druck. |
 | Fragen zum Ankreuzen | wirken schwächer als selbst ziehen |
 | Einschätzen, ob jemand nach Niederlagen schlechter spielt („Tilt“) | zwei große Auswertungen widersprechen sich |
 

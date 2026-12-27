@@ -40,14 +40,15 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe. Ausnahme auf Wunsch des Nutzers: die Runde „Schwachstellen“. Dort ist jede vierte Aufgabe etwas anderes.
 3. Keine Serien, Punkte, Münzen, Tagesziele, Erinnerungen, Käufe. Kein Rückstand in Zahlen.
 4. Hilfe zählt nie für die Spielstärke. Nur Wertungspartien zählen.
-5. Der Gegner kennt nur das Brett. Seine Stärke steht vor der Partie fest und ändert sich darin nicht.
+5. Der Gegner kennt nur das Brett. Ausnahme auf Wunsch des Nutzers: In der Übungspartie spielt er die zuletzt geübte Eröffnung (`lead`). Seine Stärke steht vor der Partie fest und ändert sich darin nicht.
 6. Keine fremden Server, kein Tracking, CSP nicht lockern. Einzige Ausnahme: die Sicherung in die eigene Nextcloud über Klarheits eingebettete Seite, nur in eine Richtung.
 7. Keine Uhr im Training. Nachdenken hilft auf jeder Stufe.
 
 ## Am Zug: was der Nutzer will
 - **Die Rückmeldung ist das Wichtigste.** Sie muss stimmen, einen Grund nennen und zur Stufe passen: Empfohlen wird der gute Zug, den Leute knapp über der eigenen Stufe finden, nicht der erste des Motors.
 - **Belohnen mit echtem Können:** gelernte Züge, Stationen, weniger Fehler als sonst. Gestiegene Spielstärke steht am Ende einer Partie, gesunkene nicht. Die Zahl auf dem Start stimmt trotzdem immer.
-- **Ein Vorschlag, aber alles frei wählbar**, auch die Eröffnungen. Die Karte auf dem Start wählt das Nützlichste und zeigt schon die nächste Stellung.
+- **Ein Vorschlag, aber alles frei wählbar**, auch die Eröffnungen. Die Karte auf dem Start wählt das Nützlichste, sagt in einem wahren Satz, warum (`reason` in `words.ts`), und zeigt schon die nächste Stellung. In der Tafel stehen „jetzt“ und „danach“.
+- **Übungspartien sollen Lust machen:** etwa zwei von drei Punkten, nach einer Niederlage etwas Kurzes. Die Leiste am Rand zeigt, wie man steht, aber nur ohne Wertung und nur nach eigenen Zügen. „Nimm dir Zeit“ steht, wo viele einen groben Fehler machen (`care.ts`), und verrät nie, ob Chance oder Gefahr.
 - **Der Rückblick gehört zu jeder Partie:** höchstens drei Stellen, jede selbst zu lösen, danach kommen sie als Aufgaben wieder.
 - **Ein Vorsatz zur Zeit**, gegen den häufigsten Fehler.
 - **Rückmeldung als Bild, Satz und Klang:** Linien und Ringe zeigen, wer auf wen wirkt, genau bei dem Zug, um den es geht. „Gut gesehen“ in Partien nur, wenn man einen groben Fehler des Gegners ausnutzt.

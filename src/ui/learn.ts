@@ -15,7 +15,7 @@ import { engines } from './engines.ts';
 import { playOpening } from './game.ts';
 import { end } from './round.ts';
 import { sound } from './sound.ts';
-import { colour, metIn, offer, toMove } from './words.ts';
+import { because, colour, metIn, offer, toMove } from './words.ts';
 
 const uciFrom = (pos: Chess, san: string): string => uciOf(pos, parseSan(pos, san) as NormalMove);
 
@@ -208,9 +208,9 @@ export async function drill(app: App, id?: string): Promise<void> {
     if (slips && it.n < 3) queue.splice(Math.min(1, queue.length), 0, { ...it, n: it.n + 1 }); else sound('frei');
     await wait(450); if (!open()) return;
   }
-  const s = did(app.save, 'opening', Date.now()), good = [...first.values()].filter(Boolean).length, x = next(s, Date.now()), f = offer(s, x);
+  const s = did(app.save, 'opening', Date.now()), good = [...first.values()].filter(Boolean).length, x = next(s, Date.now());
   app.store(s); sound('station');
   app.show('ergebnis', h('main', { class: 'end' },
     h('section', { class: 'result' }, flaps(`${good} von ${first.size}`, '', 'word'), h('p', {}, 'Zügen auf Anhieb gewusst'), wagons(marks), h('p', {}, good < first.size ? 'Was gefehlt hat, kommt morgen wieder.' : 'Das nächste Mal bringt an einem anderen Tag am meisten.')),
-    h('div', { class: 'keys' }, go(f.start, () => app.do(x), `${f.detail}, etwa ${f.minutes} Min.`), alt('Noch einmal', () => app.do({ do: 'drill', ...(id ? { id } : {}) })), plain('Genug für jetzt', () => app.home()))));
+    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, Date.now())), alt('Noch einmal', () => app.do({ do: 'drill', ...(id ? { id } : {}) })), plain('Genug für jetzt', () => app.home()))));
 }

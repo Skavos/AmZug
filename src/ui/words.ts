@@ -2,8 +2,9 @@ import type { Color } from '../core/chess.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { stationById } from '../core/foes.ts';
+import { isDue } from '../core/memory.ts';
 import { OPENINGS } from '../core/openings.ts';
-import { openingLesson, runs, type Met, type Step } from '../core/plan.ts';
+import { coming, lead, nextStation, openingLesson, runs, sideNext, type Met, type Step } from '../core/plan.ts';
 import type { Kind, Save } from '../core/save.ts';
 import { SHORT } from '../core/scenes.ts';
 import { NAME } from '../core/why.ts';
@@ -40,3 +41,39 @@ export function offer(s: Save, x: Step): { detail: string; minutes: number; star
     case 'classic': return { detail: classicName(x.id), minutes: 6, start: 'Meisterpartie spielen' };
   }
 }
+
+const COUNT = ['', '', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht'];
+const many = (n: number, one: string, more: string): string => (n === 1 ? one : `${COUNT[n] ?? n} ${more}`);
+/**
+ * Why this step is the one to take now, in one sentence. Everything is read from what is stored, `tests/guide.test.ts`
+ * looks whether it is true.
+ */
+export function reason(s: Save, x: Step, now: number): string {
+  const g = s.games.at(-1);
+  switch (x.do) {
+    case 'place': return 'Danach passen Aufgaben und Gegner zu dir.';
+    case 'resume': return `Deine Partie gegen ${foeName(s.live?.foe ?? '')} läuft noch.`;
+    case 'look': return g?.stops?.some((y) => y.turning) ? 'Hier kippte deine letzte Partie.' : many(g?.stops?.length ?? 1, 'Eine Stelle aus deiner letzten Partie.', 'Stellen aus deiner letzten Partie.');
+    case 'round': {
+      const back = coming(s, now), own = back.filter((id) => id[0] === 'm').length;
+      return own ? many(own, 'Ein Fehler aus deinen Partien kommt wieder.', 'Fehler aus deinen Partien kommen wieder.') : back.length ? many(back.length, 'Eine Aufgabe von früher kommt wieder.', 'Aufgaben von früher kommen wieder.') : 'Neue Stellungen, passend zu deiner Stärke.';
+    }
+    case 'focus': return `${x.motifs.map((m) => NAME[m]).join(' und ')} ${x.motifs.length === 1 ? 'kostet' : 'kosten'} dich gerade am meisten.`;
+    case 'game': {
+      if (x.kind === 'rated') return nextStation(s)?.id === x.foe ? `Gewinnst du, gehört dir die Station ${foeName(x.foe)}.` : 'Zeigt, wie stark du gerade bist.';
+      if (x.kind === 'short') return g?.score === 0 ? 'Etwas Kurzes nach dieser Partie, mit Hilfe.' : 'Aus der Mitte einer Partie, mit Hilfe.';
+      const o = lead(s, sideNext(s), now);
+      return o ? `Mit Hilfe und deiner Eröffnung ${o.opening.name}.` : 'Mit Hilfe ausprobieren, was du geübt hast.';
+    }
+    case 'opening': {
+      const l = openingLesson(s, x.id, x.line);
+      if (l && g?.book?.missed && l.nodes.some((n) => n.id === g.book!.missed!.id)) return 'In deiner letzten Partie fehlte dir hier ein Zug.';
+      return l?.met ? metIn(l.met) : l?.fresh ? many(l.fresh, 'Ein neuer Zug, mit Grund.', 'neue Züge, jeder mit Grund.') : 'Damit sie sitzt, wenn sie vorkommt.';
+    }
+    case 'drill': return many(runs(s, now, x.id).reduce((n, y) => n + y.due, 0), 'Ein gelernter Zug ist wieder dran.', 'gelernte Züge sind wieder dran.').replace(/^0 .*/, 'Damit sie sitzen, wenn sie vorkommen.');
+    case 'ending': return s.endings[x.id] && isDue(s.endings[x.id]!.slip, now) ? 'Dieses Endspiel ist wieder dran.' : g && g.moves.length > 70 ? 'Deine letzte Partie war lang. Da zählt das Endspiel.' : 'Neu, und passend zu deiner Stärke.';
+    case 'classic': return 'Du suchst die Züge eines Meisters.';
+  }
+}
+/** The same with the time it takes, where that is not written beside it. */
+export const because = (s: Save, x: Step, now: number): string => `${reason(s, x, now)} Etwa ${offer(s, x).minutes}\u00a0Min.`;

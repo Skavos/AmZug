@@ -142,6 +142,35 @@ describe.runIf(HAS)('Am Handy', () => {
     await p.locator('[data-is=zeigen]').tap(); await p.waitForTimeout(250); expect(await say(p)).toMatch(/Dame/);
     await p.locator('[data-is=zurueck]').tap(); await mine(p); expect(await moves(p)).toEqual([]); expect(await p.evaluate(() => Object.keys((window as any).app.save.cards).filter((k) => k.startsWith('m:')).length)).toBeGreaterThan(0);
   }));
+  it('die Leiste bewegt sich nur nach eigenen Zügen, sinkt bei Halt und steht nach dem Zurücknehmen wieder wie vorher', () => on(async (p) => {
+    const bar = (): Promise<number> => p.evaluate(() => parseFloat((document.querySelector('.gauge') as HTMLElement).style.getPropertyValue('--p')));
+    await settle(p); await live(p, START, { moves: 'e2e4 e7e5 d1f3 d7d6'.split(' ') }); await mine(p); await p.waitForTimeout(1500); const before = await bar();
+    await move(p, 'f3f6'); await p.waitForSelector('[data-is=zurueck]'); expect(await bar()).toBeLessThan(before - 20);
+    await p.locator('[data-is=zurueck]').tap(); await mine(p); expect(await bar()).toBe(before); expect(await say(p)).toMatch(/^Nimm dir Zeit/);
+    // The answer must not move it, whatever it is worth.
+    await move(p, 'b1c3'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 5); const mineIs = await bar();
+    await p.waitForFunction(() => (window as any).app.save.live.moves.length === 6); await mine(p); expect(await bar()).toBe(mineIs);
+    expect(await p.locator('.gauge').getAttribute('aria-label')).toMatch(/^Du stehst (klar )?(besser|schlechter|ausgeglichen)$/);
+    // The same again after closing the app.
+    await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'resume' }); }); await mine(p); await p.waitForTimeout(1500); expect(Math.abs(await bar() - mineIs)).toBeLessThan(6);
+  }));
+  it('in der Wertungspartie gibt es weder Leiste noch „Nimm dir Zeit“, auch an einer heiklen Stelle', () => on(async (p) => {
+    const trap = { moves: 'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 b8d7 c4d5 e6d5'.split(' '), hard: [10] };
+    await settle(p); await live(p, START, trap); await mine(p); expect(await say(p)).toMatch(/^Nimm dir Zeit/); expect(await p.locator('.gauge').count()).toBe(1);
+    await live(p, START, { ...trap, rated: true }); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug/); expect(await p.locator('.gauge').count()).toBe(0);
+  }));
+  it('wer eine Eröffnung geübt hat, bekommt sie in der nächsten Übungspartie, mit der passenden Farbe', () => on(async (p) => {
+    await settle(p);
+    const { name, side, path } = await p.evaluate(async () => {
+      const a = (window as any).app, at = (window as any).part, P = await at('src/core/plan.ts'), { OPENINGS } = await at('src/core/openings.ts'), o = OPENINGS.find((x: any) => x.side === 'black' && !x.choice) ?? OPENINGS.find((x: any) => x.side === 'black'), nodes = P.lineNodes(a.save, o, 0);
+      a.store(P.did(nodes.reduce((s: any, n: any) => P.learned(s, n, true, Date.now() + 1000), a.save), 'opening', Date.now())); a.do({ do: 'game', foe: 'karin', kind: 'practice' });
+      return { name: o.name, side: o.side, path: nodes.at(-1).path as string[] };
+    });
+    expect(await p.locator('main').innerText()).toContain(name); await p.locator('.go').tap();
+    for (let i = 1; i < path.length; i += 2) { await p.waitForFunction((i) => (window as any).app.save.live?.moves.length === i, i); await mine(p); await move(p, path[i]!); }
+    await p.waitForFunction((n) => (window as any).app.save.live?.moves.length >= n, path.length); expect((await moves(p)).slice(0, path.length)).toEqual(path);
+    expect(await p.evaluate(() => (window as any).app.save.live.side)).toBe(side);
+  }));
   it('in der Wertungspartie kommt keiner', () => on(async (p) => { await settle(p); await live(p, 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5Q2/PPPP1PPP/RNB1KBNR w KQkq - 0 3', { rated: true }); await mine(p); expect(await p.locator('[data-is=tipp]').count()).toBe(0); await move(p, 'f3f6'); await p.waitForFunction(() => (window as any).app.save.live.moves.length > 0, null, { timeout: 5000 }); }));
   it('eine Kurzpartie endet nach acht eigenen Zügen mit einer Auswertung', () => on(async (p) => {
     await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'game', foe: 'karin', kind: 'short' })); await p.getByText('Kurzpartie').first().tap();

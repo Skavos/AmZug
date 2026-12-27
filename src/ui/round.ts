@@ -12,7 +12,7 @@ import { h } from './dom.ts';
 import { SHORT } from '../core/scenes.ts';
 import { playable, playOn } from './game.ts';
 import { addNote, newTune, playTune } from './sound.ts';
-import { offer } from './words.ts';
+import { because, offer } from './words.ts';
 
 /** A round that is already chosen, so its first position can be shown on the start page. */
 export interface Ready { key: string; show: (Item & { k: 'task' }) | null; items: Item[] }
@@ -78,8 +78,8 @@ function grown(name: string, was: number, now: number, level: number): HTMLEleme
 /** The foot of every ending: what comes next, or enough for now. */
 interface Other { start: string; detail: string; minutes: number; run: () => void }
 export function end(app: App, ...all: (HTMLElement | Other | null)[]): void {
-  const x = next(app.save, Date.now()), own = all.find((y): y is Other => y !== null && 'run' in y), o = own ?? offer(app.save, x), top = all.filter((y): y is HTMLElement => y instanceof HTMLElement);
-  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => { if (own) own.run(); else app.do(x); }, `${o.detail}, etwa ${o.minutes} Min.`), plain('Genug für jetzt', () => app.home()))));
+  const x = next(app.save, Date.now()), own = all.find((y): y is Other => y !== null && 'run' in y), o = own ?? offer(app.save, x), sub = own ? `${own.detail}, etwa ${own.minutes} Min.` : because(app.save, x, Date.now()), top = all.filter((y): y is HTMLElement => y instanceof HTMLElement);
+  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => { if (own) own.run(); else app.do(x); }, sub), plain('Genug für jetzt', () => app.home()))));
 }
 
 /** First start: one question, ten tasks, then a place on the line. */

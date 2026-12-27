@@ -14,6 +14,8 @@
 | Sind die Endspiele gewonnen oder zu halten? | Tiefe Suche | `content.test.ts` |
 | Stimmt „du stehst besser“ am Anfang einer Kurzpartie? | Tiefe Suche | `scenes.test.ts` |
 | Hält der Rat auch einem zweiten Blick stand? | Ein Motor, der sich irrt, darf keinen falschen Rat auslösen | `judge.test.ts` |
+| Stimmt, was auf dem Start als Grund dasteht? | Zahl der Fehler, Station, Eröffnung und „danach“ werden an vielen Spielständen nachgezählt | `guide.test.ts` |
+| Steht „Nimm dir Zeit“ an den richtigen Stellen? | Rechnung gegen das, was echte Leute dort taten, siehe unten | `guide.test.ts`, `tools/think.ts` |
 | Stimmt der Rückblick nach ganzen Partien? | 18 Partien von 700 bis 1700, danach tiefer nachgerechnet. Sechs davon laufen bei jedem Test mit | `truth.test.ts` |
 
 **Gemessen am 24. Dezember 2026** (Punkte: So viele von 100 holen Menschen im Schnitt aus einer Stellung.)
@@ -23,6 +25,20 @@
 - Halt: in diesen Stellungen 25 Mal, davon kein Mal zu Unrecht, in 480 früheren 62 Mal, ebenso. Kein grober Fehler ging ohne Halt durch.
 - Würde tieferes Rechnen den Rat verbessern? Kaum: An den fünf Stellungen mit 10 bis 11 Punkten änderte ein tieferer Kontrollblick nichts. Eine durchgehend tiefere Suche (16 statt 13 Halbzüge) half bei zweien und dauerte drei- bis viermal so lange.
 - **Gefunden und behoben:** In einer von 240 Stellungen riet die App zu einem Zug, der die Dame verliert. Der Motor hatte Reste früherer Suchen im Speicher. Jetzt beginnt jede Suche leer, und jeder Rat und jeder Halt wird aus der Sicht des Gegners gegengeprüft. In den nächsten 240 Stellungen lag der Rat nur in zwei fast leeren, verlorenen Endspielen daneben.
+
+**„Nimm dir Zeit“, gemessen am 27. Dezember 2026** an 3082 zufälligen Stellungen aus echten Partien (Lichess, Schnellschach, Stärke 700 bis 1700). Risiko heißt: So viele von 100 Leuten dieser Stufe machen dort nach Rechnung der App einen groben Fehler.
+
+| Risiko | Anteil der Stellungen | wirklich grobe Fehler | Bedenkzeit (Mitte) |
+|---|---|---|---|
+| unter 5 | 66 % | 4 % | 7 Sek. |
+| 5 bis 15 | 13 % | 14 % | 8 Sek. |
+| 15 bis 25 | 6 % | 28 % | 10 Sek. |
+| 25 bis 35 | 3 % | 28 % | 11 Sek. |
+| 35 bis 50 | 5 % | 42 % | 12 Sek. |
+| über 50 | 6 % | 52 % | 11 Sek. |
+
+- Die Grenze liegt bei 30: Das sind 12 % der Stellungen, 46 von 100 Leuten machten dort einen groben Fehler, sonst 8. Diese Stellungen enthalten 45 % aller groben Fehler, gut die Hälfte passiert also anderswo.
+- Mehr Zeit an heiklen Stellen: unter 10 Sekunden 50 % grobe Fehler, 10 bis 40 Sekunden 41 %, darüber 48 %. Der Zufall macht je Wert 4 bis 8 aus, ein Beweis ist das nicht. In ruhigen Stellungen waren es unter 10 Sekunden 3,5 %, danach nicht weniger.
 
 ## Stimmt die Spielstärke?
 | Frage | Wie geprüft | Wo |
@@ -51,10 +67,10 @@ Die Einstufung nimmt nur Aufgaben, deren Schwierigkeit an echten Leuten gemessen
 Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so verhält, wie es die Studien nahelegen, mit simulierten Leuten über Wochen und Monate (`plan`, `career`, `weak`, `aim`, `repertoire`):
 - Die Einstufung mit zehn Aufgaben liegt meist gut 100 Punkte neben der wahren Stärke. Wer sich vorher um 600 verschätzt, wird fast so gut gefunden (165 daneben, vorher 250).
 - Etwa drei von vier neuen Aufgaben gelingen, auch wenn jemand besser wird.
-- Die Spielstärke folgt: Wer in vier Monaten 210 Punkte besser wird, sieht davon im Schnitt 130, neun von zehn sehen einen klaren Anstieg. Schneller ginge nur mit größeren Sprüngen nach jeder Partie.
+- Die Spielstärke folgt: Wer in vier Monaten 210 Punkte besser wird, sieht davon im Schnitt 130, gut acht von zehn sehen einen klaren Anstieg. Schneller ginge nur mit größeren Sprüngen nach jeder Partie.
 - Fehler kommen nach einem Tag wieder, dann seltener. Nach drei Wochen Pause wartet kein Berg.
 - Die genannten Schwachstellen sind die wirklichen, und wer sie übt, wird dort schneller besser als mit gemischten Runden.
-- In Übungspartien holt man zwischen einem und zwei Dritteln der Punkte. Nach zwei Niederlagen wird der Gegner leichter.
+- In Übungs- und Kurzpartien holt man etwa zwei von drei Punkten, mehr als fünf Niederlagen in Folge gab es nie. Nach zwei Niederlagen wird der Gegner leichter. Die Spielstärke steigt dabei fast genauso schnell wie mit den stärkeren Gegnern vorher (131 gegen 139 Punkte in vier Monaten, 48 Verläufe, der Unterschied ist kleiner als der Zufall).
 - Der Vorsatz trifft den häufigsten Fehler oder den zweiten und sagt selten „geschafft“, wenn sich nichts geändert hat.
 - Gelernte Eröffnungszüge sitzen nach drei Monaten auch in Partien.
 - Die empfohlene Eröffnung kam wirklich in so vielen Partien vor, wie dasteht (60 zufällige Verläufe).
@@ -76,5 +92,5 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 `words.test.ts`: ein Wort je Sache, eine Liste aller Knöpfe, keine Werbewörter, kein Lob, kein Tadel, kein Druck, kurze Sätze, Lesbarkeitsindex LIX unter 40, jedes eigene Wort wird dort erklärt, wo es zuerst steht, jede Studie der App steht auch in `GRUNDLAGEN.md`.
 
 ## Hält es am Handy?
-- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung.
+- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie.
 - `offline.test.ts`: die fertige App, danach ist der Server weg. Einstufung und Partie laufen trotzdem. Keine fremde Adresse wird gefragt, der erste Aufruf braucht im langsamen Mobilfunknetz unter drei Sekunden.

@@ -2,7 +2,7 @@ import { HABIT, habits } from '../core/aim.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { stationById, STATIONS } from '../core/foes.ts';
-import { classicFor, depthFor, endingFor, endingReach, gameNext, inGames, known, lineNodes, next, openClassics, openingLesson, partnerFor, reached, repertoire, runs, taste, weak, type Step } from '../core/plan.ts';
+import { classicFor, depthFor, endingFor, endingReach, gameNext, inGames, known, lineNodes, next, nextAfter, openClassics, openingLesson, partnerFor, reached, repertoire, runs, taste, weak, type Step } from '../core/plan.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { shown } from '../core/rating.ts';
 import { dayOf } from '../core/memory.ts';
@@ -17,7 +17,7 @@ import { cloudButton, cloudLine } from './cloud.ts';
 import { h, svg } from './dom.ts';
 import { choose, playOpening } from './game.ts';
 import { CREDITS, STUDIES, TRUST } from './studies.ts';
-import { colour, COURSE, foeName, GAME, metIn, moves, offer, openingName, result } from './words.ts';
+import { colour, COURSE, foeName, GAME, metIn, moves, offer, openingName, reason, result } from './words.ts';
 
 /** The number is only turned over when it has changed since the last look. */
 let last: string | null = null;
@@ -40,7 +40,7 @@ export function home(app: App): HTMLElement {
   ];
   const later = ENDINGS.find((e) => e.from > endingReach(s));
   const names = { round: 'Runde', focus: 'Schwachstellen', game: 'Partie', opening: 'Eröffnungen', ending: 'Endspiele', classic: 'Meisterpartien' } as Record<string, string>;
-  const lit = step.do === 'resume' || step.do === 'look' ? 'game' : step.do === 'drill' ? 'opening' : step.do;
+  const rowOf = (x: Step | null): string | null => (!x ? null : x.do === 'resume' || x.do === 'look' ? 'game' : x.do === 'drill' ? 'opening' : x.do), lit = rowOf(step), soon = rowOf(nextAfter(s, step, now));
   const what = JSON.stringify(step), fresh = what !== shownStep; shownStep = what;
   return h('main', { class: 'home' },
     h('header', {}, h('h1', {}, 'Am Zug'), cloudButton(() => app.settings()), h('button', { class: 'icon', 'aria-label': 'Einstellungen', onclick: () => app.settings() }, svg(ICON.gear))),
@@ -48,15 +48,15 @@ export function home(app: App): HTMLElement {
     lineStrip(s, () => app.line()),
     h('nav', { class: `departures ${fresh ? 'neu' : ''}`, 'aria-label': 'Üben' }, rows.map(([k, x, to], i) => {
       const f = x && offer(s, x);
-      return h('button', { class: k === lit ? 'lit' : '', style: `--d:${i * 35}ms`, disabled: k === 'focus' && !x, onclick: to }, h('b', {}, names[k]!), h('small', {}, f ? `${f.minutes} Min.` : ''), h('span', {}, f ? (k === 'opening' && op?.met ? `${f.detail}, kam zuletzt vor` : f.detail) : k === 'focus' ? 'Zeigen sich nach ein paar Runden' : k === 'ending' && later ? `Das nächste ab Stärke ${later.from}` : k === 'classic' && openClassics(s) < CLASSICS.length ? 'Die nächste kommt mit der nächsten Station' : 'Alles gelernt'));
+      return h('button', { class: k === lit ? 'lit' : '', style: `--d:${i * 35}ms`, disabled: k === 'focus' && !x, onclick: to }, h('b', {}, names[k]!), h('small', {}, f ? `${k === lit ? 'jetzt, ' : k === soon ? 'danach, ' : ''}${f.minutes} Min.` : ''), h('span', {}, f ? (k === 'opening' && op?.met ? `${f.detail}, kam zuletzt vor` : f.detail) : k === 'focus' ? 'Zeigen sich nach ein paar Runden' : k === 'ending' && later ? `Das nächste ab Stärke ${later.from}` : k === 'classic' && openClassics(s) < CLASSICS.length ? 'Die nächste kommt mit der nächsten Station' : 'Alles gelernt'));
     })),
     // A whole game takes a while. Whoever has only a few minutes finds a short one right beside it.
     h('div', { class: 'keys' }, waiting(app, step), step.do === 'game' && step.kind !== 'short' ? plain('Kurzpartie, 4 Min.', () => app.do({ ...step, foe: partnerFor(s).id, kind: 'short' })) : null));
 }
 /** The main action with the position that is waiting behind it, so one is already thinking before the first tap. */
 function waiting(app: App, step: Step): HTMLElement {
-  const o = offer(app.save, step), key = go(o.start, () => app.do(step), `${o.detail}, etwa ${o.minutes} Min.`), pic = h('span', { class: 'pic' });
-  key.classList.add('next'); key.prepend(pic);
+  const key = go(offer(app.save, step).start, () => app.do(step), reason(app.save, step, Date.now())), pic = h('span', { class: 'pic' });
+  key.classList.add('next'); key.prepend(pic); if (step.do !== 'resume') key.append(h('small', {}, 'Am besten jetzt'));
   void ahead(app, step).then((x) => { if (x) pic.append(x); }, () => undefined);
   return key;
 }

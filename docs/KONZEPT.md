@@ -3,13 +3,15 @@
 ## Der Kreislauf
 Jeder Schritt ist gezieltes Üben (deliberate practice): **ein klares Ziel, ein eigener Versuch, sofort eine Antwort mit Grund, noch einmal, dann gleich anwenden.**
 
-Die Karte auf dem Start wählt das Nützlichste und zeigt schon die Stellung, die als Nächstes kommt. Antippen, und sie wird zum großen Brett:
+Die Karte auf dem Start wählt das Nützlichste, sagt in einem Satz, warum, und zeigt schon die Stellung, die als Nächstes kommt. In der Tafel darüber steht, was „jetzt“ und was „danach“ dran ist. Wer immer nur unten drückt, geht also den empfohlenen Weg. Antippen, und sie wird zum großen Brett:
 1. **Runde:** 8 Aufgaben, gemischt aus fälligen eigenen Fehlern, Eröffnungszügen und neuen Stellungen auf der eigenen Stufe, etwa 5 Minuten.
    Jede vierte Runde gilt den **Schwachstellen**: den beiden Motiven, die gerade am meisten kosten. Eine einzelne lässt sich auf der Seite „Stand“ wählen. Danach geht es gleich weiter: acht Züge ab einer gelösten Aufgabe, mit dem Vorteil, den man dort geholt hat.
 2. **Partie** gegen jemanden, der passt, in drei Arten, die sich abwechseln:
-   - **Übungspartie:** Bei groben Fehlern, die man auf dieser Stufe sehen kann, kommt „Halt“. Der Gegner ist genau so stark, wie es gerade hilft.
+   - **Übungspartie:** Bei groben Fehlern, die man auf dieser Stufe sehen kann, kommt „Halt“. Der Gegner ist etwas schwächer als man selbst und spielt die Eröffnung, die man zuletzt geübt hat.
    - **Wertungspartie:** ohne Hilfe gegen eine feste Stärke. Nur sie ändert die Spielstärke und öffnet Stationen.
    - **Kurzpartie:** acht eigene Züge aus der Mitte einer Partie, mal ausgeglichen, mal mit Vorteil, mal im Nachteil. Wer klare Vorteile oft nicht gewinnt, bekommt mehr davon. Danach kann man zu Ende spielen.
+
+   Nach einer verlorenen Partie ist zuerst eine Kurzpartie dran, dann das, was sonst gekommen wäre.
 3. **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen. Danach kommen sie als Aufgaben wieder. Davor steht eine Bilanz: grobe Fehler und übersehene Angriffe in dieser Partie, daneben, wie viele es sonst bei gleich vielen Zügen sind. So sieht man, was besser war, auch wenn die Partie verloren ging. Auf Wunsch geht es ab dieser Stelle noch einmal weiter.
 4. Dazwischen, wenn es passt: eine neue **Eröffnung**, ein **Endspiel**, eine **Meisterpartie**.
 
@@ -42,10 +44,16 @@ Das Wichtigste an der App. Regeln, nach denen sie kommt:
 - **Als Klang:** Jede auf Anhieb gelöste Aufgabe ist ein Ton. Am Ende der Runde erklingt, was zusammenkam.
 - **Als Fortschritt:** Nach einer Runde für Schwachstellen wachsen die Balken der Motive, in denen man besser geworden ist. Nur die, bei denen das stimmt.
 
+## Wie es steht und wie lange nachdenken
+Nur in Übungs- und Kurzpartien, nie in Wertungspartien:
+- **Leiste am Rand:** Die eigene Farbe wächst von unten. Sie bewegt sich nur nach eigenen Zügen, so verrät sie nie einen Fehler des Gegners. Bei Halt sinkt sie, nach dem Zurücknehmen steht sie wieder wie vorher.
+- **„Nimm dir Zeit“** steht statt „Du bist am Zug“, wo nach Rechnung mindestens 30 von 100 Leuten der eigenen Stufe einen groben Fehler machen, etwa an jeder achten Stelle. Das Übersehen eines Gewinns zählt genauso wie ein Verlust, also ist nichts verraten. Sonst reichen meist ein paar Sekunden. Eine Uhr gibt es nicht.
+- **Danach** steht da, wie lange man an solchen Stellen nachgedacht hat und wie lange sonst. Das zählt auch in Wertungspartien, dort aber ohne Hinweis während der Partie.
+
 ## Passend schwer
 - Das Modell schätzt das Können insgesamt und für jedes Motiv, mit Unsicherheit. Neue Aufgaben werden so gewählt, dass etwa 75 von 100 gelingen, bevorzugt bei schwachen und wichtigen Motiven. Fallen schätzt es für sich, denn man kann das eine besser als das andere.
 - Wie schwer eine Chance ist, haben Leute auf Lichess gezeigt, die sie gelöst haben. Die Zahl ist auf die Skala der Partien umgerechnet, damit Aufgaben, Gegner und Spielstärke zusammenpassen.
-- In Übungs- und Kurzpartien folgt die Stärke des Gegners den Ergebnissen, so dass man gut die Hälfte der Punkte holt. Ab der zweiten Niederlage in Folge wird er etwas leichter. In Wertungspartien ist sie fest, sonst wäre Fortschritt nicht zu sehen.
+- In Übungs- und Kurzpartien folgt die Stärke des Gegners den Ergebnissen, so dass man etwa zwei von drei Punkten holt. Ab der zweiten Niederlage in Folge wird er etwas leichter. In Wertungspartien ist sie fest, sonst wäre Fortschritt nicht zu sehen.
 - **Der empfohlene Zug passt zur Stufe:** Unter allen guten Zügen nennt die App den, den Leute knapp über der eigenen Stufe am ehesten finden. Nicht den ersten des Motors, wenn der nur einem Großmeister einfällt.
 
 ## Fortschritt
