@@ -1,6 +1,6 @@
 import { after, fenOf, keyOf, other, parseSan, read as readFen, START, uciOf, type Chess, type Color, type NormalMove } from './chess.ts';
 import { pack, unpack, type Bank } from './bank.ts';
-import { LESSONS, type Lesson as Basic, type Place } from './basics.ts';
+import { CHAPTERS, LESSONS, type Lesson as Basic, type Place } from './basics.ts';
 import { CLASSICS } from './classics.ts';
 import { ENDINGS } from './endings.ts';
 import { STATIONS, stationById, type Station } from './foes.ts';
@@ -421,7 +421,7 @@ function remember(s: Save, g: Pick<Game, 'start' | 'moves' | 'side'>, b: Book | 
 /** Positions to solve in one lesson. */
 export const TRIES = 4;
 /** What a lesson says against a kind of mistake in the player's own games. */
-const AGAINST: Partial<Record<Cause, string[]>> = { offered: ['wert', 'gedeckt'], overlooked: ['drohung'], unguarded: ['gedeckt'], mate: ['luft', 'rochade'], answer: ['drohung'], missed: ['forcieren'] };
+const AGAINST: Partial<Record<Cause, string[]>> = { offered: ['wert', 'gedeckt'], overlooked: ['drohung'], unguarded: ['gedeckt'], mate: ['luft', 'rochade'], answer: ['drohung'], missed: ['ungedeckt', 'gabel', 'forcieren'] };
 /**
  * The next lesson: what is due, then what helps against the own mistakes, then the first new one. They stand in the
  * order in which one builds on the other, those that ask for more strength wait.
@@ -429,25 +429,47 @@ const AGAINST: Partial<Record<Cause, string[]>> = { offered: ['wert', 'gedeckt']
 export function basicFor(s: Save, now: number): string | null {
   const fit = LESSONS.filter((l) => l.from <= endingReach(s)), open = (id: string): boolean => fit.some((l) => l.id === id) && !s.basics[id];
   const due = fit.filter((l) => { const x = s.basics[l.id]; return x && isDue(x.slip, now); }), fresh = against(s).find(open) ?? fit.find((l) => open(l.id))?.id;
-  // What did not work yet comes first. Apart from that new and known ones take turns, otherwise repeating would leave no room for the rest.
-  const last = Object.values(s.basics).sort((a, b) => b.slip.last - a.slip.last)[0], poor = due.find((l) => !s.basics[l.id]!.done);
+  // What did not work the last time comes first. Apart from that new and known ones take turns, otherwise repeating would leave no room for the rest.
+  const last = Object.values(s.basics).sort((a, b) => b.slip.last - a.slip.last)[0], poor = due.find((l) => { const x = s.basics[l.id]!; return !x.done || x.slip.due - dayOf(x.slip.last) <= 1; });
   return poor?.id ?? (last && last.slip.n > 1 && fresh ? fresh : due[0]?.id ?? fresh ?? null);
 }
 /** Lessons against the most frequent mistake in the own games. */
 export const against = (s: Save): string[] => { const c = s.aim?.cause ?? habits(s.games).find((x) => x.now >= 0.5)?.cause; return (c && AGAINST[c]) ?? []; };
-/** After a lesson: most of it right on the first try, and it comes back much later. `at` is where it goes on next time. */
+/**
+ * After a lesson: most of it right on the first try, and it comes back much later. `at` is where it goes on next time.
+ * More of it on the same day is practice: it can be managed by that, but it comes back no later for it.
+ */
 export function based(s: Save, id: string, right: number, of: number, at: number, now: number): Save {
-  const old = s.basics[id], good = right >= of - 1;
-  return { ...s, basics: { ...s.basics, [id]: { slip: review(old?.slip ?? null, good ? 'right' : 'missed', now), done: (old?.done ?? 0) + +good, at } } };
+  const old = s.basics[id], good = right >= of - 1, again = old !== undefined && dayOf(old.slip.last) === dayOf(now);
+  return { ...s, basics: { ...s.basics, [id]: { slip: again ? old.slip : review(old?.slip ?? null, good ? 'right' : 'missed', now), done: again ? Math.max(old.done, +good) : (old?.done ?? 0) + +good, at } } };
 }
+/** One name for a position of a lesson, whatever else the file holds. Kept in `seen` beside the tasks. */
+export function placeKey(p: Place): string { let h = 5381; for (const c of `${p.lesson} ${p.fen.split(' ')[0]}`) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0; return `b:${h.toString(36)}`; }
+export const showed = (s: Save, list: readonly Place[], now: number): Save => ({ ...s, seen: { ...s.seen, ...Object.fromEntries(list.map((p) => [placeKey(p), dayOf(now)])) } });
 /**
  * The positions of a lesson that come next, from easy to hard, and where it goes on after them. The first time it starts
- * where about three of four succeed at this strength. After the last one it begins again.
+ * where about three of four succeed at this strength. What was there already comes only when nothing new is left.
  */
 export function placesOf(s: Save, all: readonly Place[], id: string, n = TRIES): { list: Place[]; at: number } {
   const own = all.filter((p) => p.lesson === id), fit = own.findIndex((p) => p.level > s.skill.all.m - 250), at = s.basics[id]?.at ?? Math.max(0, Math.min(fit < 0 ? own.length : fit, own.length - 3 * TRIES));
-  return { list: Array.from({ length: Math.min(n, own.length) }, (_, i) => own[(at + i) % own.length]!), at: at + n };
+  const turn = own.map((_, i) => ({ p: own[(at + i) % own.length]!, i })), fresh = turn.filter((x) => s.seen[placeKey(x.p)] === undefined), list = [...fresh, ...turn.filter((x) => !fresh.includes(x))].slice(0, n);
+  return { list: list.map((x) => x.p), at: at + Math.max(n, ...list.map((x) => x.i + 1)) };
 }
+/**
+ * Eight positions from all lessons of a chapter, and nobody says which lesson it is about: to see that is what a game
+ * asks for. Those that fit the strength and were not there yet, never two of a lesson in a row.
+ */
+export function mixOf(s: Save, all: readonly Place[], chapter: string, r: Rng, n = ROUND): Place[] {
+  const c = CHAPTERS.find((x) => x.id === chapter)!, fit = c.lessons.filter((l) => l.from <= endingReach(s)), out: Place[] = [], old = (p: Place): number => +(s.seen[placeKey(p)] !== undefined) * 5000 + Math.abs(p.level - (s.skill.all.m - 200));
+  const left = new Map((fit.length > 1 ? fit : c.lessons).map((l) => [l.id, all.filter((p) => p.lesson === l.id).sort((a, b) => old(a) - old(b))]));
+  while (out.length < n && [...left.values()].some((x) => x.length)) for (const id of shuffle([...left.keys()], r)) {
+    const own = left.get(id)!; if (out.length >= n || !own.length || (out.at(-1)?.lesson === id && [...left].some(([k, x]) => k !== id && x.length))) continue;
+    out.push(...own.splice(Math.floor(r() * Math.min(6, own.length)), 1));
+  }
+  return out;
+}
+/** Lessons that did not work among the others come back tomorrow, as far as they were there already. */
+export const shaky = (s: Save, ids: readonly string[], now: number): Save => ({ ...s, basics: Object.fromEntries(Object.entries(s.basics).map(([id, x]) => [id, ids.includes(id) ? { ...x, slip: review(x.slip, 'missed', now) } : x])) });
 
 // ---- Endgames and famous games ----
 /** The first ones are for everybody, the harder ones wait until one is strong enough. */
@@ -520,7 +542,7 @@ const rated = (s: Save, now: number): Save['rating'] => (s.last ? rested(s.ratin
 // ---- What comes next ----
 export type Step =
   | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'round' } | { do: 'focus'; motifs: Motif[] } | { do: 'game'; foe: string; kind: Kind }
-  | { do: 'opening'; id: string; line?: number } | { do: 'drill'; id?: string } | { do: 'basic'; id: string } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
+  | { do: 'opening'; id: string; line?: number } | { do: 'drill'; id?: string } | { do: 'basic'; id: string; /** Only further positions, right after the lesson. */ more?: true } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
 /**
  * The one button. A round to warm up, a game, a look back at it, and now and then something new. After a game that ended
  * in an endgame an endgame fits, after one that went wrong early an opening does.

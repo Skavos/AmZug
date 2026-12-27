@@ -8,7 +8,7 @@ Schachtraining fürs Handy: Aufgaben auf der eigenen Stufe, Grundlagen in kurzen
 - **Aufgaben:** acht auf einmal, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt. Bevor sie ausgehen, holt die App neue nach.
 - **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
 - **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen.
-- **Grundlagen:** sechs Kapitel von den Figuren bis zu den Endspielen, jede Lektion eine Idee mit Stellungen aus echten Partien.
+- **Grundlagen:** sieben Kapitel von den Figuren bis zu den Endspielen, jede Lektion eine Idee mit Stellungen aus echten Partien, dazu gemischte Aufgaben je Kapitel.
 - **Eröffnungen und Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
 - **Stand:** Spielstärke, Strecke mit 13 festen Gegnern, was sitzt und was am meisten bringt.
 - **Sicherung:** als Datei, oder von selbst in die eigene Nextcloud, wenn Klarheit im selben Browser verbunden ist.

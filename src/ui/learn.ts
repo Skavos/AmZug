@@ -1,9 +1,9 @@
 import { after, ending, fenOf, keyOf, parseSan, read, say, START, uciOf, type Chess, type NormalMove } from '../core/chess.ts';
-import { CHAPTERS, lessonById } from '../core/basics.ts';
+import { CHAPTERS, lessonById, type Place } from '../core/basics.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { GOOD, judge, points } from '../core/judge.ts';
-import { based, basicFor, did, ended, known, learned, next, openingLesson, partnerFor, placesOf, quizOf, recalled, runs, TRIES, type Item } from '../core/plan.ts';
+import { based, basicFor, did, ended, known, learned, mixOf, next, openingLesson, partnerFor, placesOf, quizOf, recalled, runs, shaky, showed, TRIES, type Item } from '../core/plan.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { readLine } from '../core/repertoire.ts';
 import { SHORT } from '../core/scenes.ts';
@@ -76,26 +76,46 @@ export async function opening(app: App, id: string, line?: number): Promise<void
   app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go('Gleich damit spielen', () => playOpening(app, id, l.line), `${SHORT} Züge ab hier gegen ${foe.name}, etwa 4 Min.`), plain('Genug für jetzt', () => app.home()))));
 }
 
-/**
- * A lesson of the basics: the idea with one example, then positions from real games to find it in. When it comes back it
- * starts with the positions, by then the idea has to come from memory.
- */
-export async function basic(app: App, id: string): Promise<void> {
-  const l = lessonById(id)!, all = await app.places(), first = !app.save.basics[id]?.done, { list, at } = placesOf(app.save, all, id, TRIES + +first), items = list.map((place): Item & { k: 'basic' } => ({ k: 'basic', id: `b:${id}`, lesson: l, place, back: !first }));
-  const chapter = CHAPTERS.find((c) => c.lessons.includes(l))!, show = first ? items.shift() : undefined, d = new Desk(quizOf(show ?? items[0]!).side), marks: Wagon[] = items.map(() => 'offen'), open = app.board(d.el, l.name, d.top, () => app.chapter(chapter.id)), label = (x: Node): void => d.top.lastElementChild!.replaceChildren(x);
-  newTune();
-  if (show) { label(h('b', {}, 'Beispiel')); await example(d, show, open); if (!open()) return; }
+/** Positions one after the other, with the carriages at the top right. Null when somebody has left. */
+async function series(d: Desk, items: readonly (Item & { k: 'basic' })[], open: () => boolean): Promise<Wagon[] | null> {
+  const marks: Wagon[] = items.map(() => 'offen'), label = (x: Node): void => d.top.lastElementChild!.replaceChildren(x);
   for (const [i, it] of items.entries()) {
     marks[i] = 'jetzt'; label(wagons(marks));
     await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; if (good) addNote(); label(wagons(marks, undefined, i)); });
-    if (!open()) return;
+    if (!open()) return null;
   }
-  const good = marks.filter((x) => x === 'gut').length, enough = good >= items.length - 1, now = Date.now(), s = did(based(app.save, id, good, items.length, at, now), 'basic', now), x = next(s, now), on = basicFor(s, now);
+  return marks;
+}
+const itemOf = (place: Place, back: boolean): Item & { k: 'basic' } => ({ k: 'basic', id: `b:${place.lesson}`, lesson: lessonById(place.lesson)!, place, back });
+const tally = (marks: readonly Wagon[], note: string | null): HTMLElement => h('section', { class: 'result' }, flaps(`${marks.filter((x) => x === 'gut').length} von ${marks.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), note ? h('p', {}, note) : null);
+
+/**
+ * A lesson of the basics: the idea with one example, then positions from real games to find it in. When it comes back it
+ * starts with the positions, by then the idea has to come from memory. `more` are further ones right after it.
+ */
+export async function basic(app: App, id: string, more = false): Promise<void> {
+  const l = lessonById(id)!, all = await app.places(), first = !more && !app.save.basics[id]?.done, { list, at } = placesOf(app.save, all, id, TRIES + +first), items = list.map((x) => itemOf(x, !first));
+  const chapter = CHAPTERS.find((c) => c.lessons.includes(l))!, show = first ? items.shift() : undefined, d = new Desk(quizOf(show ?? items[0]!).side), open = app.board(d.el, l.name, d.top, () => app.chapter(chapter.id));
+  newTune();
+  if (show) { d.top.lastElementChild!.replaceChildren(h('b', {}, 'Beispiel')); await example(d, show, open); if (!open()) return; }
+  const marks = await series(d, items, open); if (!marks) return;
+  const good = marks.filter((x) => x === 'gut').length, enough = good >= items.length - 1, now = Date.now(), s = did(showed(based(app.save, id, good, items.length, at, now), list, now), 'basic', now), x = next(s, now), on = basicFor(s, now);
   app.store(s); playTune();
-  app.show('ergebnis', h('main', { class: 'end' },
-    h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), enough ? null : h('p', {}, 'Diese Lektion kommt bald noch einmal, mit anderen Stellungen.')),
+  app.show('ergebnis', h('main', { class: 'end' }, tally(marks, enough ? null : 'Diese Lektion kommt bald noch einmal, mit anderen Stellungen.'),
     h('section', {}, h('h2', {}, l.name), h('ul', {}, l.rules.map((y) => h('li', {}, y)))),
-    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), on && on !== id && !(x.do === 'basic' && x.id === on) ? alt('Nächste Lektion', () => app.do({ do: 'basic', id: on })) : null, plain('Genug für jetzt', () => app.home()))));
+    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), alt('Weiter üben', () => app.do({ do: 'basic', id, more: true })), on && on !== id && !(x.do === 'basic' && x.id === on) ? alt('Nächste Lektion', () => app.do({ do: 'basic', id: on })) : null, plain('Genug für jetzt', () => app.home()))));
+}
+
+/** Eight positions from all lessons of a chapter. What did not work is named afterwards, never before. */
+export async function mixed(app: App, id: string): Promise<void> {
+  const c = CHAPTERS.find((x) => x.id === id)!, list = mixOf(app.save, await app.places(), id, app.rng), items = list.map((x) => itemOf(x, true)), d = new Desk(quizOf(items[0]!).side), open = app.board(d.el, c.name, d.top, () => app.chapter(id));
+  newTune();
+  const marks = await series(d, items, open); if (!marks) return;
+  const now = Date.now(), poor = c.lessons.filter((l) => list.some((p, i) => p.lesson === l.id && marks[i] !== 'gut')), s = did(showed(shaky(app.save, poor.map((l) => l.id), now), list, now), 'basic', now), x = next(s, now);
+  app.store(s); playTune();
+  app.show('ergebnis', h('main', { class: 'end' }, tally(marks, null),
+    poor.length ? h('section', {}, h('h2', {}, 'Noch einmal ansehen'), h('div', { class: 'list' }, poor.map((l) => h('button', { class: 'row', onclick: () => app.do({ do: 'basic', id: l.id }) }, h('b', {}, l.name))))) : null,
+    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), plain('Genug für jetzt', () => app.home()))));
 }
 
 /** An endgame against perfect defence. First on one's own, the rules come when they are needed. */

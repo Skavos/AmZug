@@ -82,9 +82,23 @@ describe.runIf(HAS)('Am Handy', () => {
     }
     await p.waitForSelector('.end'); const t = (await p.locator('.end').innerText()).replace(/\s+/g, ' '); expect(t).toContain('Die Grundreihe ist die Reihe, auf der der König am Anfang steht.'); expect(await p.locator('.flaps').first().getAttribute('aria-label')).toBe('3 von 4');
     const b = await p.evaluate(() => (window as any).app.save); expect(b.basics.grundreihe).toMatchObject({ done: 1 }); expect(b.done.at(-1).k).toBe('basic');
+    // Whoever wants more of it gets more at once, without the example.
+    const seen = await p.evaluate(() => Object.keys((window as any).app.save.seen).filter((x) => x.startsWith('b:')).length); expect(seen).toBe(5); await p.getByText('Weiter üben').tap(); await ready(p); expect(await say(p)).toMatch(/am Zug$/);
     // The next time there are other positions, and no example any more.
     const was = await p.evaluate(() => (window as any).app.save.basics.grundreihe.at); await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'basic', id: 'grundreihe' }); }); await ready(p); expect(was).toBeGreaterThanOrEqual(4); expect(await say(p)).toMatch(/am Zug$/);
   }), 60_000);
+  it('gemischte Aufgaben eines Kapitels: vorher steht nicht da, worum es geht, danach, was man noch einmal ansehen kann', () => on(async (p) => {
+    await settle(p); await p.evaluate(() => (window as any).app.chapter('motive')); await p.getByText('8 gemischte Aufgaben').tap(); const names = ['Gabel', 'Fesselung', 'Spieß', 'Abzug', 'Verteidiger', 'fangen', 'Opfer'], ids = new Set<string>(); let poor = '';
+    for (let n = 0; n < 8; n++) {
+      await ready(p); expect(await say(p)).toMatch(/^(Weiß|Schwarz) am Zug$/); const top = await p.locator('.board, main').first().innerText(); for (const x of names) expect(top).not.toContain(x);
+      const a = await answers(p), l = await p.evaluate(() => (window as any).quiz.it.lesson); ids.add(l.id);
+      if (n === 1) { poor = l.name; await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); await p.locator('[data-is=loesung]').tap(); } else await move(p, a.right);
+      await p.waitForSelector('[data-is=weiter]'); await p.locator('[data-is=weiter]').tap(); await p.waitForTimeout(250);
+    }
+    await p.waitForSelector('.end'); expect(ids.size).toBeGreaterThan(4); expect(await p.locator('.flaps').first().getAttribute('aria-label')).toBe('7 von 8'); expect(await p.locator('.end .row').allInnerTexts()).toEqual([poor]);
+    // From there straight into the lesson, and after it more of the same.
+    await p.locator('.end .row').tap(); await p.waitForFunction(() => document.querySelector('.go')?.textContent?.startsWith('Beispiel zeigen'));
+  }), 90_000);
   it('neue Aufgaben werden geholt, bevor sie ausgehen, bleiben auf dem Handy und gehen auch ohne Netz', () => on(async (p) => {
     await settle(p); const have = (): Promise<string[]> => p.evaluate(async () => (await (await caches.open('amzug-nachschub')).keys()).map((r) => r.url.split('/').at(-1)!));
     const count = (): Promise<number> => p.evaluate(async () => (await (window as any).app.bank()).all.filter((t: any) => t.extra).length);

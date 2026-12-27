@@ -38,6 +38,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | „8 Aufgaben“ statt „Runde“ | Nutzer: „Runde starten“ sagt nicht, was kommt. Im Code heißt es weiter `round`. |
 | Grundlagen mit Kapiteln, Endspiele sind eines davon | Nutzer: Kapitel wie bei Chess.com. Der Start behält sechs Zeilen und passt weiter auf einen Bildschirm. |
 | Stellungen der Grundlagen aus echten Partien, nur wo die Idee wirklich der beste Zug ist | Gebaute Beispiele zeigen eine Regel, aber nicht, wann sie gilt. |
+| Kapitel „Motive“ (Gabel, Fesselung, Spieß, Abzug, Verteidiger schlagen, Figur fangen, Opfer), dazu ungedeckte Figuren und Umwandeln | Nutzer: drei Lektionen im Kapitel sind zu wenig. Die Motive kamen in den Aufgaben vor, wurden aber nirgends erklärt. |
+| „Weiter üben“ nach einer Lektion und „8 gemischte Aufgaben“ je Kapitel | Nutzer: Übungsaufgaben zu den Lektionen. Gemischt, weil einem in der Partie auch niemand sagt, welche Idee gerade passt. |
 | Neue und geschaffte Lektionen wechseln sich ab | Sonst füllten Wiederholungen nach wenigen Wochen jeden Platz, und die hinteren Kapitel kämen nie. |
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen, und nie ein alter Stand über einem neuen. |
 

@@ -53,7 +53,7 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 - **Ein Vorsatz zur Zeit**, gegen den häufigsten Fehler.
 - **Rückmeldung als Bild, Satz und Klang:** Linien und Ringe zeigen, wer auf wen wirkt, genau bei dem Zug, um den es geht. „Gut gesehen“ in Partien nur, wenn man einen groben Fehler des Gegners ausnutzt.
 - **Immer neue Aufgaben:** Falsch Gelöstes kommt genau einmal wieder, danach derselbe Trick in neuen Stellungen (`trickOf`). Von acht sind höchstens zwei alte. Der Nachschub reicht, bevor etwas ausgeht (`stock.ts`).
-- **Grundlagen in Kapiteln**, jede Lektion eine Idee, wenige kurze Regeln, dann selbst ziehen in Stellungen aus echten Partien (`basics.ts`). Eine Regel steht nur dort, wo der gemeinte Zug wirklich der beste ist.
+- **Grundlagen in Kapiteln**, jede Lektion eine Idee, wenige kurze Regeln, dann selbst ziehen in Stellungen aus echten Partien (`basics.ts`). Eine Regel steht nur dort, wo der gemeinte Zug wirklich der beste ist. Zum Üben gibt es „Weiter üben“ (dieselbe Lektion) und „8 gemischte Aufgaben“ (ganzes Kapitel, ohne die Idee zu nennen).
 - **Eröffnungen:** wenige, jeder Zug mit Grund, erst ansehen, dann aus dem Kopf, dann gleich damit spielen. Die eigenen Partien bestimmen, welche Linie als Nächstes kommt.
 - **Kreativ ist die Form, nicht die Farbe.** Schlicht, aber nicht langweilig.
 

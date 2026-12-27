@@ -38,7 +38,7 @@ h1 { font-size: 30px; line-height: 1.1; } h2 { font-size: 20px; line-height: 1.2
 .alt { min-height: 48px; padding: 6px 14px; border: 1.5px solid var(--edge); border-radius: 10px; text-align: center; } .alt:active { background: var(--plate); }
 .plain { min-height: 48px; padding: 6px 12px; text-align: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .keys { margin-top: auto; padding-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
-.keys .go, .keys > :only-child, .keys .go + :last-child, .keys > p { grid-column: 1 / -1; }
+.keys .go, .keys > :only-child, .keys .go + :last-child, .keys .go:first-child ~ :last-child:nth-child(even), .keys > p { grid-column: 1 / -1; }
 
 /* ---- Flaps ---- */
 .flaps { display: inline-flex; gap: 3px; background: var(--board); padding: 5px; border-radius: 8px; width: max-content; max-width: 100%; }

@@ -110,7 +110,7 @@ export function opening(app: App, id: string): HTMLElement {
 export function basics(app: App): HTMLElement {
   const s = app.save, now = Date.now(), pick = basicFor(s, now), en = endingFor(s, now), step: Step | null = pick ? { do: 'basic', id: pick } : en ? { do: 'ending', id: en } : null;
   const row = (name: string, have: number, of: number, what: string, lit: boolean, to: () => void): HTMLElement => h('button', { class: `row ${lit ? 'lit' : ''}`, onclick: to }, h('b', {}, name), h('span', {}, `${have} von ${of} ${what}`), have === of ? svg(ICON.check, 'tick') : meter(have, of));
-  return h('main', { class: 'page' }, bar('Grundlagen', () => app.home()), h('p', { class: 'lead' }, 'Jede Lektion ist eine Idee, die du in Stellungen aus echten Partien suchst.'),
+  return h('main', { class: 'page' }, bar('Grundlagen', () => app.home()), h('p', { class: 'lead' }, 'Jede Lektion erklärt eine Idee. Danach suchst du sie selbst, in Stellungen aus echten Partien.'),
     h('div', { class: 'list' }, CHAPTERS.map((c) => row(c.name, c.lessons.filter((l) => s.basics[l.id]?.done).length, c.lessons.length, 'Lektionen', c.lessons.some((l) => l.id === pick), () => app.chapter(c.id))),
       row('Endspiele', ENDINGS.filter((e) => s.endings[e.id]?.done).length, ENDINGS.length, 'Endspielen', !pick && en !== null, () => app.endings())),
     step ? h('div', { class: 'keys' }, go(offer(s, step).start, () => app.do(step), because(s, step, now))) : null);
@@ -121,7 +121,7 @@ export function chapter(app: App, id: string): HTMLElement {
   const s = app.save, c = CHAPTERS.find((x) => x.id === id)!, now = basicFor(s, Date.now()), step = c.lessons.find((l) => l.id === now) ?? c.lessons.find((l) => !s.basics[l.id]), pick = step?.id;
   return h('main', { class: 'page' }, bar(c.name, () => app.basics()), h('p', { class: 'lead' }, c.about),
     h('div', { class: 'list' }, c.lessons.map((l) => { const x = s.basics[l.id], t = state(s, x, l.from); return h('button', { class: `row ${l.id === pick ? 'lit' : ''}`, onclick: () => app.do({ do: 'basic', id: l.id }) }, h('b', {}, l.name), t ? h('span', {}, `${t[0]!.toUpperCase()}${t.slice(1)}`) : null, x?.done ? svg(ICON.check, 'tick') : null); })),
-    step ? h('div', { class: 'keys' }, go('Lektion starten', () => app.do({ do: 'basic', id: step.id }), step.name)) : null);
+    h('div', { class: 'keys' }, step ? go('Lektion starten', () => app.do({ do: 'basic', id: step.id }), step.name) : null, step ? alt('8 gemischte Aufgaben', () => app.mixed(id)) : go('8 gemischte Aufgaben', () => app.mixed(id), 'Aus allen Lektionen dieses Kapitels')));
 }
 export function endings(app: App): HTMLElement {
   const s = app.save, pick = endingFor(s, Date.now());

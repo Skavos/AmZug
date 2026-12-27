@@ -3,7 +3,8 @@
  * (both CC0, https://database.lichess.org). Taken are moves that good players really played, that carry out the idea of a
  * lesson, and that the engine confirms: hardly anything else is as good, and nothing is won by a trick.
  * `node tools/basics.ts find <games.pgn.zst> <spots.jsonl> <seconds>`, then `check <spots.jsonl> <out.jsonl> <seconds>`,
- * `mates <pool.jsonl> <out.jsonl>` for the mates, and `write <out.jsonl> …`. No names, no games leave this script.
+ * `mates <pool.jsonl> <out.jsonl>` for the mates, `motifs <chances.jsonl> <out.jsonl>` for the motifs, `prove <proof.jsonl> <seconds> <out.jsonl> …` looks at the chosen ones once
+ * more and far deeper, and `write <proof.jsonl> <out.jsonl> …` keeps what held. No names, no games leave this script.
  */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -18,19 +19,39 @@ import type { Raw } from './lichess.ts';
 import { played } from './people.ts';
 import { levelOf, NETS } from './tasks.ts';
 
-const OUT = new URL('../public/grundlagen.tsv', import.meta.url), EACH = 40, MOST = 6000;
+const OUT = new URL('../public/grundlagen.tsv', import.meta.url), EACH = 60, MOST = 6000;
 interface Spot { id: string; lesson: string; fen: string; last: string; uci: string }
 export interface Found { id: string; lesson: string; fen: string; last: string; good: string[]; line: string[]; level: number; /** Share of the other moves that are clearly worse. */ sharp: number }
 const lines = (f: string): string[] => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean) : []);
 const MATES = ['helfer', 'grundreihe', 'gespann'], TRICK = 'forcieren';
+/** Lessons about a motif take tasks that were checked already (`tools/more.ts check`). */
+const MOTIFS = ['ungedeckt', 'gabel', 'fesselung', 'spiess', 'abzug', 'verteidiger', 'gefangen', 'opfer', 'umwandeln'], BAND = 200, PER = 14;
 
 /** Lessons that are about taking or about mate. */
-const TAKES = ['wert', 'abtausch', ...MATES, TRICK];
+const TAKES = ['wert', 'abtausch', ...MATES, TRICK, ...MOTIFS];
+
+/** What a deep search says: the good moves that really are, the one meant first. Empty when that one is not. */
+interface Proof { id: string; good: string[] }
+/** The clearest positions of every lesson. */
+function chosen(files: string[]): Map<string, Found[]> {
+  const all = files.flatMap(lines).map((l) => JSON.parse(l) as Found & { no?: string }).filter((x) => !x.no), out = new Map<string, Found[]>();
+  for (const l of LESSONS) {
+    // One per game, and where the move takes a piece by the way, that would be the reason for it and not the lesson.
+    const seen = new Set<string>();
+    out.set(l.id, all.filter((x) => {
+      if (x.lesson !== l.id) return false;
+      const pos = after(read(x.fen), x.last), game = x.id.split('.')[0]!, k = keyOf(pos), to = pos.board.get(moveOf(pos, x.good[0]!).to);
+      if (seen.has(k) || seen.has(game) || (to && to.color !== pos.turn && to.role !== 'pawn' && !TAKES.includes(l.id))) return false;
+      seen.add(k); seen.add(game); return true;
+    }).sort((a, b) => b.sharp - a.sharp || (a.id < b.id ? -1 : 1)));
+  }
+  return out;
+}
 
 if (isMainThread && import.meta.main) {
   const [what, from, to, secs] = process.argv.slice(2) as [string, string, string, string?], stop = Date.now() + Number(secs ?? 60) * 1000;
   if (what === 'find') {
-    const n: Record<string, number> = {}, out: string[] = [], seen = new Set<string>(), list = LESSONS.filter((l) => !MATES.includes(l.id) && l.id !== TRICK); let g = 0;
+    const n: Record<string, number> = {}, out: string[] = [], seen = new Set<string>(), list = LESSONS.filter((l) => ![...MATES, TRICK, ...MOTIFS].includes(l.id)); let g = 0;
     for (const x of played(from)) {
       if (Date.now() > stop) break;
       if (Math.min(x.white, x.black) < 1500) continue;
@@ -77,23 +98,49 @@ if (isMainThread && import.meta.main) {
       if (x.moves.length === 4 && inGames(x.rating) < 1500) { const line = x.moves.slice(1); if (lessonById(TRICK)!.see(pos, line) && achieves(pos, line).some((c) => c.k === 'fork' || c.k === 'skewer' || c.k === 'discovered')) say(TRICK, line); }
     }
     writeFileSync(to, out.join('\n') + '\n'); console.log(n);
+  } else if (what === 'motifs') {
+    // Alike many from every band of difficulty, with the idea in the very first move and the win soon after.
+    const out: string[] = [], n: Record<string, number> = {};
+    for (const l of lines(from)) {
+      const x = JSON.parse(l) as { id: string; no?: string; fen: string; line: string[]; need: number; level: number }; if (x.no || x.need > 2 || x.level < 300 || x.level >= 1700) continue;
+      const pos = after(read(x.fen), x.line[0]!), line = x.line.slice(1), hit = MOTIFS.find((id) => lessonById(id)!.see(pos, line)), key = `${hit}-${Math.floor((x.level - 300) / BAND)}`;
+      if (!hit || (n[key] ?? 0) >= PER) continue;
+      // Not all alike: a king that takes, a queen that forks and a pawn that promotes at once are by far the most common.
+      const role = pos.board.getRole(moveOf(pos, line[0]!).from), same = (hit === 'ungedeckt' && role === 'king') || (hit === 'gabel' && role === 'queen') || (hit === 'umwandeln' && line[0]!.length === 5);
+      if (same) { if ((n[`${key}+`] ?? 0) >= PER / 3) continue; n[`${key}+`] = (n[`${key}+`] ?? 0) + 1; }
+      n[key] = (n[key] ?? 0) + 1; out.push(JSON.stringify({ id: `${x.id}.${hit}`, lesson: hit, fen: x.fen, last: x.line[0]!, good: [line[0]!], line, level: x.level, sharp: 1 } satisfies Found));
+    }
+    writeFileSync(to, out.join('\n') + '\n'); console.log(Object.fromEntries(MOTIFS.map((id) => [id, Array.from({ length: 7 }, (_, i) => n[`${id}-${i}`] ?? 0).join(' ')])));
+  } else if (what === 'prove') {
+    const end = Date.now() + Number(to) * 1000, done = new Set(lines(from).map((l) => (JSON.parse(l) as Proof).id)), open = [...chosen(process.argv.slice(5)).values()].flatMap((x) => x.slice(0, EACH + 10).map((y, i) => ({ y, i }))).sort((a, b) => a.i - b.i).map((x) => x.y).filter((x) => !done.has(x.id)); let next = 0, bad = 0;
+    await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 4) }, () => new Promise<void>((ok) => {
+      const t = new Worker(new URL(import.meta.url), { workerData: { prove: true } });
+      t.on('message', (m: Proof | null) => { if (m) { appendFileSync(from, JSON.stringify(m) + '\n'); if (!m.good.length) bad++; } t.postMessage(Date.now() < end ? open[next++] ?? null : null); });
+      t.on('exit', () => ok());
+    })));
+    console.log(`${Math.min(next, open.length)} nachgesehen, ${bad} halten nicht, offen ${Math.max(0, open.length - next)}`);
   } else if (what === 'write') {
-    const all = process.argv.slice(3).flatMap(lines).map((l) => JSON.parse(l) as Found & { no?: string }).filter((x) => !x.no), out: string[] = [], n: Record<string, number> = {};
-    for (const l of LESSONS) {
-      // One per game, and where the move takes a piece by the way, that would be the reason for it and not the lesson.
-      const seen = new Set<string>(), mine = all.filter((x) => {
-        if (x.lesson !== l.id) return false;
-        const pos = after(read(x.fen), x.last), game = x.id.split('.')[0]!, k = keyOf(pos), to = pos.board.get(moveOf(pos, x.good[0]!).to);
-        if (seen.has(k) || seen.has(game) || (to && to.color !== pos.turn && to.role !== 'pawn' && !TAKES.includes(l.id))) return false;
-        seen.add(k); seen.add(game); return true;
-      });
-      // The clearest ones, then from easy to hard.
-      const kept = mine.sort((a, b) => b.sharp - a.sharp || (a.id < b.id ? -1 : 1)).slice(0, EACH).sort((a, b) => a.level - b.level);
-      n[l.id] = kept.length;
-      for (const x of kept) out.push([l.id, x.fen, x.last, x.good.join(' '), x.line.slice(0, l.id === TRICK ? 9 : 1).join(' '), x.level].join('\t'));
+    const proofs = new Map(lines(from).map((l) => { const x = JSON.parse(l) as Proof; return [x.id, x] as const; })), out: string[] = [], n: Record<string, number> = {};
+    for (const [id, list] of chosen(process.argv.slice(4))) {
+      const kept = list.flatMap((x) => { const p = proofs.get(x.id); return p?.good.length ? [{ ...x, good: p.good }] : []; }).slice(0, EACH).sort((a, b) => a.level - b.level);
+      n[id] = kept.length;
+      for (const x of kept) out.push([id, x.fen, x.last, x.good.join(' '), x.line.slice(0, id === TRICK || MOTIFS.includes(id) ? 9 : 1).join(' '), x.level].join('\t'));
     }
     writeFileSync(OUT, out.join('\n') + '\n'); console.log(n);
   }
+} else if (!isMainThread && (workerData as { prove?: boolean } | null)?.prove) {
+  const sf = new Stock({ Hash: 64 });
+  parentPort!.on('message', (x: Found | null) => {
+    if (!x) { sf.quit(); process.exit(0); }
+    void (async () => {
+      // A move that gives mate at once needs no search.
+      const pos = after(read(x.fen), x.last), mates = x.good.filter((m) => after(pos, m).isCheckmate());
+      if (mates.includes(x.good[0]!)) return { id: x.id, good: mates };
+      const best = win((await sf.lines(fenOf(pos), 'nodes 500000'))[0]!.cp), each = await sf.lines(fenOf(pos), 'nodes 500000', x.good.length, x.good), off = (m: string): number => best - win(each.find((a) => a.uci === m)?.cp ?? -9999);
+      return { id: x.id, good: off(x.good[0]!) < 3.5 ? x.good.filter((m) => off(m) < GOOD) : [] };
+    })().then((m) => parentPort!.postMessage(m satisfies Proof));
+  });
+  parentPort!.postMessage(null);
 } else if (!isMainThread && (workerData as { basics?: boolean } | null)?.basics) {
   const net = await maia(...NETS), sf = new Stock({ Hash: 32 }), W = win;
   const check = async (x: Spot): Promise<{ found?: Found; why?: string }> => {

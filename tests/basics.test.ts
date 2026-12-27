@@ -2,11 +2,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Chess as Other, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { after, fenOf, moves, read } from '../src/core/chess.ts';
-import { LESSONS, lessonById, readPlaces, type Place } from '../src/core/basics.ts';
+import { CHAPTERS, LESSONS, lessonById, readPlaces, type Place } from '../src/core/basics.ts';
 import { ENDINGS } from '../src/core/endings.ts';
 import { dayOf } from '../src/core/memory.ts';
 import { reason } from '../src/ui/words.ts';
-import { against, based, basicFor, placesOf, TRIES } from '../src/core/plan.ts';
+import { against, based, basicFor, mixOf, placeKey, placesOf, shaky, showed, TRIES } from '../src/core/plan.ts';
+import { rng } from '../src/core/rng.ts';
 import { fresh, read as readSave, type Save } from '../src/core/save.ts';
 import { newSkill } from '../src/core/skill.ts';
 import { win } from '../src/core/win.ts';
@@ -47,6 +48,10 @@ describe('Was die Lektionen sagen, sieht auch eine zweite Schachbibliothek', () 
   const pawns = (x: Other, c: Color): Square[] => x.findPiece({ type: 'p', color: c }), king = (x: Other, c: Color): Square => x.findPiece({ type: 'k', color: c })[0]!;
   const side = (q: string, f: number, r: number): Square | null => { const x = FILES[FILES.indexOf(q[0]!) + f], y = Number(q[1]) + r; return x && y >= 1 && y <= 8 ? `${x}${y}` as Square : null; };
   const free = (x: Other, q: Square, c: Color, own: boolean): boolean => { const up = c === 'w' ? 1 : -1, before = (s: Square): boolean => (Number(s[1]) - Number(q[1])) * up > 0; return !pawns(x, foeOf(c)).some((s) => Math.abs(FILES.indexOf(s[0]!) - FILES.indexOf(q[0]!)) <= 1 && before(s)) && (!own || !pawns(x, c).some((s) => s[0] === q[0] && before(s))); };
+  const THE: Record<PieceSymbol, string> = { p: 'der Bauer', n: 'der Springer', b: 'der Läufer', r: 'der Turm', q: 'die Dame', k: 'der König' }, xy = (q: string): [number, number] => [FILES.indexOf(q[0]!), Number(q[1])];
+  /** The squares between two on one line, and the first piece behind the second one. */
+  const between = (p: string, q: string): string[] => { const [a, b] = xy(p), [c, d] = xy(q), n = Math.max(Math.abs(c - a), Math.abs(d - b)); return (c - a) % n || (d - b) % n ? [] : Array.from({ length: n - 1 }, (_, i) => `${FILES[a + ((c - a) / n) * (i + 1)]}${b + ((d - b) / n) * (i + 1)}`); };
+  const behind = (x: Other, p: string, q: string): { color: Color; type: PieceSymbol } | undefined => { const [a, b] = xy(p), [c, d] = xy(q); for (let t: Square | null = side(q, Math.sign(c - a), Math.sign(d - b)); t; t = side(t, Math.sign(c - a), Math.sign(d - b))) { const y = x.get(t); if (y) return y; } return undefined; };
   /** What has to be true on the board for the sentence of each lesson. */
   const TRUE: Record<string, (e: Eye) => boolean> = {
     wert: ({ a, b, to, from }) => VALUE[a.get(to)!.type] - VALUE[a.get(from)!.type] >= 2 && b.moves({ verbose: true }).some((m) => m.to === to),
@@ -72,10 +77,20 @@ describe('Was die Lektionen sagen, sieht auch eine zweite Schachbibliothek', () 
     // The threat is a capture that the opponent could have made next, and that he can no longer make without losing something.
     drohung: ({ a, foe, s }) => { const x = new Other(a.fen().replace(` ${a.turn()} `, ` ${foe} `).replace(/ [a-h][36] /, ' - ')), san = s.replace(/^Der Gegner drohte /, '').split('. ')[0]!.replace(/[SLTDK]/, (c) => ({ S: 'N', L: 'B', T: 'R', D: 'Q', K: 'K' })[c]!); return x.moves().map((m) => m.replace(/[+#]/, '')).includes(san.replace(/[+#]/, '')) && san.includes('x'); },
     forcieren: ({ b }) => b.isCheck(),
+    ungedeckt: ({ a, b, to, foe, s }) => a.get(to)?.color === foe && a.get(to)!.type !== 'p' && new RegExp(` auf ${to}, d(er|ie) nicht gedeckt war`).test(s) && b.attackers(to, foe).length === 0,
+    gabel: ({ b, to, me, foe }) => ALL.filter((q) => b.get(q)?.color === foe && b.attackers(q, me).includes(to)).length >= 2,
+    fesselung: ({ b, foe, to, s }) => { const [, q] = / auf (\w\d) gefesselt/.exec(s) as unknown as [string, Square], back = behind(b, to, q); return b.get(q)?.color === foe && b.get(q)!.type !== 'p' && back?.color === foe && s.includes(`Dahinter steht ${THE[back.type]}`); },
+    spiess: ({ b, foe, to, me, s }) => { const m = /muss (?:der|die) (\S+) weg, dahinter steht (.+?)\. /.exec(`${s} `)!; return ALL.some((q) => { const x = b.get(q); if (x?.color !== foe || !THE[x.type].endsWith(m[1]!) || !b.attackers(q, me).includes(to)) return false; const y = behind(b, to, q); return y?.color === foe && THE[y.type] === m[2]; }); },
+    abzug: ({ a, b, me, foe, from, to }) => ALL.some((q) => b.get(q)?.color === foe && b.attackers(q, me).some((x) => x !== to && !a.attackers(q, me).includes(x) && between(x, q).includes(from))),
+    verteidiger: ({ a, b, to, foe, s }) => { const q = / auf (\w\d) gedeckt hat/.exec(s)![1] as Square; return a.get(to)?.color === foe && b.get(q)?.color === foe && a.attackers(q, foe).includes(to); },
+    // Wherever the piece goes, it can be taken.
+    gefangen: ({ b, me, foe, s }) => { const q = / auf (\w\d) kein sicheres Feld/.exec(s)![1] as Square; return b.get(q)?.color === foe && b.attackers(q, me).length > 0 && b.moves({ square: q, verbose: true }).every((m) => { const x = new Other(b.fen()); x.move(m); return x.moves({ verbose: true }).some((y) => y.to === m.to); }); },
+    opfer: ({ b, s }) => { const m = /Nach (\S+) kommt/.exec(s)![1]!.replace(/^[SLTDK]/, (c) => ({ S: 'N', L: 'B', T: 'R', D: 'Q', K: 'K' })[c]!); return b.moves().some((x) => x.replace(/[+#]/g, '') === m.replace(/=D/, '=Q').replace(/[+#]/g, '')) && m.includes('x'); },
+    umwandeln: ({ a, from, to, p, s }) => a.get(from)!.type === 'p' && p.line.some((m, i) => i % 2 === 0 && m[4] === (s.includes('Dame') ? 'q' : m[4]) && m.length === 5 && (m === p.line[0] || m[0] === to[0] || p.line.length > 2)),
     abtausch: ({ a, b, me, foe, from, to, s }) => { const n = (x: Other, c: Color): number => ALL.reduce((t, q) => t + (x.get(q)?.color === c ? VALUE[x.get(q)!.type] : 0), 0); return s.includes(`steht es ${n(a, me)} zu ${n(a, foe)}`) && n(a, me) > n(a, foe) && VALUE[a.get(from)!.type] === VALUE[a.get(to)!.type] && b.moves({ verbose: true }).some((m) => m.to === to); },
     mitkaempfen: ({ a, b, from }) => a.get(from)!.type === 'k' && ALL.every((q) => b.get(q)?.type !== 'q'),
   };
-  const ALL = [...FILES].flatMap((f) => [1, 2, 3, 4, 5, 6, 7, 8].map((r) => `${f}${r}` as Square)), WORD = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'];
+  const ALL = [...FILES].flatMap((f) => [1, 2, 3, 4, 5, 6, 7, 8].map((r) => `${f}${r}` as Square)), WORD = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
   it('prüft jede Lektion', () => { expect(Object.keys(TRUE).sort()).toEqual(LESSONS.map((l) => l.id).sort()); });
   it.each(LESSONS.map((l) => [l.name, l.id]))('%s', (_, id) => {
     for (const p of of(id)) for (const m of shown(p)) {
@@ -87,16 +102,17 @@ describe('Was die Lektionen sagen, sieht auch eine zweite Schachbibliothek', () 
 
 describe.runIf(existsSync('/usr/games/stockfish'))('Der Zug, den die Lektion meint, ist wirklich gut', () => {
   const sf = [0, 1, 2].map(() => new Stock({ Hash: 32 })); afterAll(() => sf.forEach((x) => x.quit()));
-  it('jede Stellung, mit einer eigenen Suche nachgesehen', async () => {
-    const bad: string[] = [];
-    await Promise.all(sf.map(async (e, w) => { for (let i = w; i < all.length; i += sf.length) {
-      const p = all[i]!, pos = at(p), best = win((await e.lines(fenOf(pos), 'nodes 60000'))[0]!.cp);
+  // `tools/basics.ts prove` looked at every one far deeper. Here every third is seen again, all of them with ALL=1.
+  it('jede dritte Stellung, mit einer eigenen Suche nachgesehen', async () => {
+    const bad: string[] = [], some = process.env.ALL ? all : all.filter((_, i) => i % 3 === 0);
+    await Promise.all(sf.map(async (e, w) => { for (let i = w; i < some.length; i += sf.length) {
+      const p = some[i]!, pos = at(p), best = win((await e.lines(fenOf(pos), 'nodes 60000'))[0]!.cp);
       const q = after(pos, p.line[0]!), now = q.isCheckmate() ? 100 : 100 - win((await e.lines(fenOf(q), 'nodes 60000'))[0]!.cp);
       if (best - now > 6) bad.push(`${p.lesson} ${fenOf(pos)} ${p.line[0]}: ${best.toFixed(0)} zu ${now.toFixed(0)}`);
     } }));
     // A short search is wrong now and then, a wrong lesson would show in many.
-    expect(bad.length, bad.join('\n')).toBeLessThanOrEqual(all.length / 100);
-  }, 150_000);
+    expect(bad.length, bad.join('\n')).toBeLessThanOrEqual(some.length / 100);
+  }, 400_000);
 });
 
 describe('Welche Lektion kommt', () => {
@@ -119,6 +135,26 @@ describe('Welche Lektion kommt', () => {
   it('jedes Mal andere Stellungen, passend zur Stärke, bis alle einmal da waren', () => {
     for (const l of LESSONS) { let s = s0; const got: Place[] = []; const n = of(l.id).length; for (let i = 0; i < Math.floor(n / TRIES); i++) { const x = placesOf(s, all, l.id); got.push(...x.list); s = based(s, l.id, 4, TRIES, x.at, MON + i * DAY); } expect(new Set(got.map((p) => p.fen)).size, l.id).toBe(got.length); }
   });
+  it('noch mehr davon am selben Tag ist Übung: geschafft zählt, aber sie kommt deshalb nicht später wieder', () => {
+    const poor = based(s0, 'wert', 1, 4, 4, MON), more = based(poor, 'wert', 4, 4, 8, MON + 3600_000); expect(more.basics.wert).toMatchObject({ done: 1, at: 8 }); expect(more.basics.wert!.slip).toEqual(poor.basics.wert!.slip); expect(basicFor(more, days(1))).toBe('wert');
+    const good = based(s0, 'wert', 4, 4, 4, MON); expect(based(good, 'wert', 0, 4, 8, MON).basics.wert).toEqual({ ...good.basics.wert, at: 8 });
+  });
+  it('gemischte Aufgaben: aus allen Lektionen des Kapitels, nie zwei gleiche hintereinander, passend schwer und immer neue', () => {
+    for (const c of CHAPTERS) {
+      let s = s0; const got: Place[] = [], r = rng(3), fit = c.lessons.filter((l) => l.from <= 1000).length;
+      for (let i = 0; i < 6; i++) {
+        const list = mixOf(s, all, c.id, r); expect(list.length).toBe(8); expect(new Set(list.map((p) => p.lesson)).size, c.id).toBe(Math.min(8, fit)); for (let k = 1; k < 8; k++) expect(list[k]!.lesson).not.toBe(list[k - 1]!.lesson);
+        got.push(...list); s = showed(s, list, MON + i * DAY);
+      }
+      expect(new Set(got.map(placeKey)).size, c.id).toBe(got.length); const mid = got.map((p) => p.level).sort((a, b) => a - b)[got.length >> 1]!; expect(mid, c.id).toBeGreaterThan(550); expect(mid, c.id).toBeLessThan(1150);
+      // A lesson does not show again what was among them.
+      const x = placesOf(s, all, c.lessons[0]!.id); expect(x.list.some((p) => got.includes(p)), c.id).toBe(false);
+    }
+  });
+  it('was gemischt nicht klappte, kommt morgen wieder, das andere bleibt, wie es war', () => {
+    const s = based(based(s0, 'gabel', 4, 4, 4, MON), 'spiess', 4, 4, 4, MON), x = shaky(s, ['gabel', 'abzug'], days(1)); expect(x.basics.gabel!.done).toBe(1); expect(basicFor(x, days(2))).toBe('gabel'); expect(x.basics.spiess).toEqual(s.basics.spiess); expect(x.basics.abzug).toBeUndefined();
+  });
+  it('jede Stellung hat ihren eigenen Schlüssel', () => { expect(new Set(all.map(placeKey)).size).toBe(all.length); });
   it('der Stand übersteht Speichern und Laden, kaputte Einträge fallen weg', () => {
     const s = based(s0, 'wert', 3, 4, 4, MON); expect(readSave(JSON.stringify(s))!.basics).toEqual(s.basics); expect(readSave(JSON.stringify({ ...s, basics: { wert: { done: 'x' }, linie: null } }))!.basics).toEqual({}); const { basics: _, ...old } = s; expect(readSave(JSON.stringify(old))!.basics).toEqual({});
   });

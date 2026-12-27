@@ -28,9 +28,14 @@ Man wählt je Farbe eine Richtung (Weiß e4 oder d4, Schwarz e5 oder c6 gegen e4
 **Durchspielen** ist das Üben durch Wiederholen: gelernte Linien vom ersten Zug an, aus dem Kopf, bis jede einmal ohne Fehler ging. Der Gegner wählt den Weg, also muss man die Stellung erkennen und nicht nur eine Folge aufsagen. Das geht so oft man will, für die Abstände zählt aber nur das erste Mal am Tag. Was fehlte, kommt morgen wieder. Gründe dafür: `GRUNDLAGEN.md`, „Eröffnungen: warum so“.
 
 ## Grundlagen
-Sechs Kapitel: Figuren, Bauern, Figuren gut stellen, König und Angriff, Planen, Endspiele. In den ersten fünf ist jede Lektion **eine** Idee: zwei oder drei Regeln, beim ersten Mal ein Beispiel, dann vier Stellungen aus echten Partien, in denen man den Zug selbst sucht. Drei von vier auf Anhieb heißt geschafft. Danach steht aus dem Brett berechnet da, was der Zug bewirkt hat. Ist ein anderer Zug genauso gut, gilt er auch, und es steht dabei, welcher gemeint war.
+Sieben Kapitel: Figuren, Motive, Bauern, Figuren gut stellen, König und Angriff, Planen, Endspiele. In den ersten sechs ist jede Lektion **eine** Idee: zwei oder drei Regeln, beim ersten Mal ein Beispiel, dann vier Stellungen aus echten Partien, in denen man den Zug selbst sucht. Drei von vier auf Anhieb heißt geschafft. Danach steht aus dem Brett berechnet da, was der Zug bewirkt hat. Ist ein anderer Zug genauso gut, gilt er auch, und es steht dabei, welcher gemeint war.
 
 Welche Lektion als Nächstes kommt: zuerst eine, die nicht geklappt hat, dann eine gegen den eigenen häufigsten Fehler, sonst der Reihe nach. Geschaffte kommen nach wachsenden Abständen mit anderen Stellungen wieder, immer abwechselnd mit einer neuen. Jede lässt sich jederzeit frei wählen. Endspiele spielt man gegen den Motor aus.
+
+Üben kann man auf drei Wegen, je Lektion liegen bis zu 60 Stellungen bereit:
+- **In der Lektion** vier Stellungen, bei denen man weiß, worum es geht.
+- **„Weiter üben“** danach: sofort vier andere. Klappt es jetzt, gilt die Lektion als geschafft, sie kommt deshalb aber nicht später wieder.
+- **„8 gemischte Aufgaben“** im Kapitel: Stellungen aus allen seinen Lektionen, ohne zu sagen, welche Idee gemeint ist. Danach steht da, welche Lektionen man noch einmal ansehen kann, und diese kommen am nächsten Tag wieder dran.
 
 ## Aufgaben
 Immer dieselbe Frage: „Weiß am Zug.“ Drei Arten, vorher nicht zu unterscheiden:

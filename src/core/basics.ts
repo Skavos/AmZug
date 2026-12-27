@@ -5,7 +5,7 @@ import type { Chess } from 'chessops/chess';
 import { after, makeSquare, moveOf, other, say, type Color } from './chess.ts';
 import { attackers, between, capturesOn, exchange, loose, passed, VALUE } from './facts.ts';
 import { marks, type Mark } from './marks.ts';
-import { achieves, DEIN, DEINEN, DER, EINEN, explain, list, plain, up } from './why.ts';
+import { achieves, type Claim, DEIN, DEINEN, DER, EINEN, explain, list, type Motif, plain, up } from './why.ts';
 
 /**
  * The basics: small lessons in chapters. Every lesson is one idea that can be checked on the board. `see` looks whether a
@@ -48,6 +48,11 @@ function look(pos: Chess, uci: string): Look {
 const stays = (x: Look): boolean => exchange(x.next, x.to) === 0;
 const idea = (f: (x: Look, before: Chess | null) => Seen | null): Lesson['see'] => (pos, line, before = null) => f(look(pos, line[0]!), before);
 const points = (b: Board, c: Color): number => (['pawn', 'knight', 'bishop', 'rook', 'queen'] as const).reduce((s, r) => s + VALUE[r] * b[r].intersect(b[c]).size(), 0);
+/** Lessons about a motif: the sentence is the one that tasks get as well, see `why.ts`. */
+const trick = <K extends Motif>(k: K, fit: (c: Claim & { k: K }) => boolean = () => true): Lesson['see'] => (pos, line) => {
+  const x = explain(pos, line), about = x.about?.[0], { to } = moveOf(pos, line[0]!); if (x.motif !== k || about?.k !== k || !x.text || !fit(about as Claim & { k: K })) return null;
+  const drawn = marks([about], after(pos, line[0]!), pos.turn); return { text: x.text, marks: drawn.length ? drawn : [{ at: to }] };
+};
 const LONG: Record<string, string> = { pawn: 'Bauern', knight: 'Springer', bishop: 'Läufer', rook: 'Türme', queen: 'Damen' };
 
 export const CHAPTERS: Chapter[] = [
@@ -66,6 +71,7 @@ export const CHAPTERS: Chapter[] = [
         const r = x.b.getRole(sq)!, a = attackers(x.b, sq, x.them).size(), d = attackers(x.b, sq, x.us).size();
         return a ? { text: `${x.move} deckt ${DEINEN[r]} auf ${makeSquare(sq)}. ${up(it(r))} ist jetzt ${times(a)} angegriffen und ${times(d)} gedeckt.`, marks: [{ from: x.to, at: sq }] } : null;
       }) },
+    { id: 'ungedeckt', name: 'Ungedeckte Figuren schlagen', from: 400, rules: ['Sieh nach jedem Zug nach, welche Figur des Gegners niemand deckt.', 'Was niemand deckt, kannst du schlagen, ohne etwas herzugeben.', 'Oft ist es die Figur, die gerade gezogen hat, oder eine, die sie vorher gedeckt hat.'], see: trick('free', (c) => c.role !== 'pawn') },
     { id: 'spiel', name: 'Alle Figuren ins Spiel', from: 400, rules: ['Zuerst Springer und Läufer, dann die Rochade, dann die Türme.', 'Zieh am Anfang keine Figur zweimal, solange andere noch zu Hause stehen.', 'Die Dame wartet. Früh draußen wird sie nur angegriffen.'],
       see: idea((x) => {
         const home = (s: Square, r: Role): boolean => rank(s, x.us) === 0 && (r === 'knight' ? [1, 6] : [2, 5]).includes(file(s));
@@ -73,6 +79,15 @@ export const CHAPTERS: Chapter[] = [
         const left = (['knight', 'bishop'] as const).reduce((n, r) => n + [...x.b[r].intersect(x.b[x.us])].filter((s) => home(s, r)).length, 0);
         return { text: `${x.move} bringt ${DEINEN[x.role]} ins Spiel. ${left === 0 ? 'Jetzt sind alle Springer und Läufer draußen.' : left === 1 ? 'Von Springern und Läufern steht noch einer zu Hause.' : `Von Springern und Läufern stehen noch ${NUMBER[left]} zu Hause.`}`, marks: [{ at: x.to }] };
       }) },
+  ] },
+  { id: 'motive', name: 'Motive', about: 'Muster, mit denen man Figuren gewinnt.', lessons: [
+    { id: 'gabel', name: 'Die Gabel', from: 400, rules: ['Eine Figur greift zwei auf einmal an. Meist lässt sich nur eine retten.', 'Springer eignen sich besonders: Dame, Turm und Läufer können sie dabei nicht zurückschlagen.', 'Such ein Feld, von dem aus du den König und noch eine Figur triffst.'], see: trick('fork') },
+    { id: 'fesselung', name: 'Die Fesselung', from: 500, rules: ['Eine Figur ist gefesselt, wenn hinter ihr etwas Wertvolleres steht.', 'Steht dahinter der König, darf sie die Linie nicht verlassen.', 'Greif die gefesselte Figur noch einmal an, am besten mit einem Bauern.'], see: trick('pin', (c) => c.frontRole !== 'pawn') },
+    { id: 'spiess', name: 'Der Spieß', from: 600, rules: ['Beim Spieß steht das Wertvollere vorn. Es muss weg, und die Figur dahinter fällt.', 'Das können nur Läufer, Turm und Dame.', 'Achte darauf, wenn König und Dame auf einer Linie oder Diagonale stehen.'], see: trick('skewer') },
+    { id: 'abzug', name: 'Der Abzug', from: 700, rules: ['Eine Figur zieht weg und macht der Figur dahinter den Weg frei.', 'So entstehen mit einem Zug zwei Drohungen.', 'Am stärksten ist ein Abzug mit Schach: Dann muss der Gegner sich zuerst um den König kümmern.'], see: trick('discovered') },
+    { id: 'verteidiger', name: 'Den Verteidiger schlagen', from: 700, rules: ['Frag bei jeder gedeckten Figur: Wer deckt sie?', 'Schlägst du den Verteidiger, ist sie ungedeckt.', 'Besonders lohnt es sich, wenn eine Figur zwei andere decken muss.'], see: trick('guardGone') },
+    { id: 'gefangen', name: 'Eine Figur fangen', from: 800, rules: ['Manche Figur hat kein sicheres Feld mehr. Dann reicht ein Angriff.', 'Zähl ihre Fluchtfelder, bevor du sie angreifst.', 'Am Rand sitzen Figuren leichter fest als in der Mitte.'], see: trick('trapped', (c) => c.role !== 'pawn') },
+    { id: 'opfer', name: 'Das Opfer', from: 900, rules: ['Du gibst etwas her und bekommst mehr zurück.', 'Sieh zuerst nach Zügen, auf die der Gegner antworten muss, vor allem nach Schachs.', 'Rechne bis zum Ende: Was hast du gegeben, was bekommen?'], see: trick('offer') },
   ] },
   { id: 'bauern', name: 'Bauern', about: 'Bauern ziehen nie zurück. Überleg dir darum jeden Bauernzug gut.', lessons: [
     { id: 'laufen', name: 'Den Freibauern vorrücken', from: 600, rules: ['Ein Freibauer hat keinen gegnerischen Bauern vor sich, auch nicht auf den Linien daneben.', 'Je weiter er kommt, desto mehr Figuren muss der Gegner gegen ihn abstellen.', 'Ein Turm steht am besten hinter dem Freibauern.'],
@@ -111,6 +126,12 @@ export const CHAPTERS: Chapter[] = [
         }
         return null;
       }) },
+    { id: 'umwandeln', name: 'Einen Bauern umwandeln', from: 500, rules: ['Auf der letzten Reihe wird ein Bauer zu einer neuen Figur, fast immer zur Dame.', 'Zähl die Züge bis dorthin und sieh nach, wer ihn noch aufhalten kann.', 'Manchmal lohnt sich ein Opfer, damit der Weg frei wird.'], 
+      see: (pos, line) => {
+        const x = trick('promotes')(pos, line), end = line.find((m, i) => i % 2 === 0 && m.length === 5), { from, to } = moveOf(pos, line[0]!); if (!x || !end || pos.board.getRole(from) !== 'pawn') return null;
+        const goal = FILES.indexOf(end[2]!) + 8 * (Number(end[3]) - 1);
+        return { text: x.text, marks: [goal === to ? { at: to } : { from: to, at: goal }] };
+      } },
   ] },
   { id: 'platz', name: 'Figuren gut stellen', about: 'Eine Figur ist so stark wie die Felder, die sie erreicht.', lessons: [
     { id: 'springer', name: 'Ein fester Platz für den Springer', from: 700, rules: ['Such ein Feld in der gegnerischen Hälfte, das kein Bauer mehr angreifen kann.', 'Dort soll ihn ein eigener Bauer decken.', 'Am Rand hat ein Springer nur halb so viele Felder wie in der Mitte.'],

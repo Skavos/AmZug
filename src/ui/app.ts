@@ -9,7 +9,7 @@ import type { Motif } from '../core/why.ts';
 import { ICON } from './bits.ts';
 import { h, still, svg } from './dom.ts';
 import { again, choose, play } from './game.ts';
-import { basic, classic, drill, endgame, opening } from './learn.ts';
+import { basic, classic, drill, endgame, mixed, opening } from './learn.ts';
 import * as pages from './pages.ts';
 import { round, welcome } from './round.ts';
 import { setSound, sleep, wake } from './sound.ts';
@@ -128,7 +128,7 @@ export class App {
     void this.supply();
   }
   do(x: Step): void {
-    const go = (p: Promise<void>): void => { p.catch((e: unknown) => { console.error(e); this.stuck(); }); };
+    const go = (p: Promise<void>): void => this.run(p);
     switch (x.do) {
       case 'place': welcome(this); break;
       case 'resume': go(play(this)); break;
@@ -138,17 +138,19 @@ export class App {
       case 'game': choose(this, x.foe, x.kind); break;
       case 'opening': go(opening(this, x.id, x.line)); break;
       case 'drill': go(drill(this, x.id)); break;
-      case 'basic': go(basic(this, x.id)); break;
+      case 'basic': go(basic(this, x.id, x.more)); break;
       case 'ending': go(endgame(this, x.id)); break;
       case 'classic': go(classic(this, x.id)); break;
     }
   }
+  private run(p: Promise<void>): void { p.catch((e: unknown) => { console.error(e); this.stuck(); }); }
   stuck(): void { this.show('ergebnis', pages.trouble(this)); }
   line(): void { this.show('strecke', pages.line(this)); }
   openings(): void { this.show('eroeffnungen', pages.openings(this)); }
   opening(id: string): void { this.show('eroeffnungen', pages.opening(this, id), () => this.openings()); }
   basics(): void { this.show('grundlagen', pages.basics(this)); }
   chapter(id: string): void { this.show('grundlagen', pages.chapter(this, id), () => this.basics()); }
+  mixed(id: string): void { this.run(mixed(this, id)); }
   endings(): void { this.show('endspiele', pages.endings(this), () => this.basics()); }
   classics(): void { this.show('meister', pages.classics(this)); }
   standing(): void { this.show('stand', pages.standing(this)); }
