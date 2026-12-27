@@ -10,6 +10,7 @@ import { against, based, basicFor, mixOf, placeKey, placesOf, shaky, showed, TRI
 import { rng } from '../src/core/rng.ts';
 import { fresh, read as readSave, type Save } from '../src/core/save.ts';
 import { newSkill } from '../src/core/skill.ts';
+import { GOOD } from '../src/core/judge.ts';
 import { win } from '../src/core/win.ts';
 import { Stock } from '../tools/engines.ts';
 import { DAY, MON } from './helpers.ts';
@@ -31,7 +32,7 @@ describe('Die Lektionen', () => {
     }
     expect(all.every((p) => lessonById(p.lesson))).toBe(true);
   });
-  it('keine Stellung kommt zweimal vor, sie werden je Lektion schwerer', () => { for (const l of LESSONS) { const x = of(l.id); expect(new Set(x.map((p) => p.fen.split(' ')[0])).size, l.id).toBe(x.length); for (let i = 1; i < x.length; i++) expect(x[i]!.level).toBeGreaterThanOrEqual(x[i - 1]!.level); } });
+  it('keine Stellung kommt zweimal vor, sie werden je Lektion schwerer', () => { expect(new Set(all.map((p) => `${p.fen.split(' ')[0]} ${p.last}`)).size).toBe(all.length); for (const l of LESSONS) { const x = of(l.id); expect(new Set(x.map((p) => p.fen.split(' ')[0])).size, l.id).toBe(x.length); for (let i = 1; i < x.length; i++) expect(x[i]!.level).toBeGreaterThanOrEqual(x[i - 1]!.level); } });
   it('alle Züge gehen, und zu dem gemeinten gibt es immer einen Satz', () => {
     for (const p of all) {
       const pos = at(p), legal = moves(pos); expect(p.good, p.fen).toContain(p.line[0]); expect(new Set(p.good).size, p.fen).toBe(p.good.length);
@@ -106,12 +107,12 @@ describe.runIf(existsSync('/usr/games/stockfish'))('Der Zug, den die Lektion mei
   it('jede dritte Stellung, mit einer eigenen Suche nachgesehen', async () => {
     const bad: string[] = [], some = process.env.ALL ? all : all.filter((_, i) => i % 3 === 0);
     await Promise.all(sf.map(async (e, w) => { for (let i = w; i < some.length; i += sf.length) {
-      const p = some[i]!, pos = at(p), best = win((await e.lines(fenOf(pos), 'nodes 60000'))[0]!.cp);
-      const q = after(pos, p.line[0]!), now = q.isCheckmate() ? 100 : 100 - win((await e.lines(fenOf(q), 'nodes 60000'))[0]!.cp);
-      if (best - now > 6) bad.push(`${p.lesson} ${fenOf(pos)} ${p.line[0]}: ${best.toFixed(0)} zu ${now.toFixed(0)}`);
+      const p = some[i]!, pos = at(p), q = after(pos, p.line[0]!); if (q.isCheckmate()) continue;
+      const lost = async (nodes: number): Promise<number> => win((await e.lines(fenOf(pos), `nodes ${nodes}`))[0]!.cp) - 100 + win((await e.lines(fenOf(q), `nodes ${nodes}`))[0]!.cp);
+      // A short search is wrong about one in eighty. Where it doubts the move, a long one decides.
+      if (await lost(60_000) > GOOD) { const n = await lost(2_000_000); if (n > GOOD) bad.push(`${p.lesson} ${fenOf(pos)} ${p.line[0]}: ${n.toFixed(1)} schlechter`); }
     } }));
-    // A short search is wrong now and then, a wrong lesson would show in many.
-    expect(bad.length, bad.join('\n')).toBeLessThanOrEqual(some.length / 100);
+    expect(bad.length, bad.join('\n')).toBeLessThanOrEqual(some.length / 400);
   }, 400_000);
 });
 
