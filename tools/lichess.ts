@@ -22,11 +22,11 @@ import { levelOf, NETS, trap } from './tasks.ts';
 
 const CHANCES = new URL('../data/raw/lichess.jsonl', import.meta.url), FALLEN = new URL('../data/raw/fallen.jsonl', import.meta.url), BAND = 200, EACH = 80;
 /** The rarest first: a double check is usually tagged as an attack as well. */
-const THEMES = ['smotheredMate', 'doubleCheck', 'backRankMate', 'trappedPiece', 'skewer', 'capturingDefender', 'discoveredAttack', 'promotion', 'deflection', 'pin', 'attraction', 'fork', 'sacrifice', 'mateIn1', 'mateIn2', 'mateIn3', 'hangingPiece', 'pawnEndgame', 'rookEndgame', 'endgame', 'middlegame', 'opening'];
-interface Raw { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
+export const THEMES = ['smotheredMate', 'doubleCheck', 'backRankMate', 'trappedPiece', 'skewer', 'capturingDefender', 'discoveredAttack', 'promotion', 'deflection', 'pin', 'attraction', 'fork', 'sacrifice', 'mateIn1', 'mateIn2', 'mateIn3', 'hangingPiece', 'pawnEndgame', 'rookEndgame', 'endgame', 'middlegame', 'opening'];
+export interface Raw { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
 
 /** The file is a row of packed pieces, each led by twelve bytes that say how long it is. An unfinished download ends earlier. */
-function* rows(file: string): Generator<string> {
+export function* rows(file: string): Generator<string> {
   const f = openSync(file, 'r'), head = Buffer.alloc(12); let at = 0, rest = '';
   while (readSync(f, head, 0, 12, at) === 12) {
     if (head.readUInt32LE(0) !== 0x184d2a50) throw new Error('Unbekanntes Format');
@@ -37,7 +37,7 @@ function* rows(file: string): Generator<string> {
 }
 
 /** Known precisely, liked by those who solved it, and not too long for a phone. */
-function parse(l: string): Raw | null {
+export function parse(l: string): Raw | null {
   const [id, fen, line, rating, spread, liked, plays, themes] = l.split(',') as string[], m = line?.split(' ') ?? [];
   return !themes || id === 'PuzzleId' || Number(spread) > 85 || Number(liked) < 88 || Number(plays) < 600 || m.length > 8 ? null : { id: id!, fen: fen!, moves: m, rating: Number(rating), themes: themes.split(' ') };
 }
@@ -58,7 +58,7 @@ function earlier(pos: Chess, p: (h: Chess, uci: string) => number): { before: Ch
   return out.sort((a, b) => b.p - a.p)[0] ?? null;
 }
 
-if (isMainThread && process.argv[2] === 'pool') {
+if (isMainThread && import.meta.main && process.argv[2] === 'pool') {
   const each = Number(process.argv[5] ?? EACH), low = Number(process.argv[6] ?? 0), high = Number(process.argv[7] ?? 9999);
   const used = new Set(existsSync(CHANCES) ? readFileSync(CHANCES, 'utf8').trim().split('\n').filter(Boolean).map((l) => (JSON.parse(l) as { id: string }).id) : []);
   const pools = new Map<string, { n: number; list: Raw[] }>(), r = rng(20261224); let all = 0, good = 0;
@@ -74,7 +74,7 @@ if (isMainThread && process.argv[2] === 'pool') {
   writeFileSync(process.argv[4]!, out.map((x) => JSON.stringify(x)).join('\n') + '\n');
   console.log(`${all} gelesen, ${good} gut geprüft, ${out.length} ausgewählt`);
   for (const t of THEMES) console.log(t.padEnd(18), [...pools].filter(([k]) => k.startsWith(`${t}:`)).sort((a, b) => Number(a[0].split(':')[1]) - Number(b[0].split(':')[1])).map(([k, x]) => `${Number(k.split(':')[1]) * BAND}:${x.n}`).join(' '));
-} else if (isMainThread && (process.argv[2] === 'check' || process.argv[2] === 'traps')) {
+} else if (isMainThread && import.meta.main && (process.argv[2] === 'check' || process.argv[2] === 'traps')) {
   const traps = process.argv[2] === 'traps', RAW = traps ? FALLEN : CHANCES, listed = readFileSync(process.argv[traps ? 5 : 3]!, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Raw), used = new Set(listed.map((x) => x.id));
   const pool = traps ? [...rows(process.argv[3]!)].filter((_, i) => i % 5 === 0).map(parse).filter((x) => x !== null && !used.has(x.id)) as Raw[] : listed, stop = Date.now() + Number(process.argv[4] ?? 60) * 1000;
   const done = new Set(existsSync(RAW) ? readFileSync(RAW, 'utf8').trim().split('\n').filter(Boolean).map((l) => (JSON.parse(l) as { id: string }).id) : []), open = pool.filter((x) => !done.has(x.id)), no: Record<string, number> = {};

@@ -19,19 +19,19 @@ const ONE_WORD: [RegExp, string][] = [
   [/Backup|Speicherstand|Spielstand/, 'Sicherung'], [/\bPuzzles?\b|Rätsel|Übungsaufgabe/, 'Aufgabe'], [/\bElo\b|\bRating\b|\bLevel\b|Wertungszahl|DWZ/, 'Spielstärke oder Stärke'],
   [/\bMatch\b|\bSpiel gegen|Duell/, 'Partie'], [/Taktik|\bThema\b/, 'Motiv'], [/Analyse|Durchsicht/, 'Rückblick'], [/Hinweis|Hilfestellung/, 'Tipp'], [/\bRating|Ranking/, 'Spielstärke'],
   [/\bStop\b|\bStopp\b|Warnung/, 'Halt'], [/Unentschieden/, 'Remis'], [/Schwäche[n]?\b/, 'Schwachstellen'], [/Schnellpartie|Blitz|Kurzspiel/, 'Kurzpartie'], [/\bfork\b|\bpin\b|Pferd\b/i, 'Gabel, Fesselung, Springer'],
-  [/\bMotor\b|\bEngine\b|Computer/, 'Gegner'], [/\bKonto\b|Profil|Statistik|\bDashboard\b/, 'Stand'], [/Lektion|Training|Einheit\b|Session|Übung\b/, 'Runde, Eröffnung, Endspiel'], [/Patzer|Schnitzer|Bock\b/, 'grober Fehler'], [/\bZiel(?:e|setzung)?\b(?!: )|Fokus|Mission/, 'Vorsatz'],
-  [/Bahnhof|Lokomotive|Gleis\b|Weiche|Abfahrt|einsteigen/, 'nur im Aussehen, nie im Text'], [/Eröffnungslinie|Variante/, 'Zugfolge'],
+  [/\bMotor\b|\bEngine\b|Computer/, 'Gegner'], [/\bKonto\b|Profil|Statistik|\bDashboard\b/, 'Stand'], [/\bRunden?\b|Training|Einheit\b|Session|Übung\b/, 'Aufgaben, Lektion, Eröffnung, Endspiel'], [/Patzer|Schnitzer|Bock\b/, 'grober Fehler'], [/\bZiel(?:e|setzung)?\b(?!: )|Fokus|Mission/, 'Vorsatz'],
+  [/Bahnhof|Lokomotive|Gleis\b|Weiche|Abfahrt|einsteigen/, 'nur im Aussehen, nie im Text'], [/Eröffnungslinie|Variante|Zugfolge/, 'Linie'],
 ];
 const PLAIN = /\b(?:Super|Klasse|Toll|Prima|Bravo|Schade)\b|Weiter so|Leider|Oh nein|Streng dich|du musst\b|verpasst|versagt|dumm|peinlich/;
 
 /** What texts from a machine sound like: grand words, promises, rows of three. */
 const HOLLOW = /nahtlos|mühelos|kinderleicht|entdecke|tauch\w* ein|nächste[ns]? (?:Level|Stufe)|maßgeschneidert|personalisiert|individuell|optimal|perfekt|ganzheitlich|\bReise\b|entfessel|revolution|innovativ|smart\b|intelligent|\bKI\b|künstliche|einzigartig|spannend|Herausforderung|meister(?:e|n) |Potenzial|gemeinsam|Geheimnis|mehr als nur|nicht nur|[Ee]gal ob|[Ll]ass uns|[Bb]ereit\?|Willkommen|Tipps und Tricks|effektiv|effizient|nachhaltig|Erlebnis|Fähigkeiten|Fortschritte|auf Kurs|[Kk]ein\w* [^,.]+, kein\w* [^,.]+, /i;
 /** Every button. The same word always does the same, and a new one is a decision. */
-const BUTTONS = ['Antwort zeigen', 'Aufgeben', 'Beenden', 'Beispiel zeigen', 'Damit spielen', 'Datei wählen', 'Einfügen', 'Figur zeigen', 'Genug für jetzt', 'Gleich damit spielen', 'Jetzt du', 'Kopieren', 'Kurzpartie, 4 Min.', 'Laden', 'Lernen', 'Los', 'Lösung zeigen', 'Noch einmal', 'Nächste Regel', 'Partie fortsetzen', 'Regel zeigen', 'Remis anbieten', 'Rückblick', 'Rückgängig', 'Tipp', 'Trotzdem spielen', 'Weiter', 'Weiterspielen', 'Wie es weitergeht', 'Zu Ende spielen', 'Zug zeigen', 'Zum Ergebnis', 'Zurück', 'Zurücknehmen'];
+const BUTTONS = ['Antwort zeigen', 'Aufgeben', 'Beenden', 'Beispiel zeigen', 'Damit spielen', 'Datei wählen', 'Einfügen', 'Figur zeigen', 'Genug für jetzt', 'Gleich damit spielen', 'Jetzt du', 'Kopieren', 'Kurzpartie, 4 Min.', 'Laden', 'Lektion starten', 'Lernen', 'Nächste Lektion', 'Los', 'Lösung zeigen', 'Noch einmal', 'Nächste Regel', 'Partie fortsetzen', 'Regel zeigen', 'Remis anbieten', 'Rückblick', 'Rückgängig', 'Tipp', 'Trotzdem spielen', 'Weiter', 'Weiterspielen', 'Wie es weitergeht', 'Zu Ende spielen', 'Zug zeigen', 'Zum Ergebnis', 'Zurück', 'Zurücknehmen'];
 /** Words of this app, and the sentence that says what is meant where they come up first. */
 const MEANT: [string, RegExp][] = [
-  ['Halt', /Bei groben Fehlern kommt Halt/], ['Vorsatz', /Gegen deinen häufigsten Fehler/], ['Wertungspartie', /ohne Hilfe\. Zählt für Spielstärke/], ['Übungspartie', /dann kannst du den Zug zurücknehmen/], ['Kurzpartie', /Züge aus der Mitte einer Partie/],
-  ['Station', /Schlag jemanden in einer Wertungspartie, dann gehört dir die Station/], ['Spielstärke', /Es zählt das Ergebnis und wie gut deine Züge waren/], ['Rückblick', /zum Nachspielen/], ['Schwachstellen', /Zeigen sich nach ein paar Runden/],
+  ['Halt', /Bei groben Fehlern sagt die App „Halt“/], ['Vorsatz', /Gegen deinen häufigsten Fehler/], ['Wertungspartie', /ohne Hilfe\. Zählt für Spielstärke/], ['Übungspartie', /dann kannst du den Zug zurücknehmen/], ['Kurzpartie', /Züge aus der Mitte einer Partie/],
+  ['Station', /Jede gewonnene Wertungspartie bringt dich eine Station weiter/], ['Spielstärke', /Es zählt das Ergebnis und wie gut deine Züge waren/], ['Rückblick', /es besser ging/], ['Schwachstellen', /Dafür braucht es noch mehr Aufgaben/], ['Lektion', /Jede Lektion ist eine Idee/],
 ];
 
 describe('Texte', () => {

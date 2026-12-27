@@ -88,8 +88,8 @@ describe('Der Start sagt, was jetzt dran ist und warum', () => {
     }
     expect(hit).toBeGreaterThan(5);
   });
-  it('eine Station verspricht er nur, wenn man sie mit einem Sieg wirklich erreicht', () => {
-    for (const s of states) { const x: Step = { ...gameNext(s), kind: 'rated' }, t = reason(s, x, now); expect(/Station/.test(t), t).toBe(nextStation(s)?.id === x.foe); }
+  it('dass man vorankommt, verspricht er nur, wenn ein Sieg wirklich weiterbringt', () => {
+    for (const s of states) { const x: Step = { ...gameNext(s), kind: 'rated' }, t = reason(s, x, now); expect(/vorbei/.test(t), t).toBe(nextStation(s)?.id === x.foe); }
   });
   it('die genannte Eröffnung ist die, die dann kommt', () => {
     let s = study(placed(), SECOND.id, 0, MON); const x: Step = { do: 'game', foe: 'karin', kind: 'practice' };
@@ -100,7 +100,7 @@ describe('Der Start sagt, was jetzt dran ist und warum', () => {
     const s = study(placed(), FIRST.id, 0, MON), n = lineNodes(s, FIRST, 0)[1]!, x: Step = { do: 'opening', id: FIRST.id, line: 0 };
     expect(reason({ ...s, games: [game({ book: { right: 1, missed: { id: n.id, n: 2 } } })] }, x, MON)).toBe('In deiner letzten Partie fehlte dir hier ein Zug.');
     expect(reason({ ...s, games: [game({ book: { right: 3 } })] }, x, MON)).not.toMatch(/fehlte/);
-    const t = placed(), l = openingLesson(t)!; expect(reason(t, { do: 'opening', id: l.opening, line: l.line }, MON)).toMatch(/neue|Anfang/);
+    const t = placed(), l = openingLesson(t)!; expect(reason(t, { do: 'opening', id: l.opening, line: l.line }, MON)).toMatch(/neue|So begann/);
   });
   it('was danach kommt, kommt danach auch, und nach jedem Schritt etwas anderes', () => {
     for (const s0 of [...states, all]) {

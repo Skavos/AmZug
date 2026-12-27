@@ -37,7 +37,7 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 
 ## Verbote (Konflikt melden, nicht still umsetzen)
 1. **Nichts Falsches sagen.** Jeder Satz über eine Stellung wird aus dem Brett berechnet und ist getestet (`why.ts`). Lässt sich nichts Sicheres sagen, zeigt die App nur den Zug.
-2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe. Ausnahme auf Wunsch des Nutzers: die Runde „Schwachstellen“. Dort ist jede vierte Aufgabe etwas anderes.
+2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe. Ausnahmen auf Wunsch des Nutzers: „Schwachstellen“ und die Lektionen der Grundlagen. Bei Schwachstellen ist jede vierte Aufgabe etwas anderes.
 3. Keine Serien, Punkte, Münzen, Tagesziele, Erinnerungen, Käufe. Kein Rückstand in Zahlen.
 4. Hilfe zählt nie für die Spielstärke. Nur Wertungspartien zählen.
 5. Der Gegner kennt nur das Brett. Ausnahme auf Wunsch des Nutzers: In der Übungspartie spielt er die zuletzt geübte Eröffnung (`lead`). Seine Stärke steht vor der Partie fest und ändert sich darin nicht.
@@ -52,11 +52,13 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 - **Der Rückblick gehört zu jeder Partie:** höchstens drei Stellen, jede selbst zu lösen, danach kommen sie als Aufgaben wieder.
 - **Ein Vorsatz zur Zeit**, gegen den häufigsten Fehler.
 - **Rückmeldung als Bild, Satz und Klang:** Linien und Ringe zeigen, wer auf wen wirkt, genau bei dem Zug, um den es geht. „Gut gesehen“ in Partien nur, wenn man einen groben Fehler des Gegners ausnutzt.
+- **Immer neue Aufgaben:** Falsch Gelöstes kommt genau einmal wieder, danach derselbe Trick in neuen Stellungen (`trickOf`). Von acht sind höchstens zwei alte. Der Nachschub reicht, bevor etwas ausgeht (`stock.ts`).
+- **Grundlagen in Kapiteln**, jede Lektion eine Idee, wenige kurze Regeln, dann selbst ziehen in Stellungen aus echten Partien (`basics.ts`). Eine Regel steht nur dort, wo der gemeinte Zug wirklich der beste ist.
 - **Eröffnungen:** wenige, jeder Zug mit Grund, erst ansehen, dann aus dem Kopf, dann gleich damit spielen. Die eigenen Partien bestimmen, welche Linie als Nächstes kommt.
 - **Kreativ ist die Form, nicht die Farbe.** Schlicht, aber nicht langweilig.
 
 ## Wörter
-Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp (nur in Aufgaben), Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe (nie „Runde“ oder „Rätsel“, im Code heißt eine Folge von acht `round`), Schwachstellen, Motiv, Eröffnung, Grundlagen mit Kapiteln und Lektionen, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp (nur in Aufgaben), Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (Züge einer Eröffnung, nie „Zugfolge“), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
 
 ## Gestaltung „Stellwerk“
 Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen hat eine Bedeutung.
@@ -72,6 +74,7 @@ Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen ha
 - Chancen kommen aus der freien Sammlung von Lichess (`tools/lichess.ts`), Fallen aus denselben Partien einen Zug früher und aus Partien zwischen den Gegnern (`tools/tasks.ts`), `tools/pack.ts` bringt beide auf die Skala der Partien und mischt die Motive gleichmäßig. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe.
 - Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): Maßstab sind echte Leute. `tools/heat.ts` vergleicht dieselben Stellungen, `tools/people.ts` ganze Partien, beide brauchen den Anfang einer Monatsdatei von `database.lichess.org`. Darin stehen Namen, darum nie ins Repo, nur die Summen. Danach `tools/matches.ts` und `tools/habits.ts`.
 - Die Rohdaten der Aufgaben liegen gepackt in `data/roh.tar.xz` (`tar xJf data/roh.tar.xz -C data`), nach Änderungen neu packen. Zweifelhafte kommen in `raw/aussortiert.txt`, `tools/pack.ts` lässt sie weg.
+- **Nachschub und Grundlagen** machen `tools/more.ts` und `tools/basics.ts` aus den freien Dateien von `database.lichess.org`. Beide brauchen Stunden, laufen in Teilen und machen weiter, wo sie waren. `src/core/parts.ts` und `public/nachschub/` schreibt nur `more.ts write`. Eine neue Lektion braucht eine Prüfung mit chess.js in `tests/basics.test.ts` (`TRUE`).
 - Ändern sich Aufgaben: `tools/audit.ts 12` prüft alle Fallen und jede zwölfte Chance mit einer tieferen Suche nach (in sechs Teilen je 2 bis 3 Minuten).
 - Alle Apps unter derselben Adresse teilen sich den Speicher: nur Eigenes anfassen.
 - Jede Studie, die in der App steht (`src/ui/studies.ts`), steht auch in `docs/GRUNDLAGEN.md` (Test).

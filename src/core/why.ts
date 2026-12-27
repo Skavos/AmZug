@@ -168,13 +168,13 @@ export const hanging = (pos: Chess): Square[] => loose(pos, other(pos.turn));
 type Words = Record<Role, string>;
 export const DER: Words = { pawn: 'der Bauer', knight: 'der Springer', bishop: 'der Läufer', rook: 'der Turm', queen: 'die Dame', king: 'der König' };
 export const DEN: Words = { pawn: 'den Bauern', knight: 'den Springer', bishop: 'den Läufer', rook: 'den Turm', queen: 'die Dame', king: 'den König' };
-const DEIN: Words = { pawn: 'dein Bauer', knight: 'dein Springer', bishop: 'dein Läufer', rook: 'dein Turm', queen: 'deine Dame', king: 'dein König' };
-const DEINEN: Words = { pawn: 'deinen Bauern', knight: 'deinen Springer', bishop: 'deinen Läufer', rook: 'deinen Turm', queen: 'deine Dame', king: 'deinen König' };
-const EINEN: Words = { pawn: 'einen Bauern', knight: 'einen Springer', bishop: 'einen Läufer', rook: 'einen Turm', queen: 'eine Dame', king: 'einen König' };
+export const DEIN: Words = { pawn: 'dein Bauer', knight: 'dein Springer', bishop: 'dein Läufer', rook: 'dein Turm', queen: 'deine Dame', king: 'dein König' };
+export const DEINEN: Words = { pawn: 'deinen Bauern', knight: 'deinen Springer', bishop: 'deinen Läufer', rook: 'deinen Turm', queen: 'deine Dame', king: 'deinen König' };
+export const EINEN: Words = { pawn: 'einen Bauern', knight: 'einen Springer', bishop: 'einen Läufer', rook: 'einen Turm', queen: 'eine Dame', king: 'einen König' };
 const ZWEI: Words = { pawn: 'zwei Bauern', knight: 'zwei Springer', bishop: 'zwei Läufer', rook: 'zwei Türme', queen: 'zwei Damen', king: '' };
 const who = (r: Role): string => (r === 'queen' ? 'die' : 'der');
-const up = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
-const list = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} und ${xs.at(-1)}`);
+export const up = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
+export const list = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} und ${xs.at(-1)}`);
 export function several(roles: Role[], one: Words): string {
   const seen = [...new Set(roles)];
   return list(seen.map((r) => { const n = roles.filter((x) => x === r).length; return n === 1 ? one[r] : n === 2 ? ZWEI[r] : `${n} ${ZWEI[r].slice(5)}`; }));
@@ -247,7 +247,7 @@ function sentence(c: Claim, move: string, mine: boolean, after = false): string 
 const deal = (c: Claim & { k: 'wins' }, verb: string, mine: boolean): string =>
   `${verb} ${c.net ? 'unterm Strich ' : ''}${several(c.won, c.net ? EINEN : mine ? DEN : DEINEN)}${c.lost.length ? ` gegen ${several(c.lost, EINEN)}` : ''}`;
 /** Signs for check and mate only get in the way inside a sentence. */
-const plain = (move: string): string => move.replace(/[+#]/g, '');
+export const plain = (move: string): string => move.replace(/[+#]/g, '');
 
 export interface Said { motif: Motif | null; text: string; /** For a mistake: which look would have stopped it, and the most valuable thing it costs. */ cause?: Cause; costs?: Role | null; /** What the sentences are about, to be drawn. */ about?: Claim[] }
 /** For a strong move, `move` in words. `then`: the first later move that has a reason, when the first one only prepares it. */

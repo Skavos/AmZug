@@ -10,7 +10,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Jeder Satz wird aus dem Brett berechnet, sonst steht nur der Zug da | Nutzer: Die Rückmeldung ist das Wichtigste und muss stimmen. |
 | Empfohlen wird ein Zug knapp über der eigenen Stufe | Der erste Zug des Motors ist oft einer, den nur ein Großmeister findet. |
 | Chancen und Fallen gemischt, vorher nicht zu unterscheiden | In einer Partie sagt auch niemand, dass gerade etwas geht. |
-| Runde „Schwachstellen“ nennt das Motiv | Nutzer. Jede vierte Aufgabe ist trotzdem etwas anderes. |
+| „Schwachstellen“ nennen das Motiv | Nutzer. Jede vierte Aufgabe ist trotzdem etwas anderes. |
 | Etwa 75 von 100 Aufgaben gelingen, wählbar 85 oder 65 | Das hält beim Üben. |
 | Belohnen statt bestrafen, mit sichtbarem Können | Nutzer hat gefragt, die Studien sprechen dafür: Belohntes hält länger, Preise nehmen Lust. |
 | Gegner mit menschlichen Fehlern (Maia) statt gewürfelten | Man übt, was in echten Partien vorkommt. |
@@ -32,6 +32,13 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | „Durchspielen“ zählt nur einmal am Tag | Verteilt üben hält länger als oft am selben Tag. |
 | Nach „Schwachstellen“ acht Züge ab einer gelösten Aufgabe | gleich anwenden, was man geübt hat |
 | Gegner an rund 23.000 echten Partien eingestellt | Vorher machten die unter 1400 viel zu viele Fehler. |
+| Eine falsch gelöste Aufgabe kommt am nächsten Tag genau einmal, danach derselbe Trick in neuen Stellungen. Von acht Aufgaben sind höchstens zwei alte. | Nutzer: „Es kommen ja immer wieder die gleichen.“ Vorher war nach einigen Wochen rund jede zweite schon da gewesen. Andere Beispiele übertragen sich besser als immer dasselbe. |
+| Nachschub in kleinen Dateien, die die App holt, bevor die Aufgaben ausgehen | Nutzer. Alles auf einmal mitzuliefern hätte das erste Laden um ein Mehrfaches vergrößert. |
+| Fallen behalten ihren Platz: Passt keine neue, darf sie etwas leichter oder schwerer sein, danach kommt eine, die 45 Tage her ist | Nachgerechnet über ein Jahr: Neue Fallen gehen viel früher aus als neue Chancen. Ohne sie gäbe es in jeder Aufgabe etwas zu gewinnen, und das zu wissen ist die halbe Lösung. |
+| „8 Aufgaben“ statt „Runde“ | Nutzer: „Runde starten“ sagt nicht, was kommt. Im Code heißt es weiter `round`. |
+| Grundlagen mit Kapiteln, Endspiele sind eines davon | Nutzer: Kapitel wie bei Chess.com. Der Start behält sechs Zeilen und passt weiter auf einen Bildschirm. |
+| Stellungen der Grundlagen aus echten Partien, nur wo die Idee wirklich der beste Zug ist | Gebaute Beispiele zeigen eine Regel, aber nicht, wann sie gilt. |
+| Neue und geschaffte Lektionen wechseln sich ab | Sonst füllten Wiederholungen nach wenigen Wochen jeden Platz, und die hinteren Kapitel kämen nie. |
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen, und nie ein alter Stand über einem neuen. |
 
 ## Verworfen, nicht wieder vorschlagen
@@ -39,10 +46,12 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Idee | Warum nicht |
 |---|---|
 | Dieselben Aufgaben mehrmals durchlösen („Woodpecker“) | nur Nutzungsdaten eines Anbieters, kein guter Beleg |
+| Aufgaben live über die Schnittstelle von Lichess holen | Nutzer hat gefragt. Es wäre ein fremder Server, ginge nicht ohne Netz und brächte nichts Neues: Dieselbe Sammlung liegt schon geprüft in der App. |
+| Aufgaben auf dem Handy selbst erzeugen | Nutzer hat gefragt. Wie schwer eine neue Stellung für Menschen ist, lässt sich nur schätzen, die Schätzung lag früher um etwa 430 Punkte daneben. Fallen aus echten Partien werden vorher auf dem Rechner geprüft. |
 | Absichtlich stärkere Gegner | in einer Auswertung sogar mit weniger Zuwachs verbunden |
 | Abzeichen, Ranglisten, Münzen, Serien | nehmen auf Dauer Lust. Strecke mit festen Gegnern reicht. |
 | Etiketten für jeden Zug der Partie | lenken auf Kleinigkeiten. Höchstens drei Stellen je Partie. |
-| Lange Eröffnungsfolgen auswendig | Partien hängen auf dieser Stufe selten daran, Gegner weichen früh ab |
+| Lange Eröffnungslinien auswendig | Partien hängen auf dieser Stufe selten daran, Gegner weichen früh ab |
 | Leiste wie bei chess.com, die sich nach jedem Zug bewegt | verrät Fehler des Gegners und zieht den Blick vom Brett |
 | Empfohlene Bedenkzeit in Sekunden oder eine Uhr in der Übungspartie | Die eigene Messung gibt keine genaue Zahl her, und eine Uhr macht Druck. |
 | Der Gegner passt sich mitten in der Partie an, dafür kein Halt | Nutzer hat gefragt. Er müsste absichtlich etwas stehen lassen, ein Sieg wäre dann nicht echt, und der eigene Fehler bliebe unbemerkt. Er passt sich zwischen den Partien an. |

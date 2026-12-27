@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { Chess as Other, type Color as C, type PieceSymbol, type Square as Sq } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { unpack } from '../src/core/bank.ts';
@@ -65,11 +65,16 @@ function wrong(c: Claim, fen: string, line: readonly string[], paid = 0): string
     case 'left': case 'ignored': return null;
   }
 }
-/** `PART=2/4` checks only every fourth task, so four of them can run side by side. Without it all are checked. */
+/**
+ * `PART=2/4` checks only every fourth task, so four of them can run side by side. Without it all are checked. Of the
+ * supply it is every twentieth, or all of them with `SUPPLY=1`, which is due whenever the files are made anew.
+ */
 const [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number) as [number, number];
-const tasks = readFileSync(new URL('../public/aufgaben.tsv', import.meta.url), 'utf8').trim().split('\n').filter((_, i) => i % parts === part - 1).map(unpack);
+const rows = (f: string): string[] => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8').trim().split('\n');
+const more = readdirSync(new URL('../public/nachschub/', import.meta.url)).flatMap((f) => rows(`nachschub/${f}`)).filter((_, i) => i % Number(process.env.SUPPLY ?? 20) === 0);
+const tasks = [...rows('aufgaben.tsv'), ...more].filter((_, i) => i % parts === part - 1).map(unpack);
 
-// Every sentence of nearly 20,000 tasks takes a few minutes.
+// Every sentence of more than 20,000 tasks takes a few minutes.
 describe('Was die App über Züge sagt, stimmt', { timeout: 400_000 }, () => {
   it('es gibt genug Aufgaben für die Prüfung', () => { expect(tasks.length).toBeGreaterThan(500); });
   it('gute Züge', () => {

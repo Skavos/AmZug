@@ -1,27 +1,29 @@
 import { after, ending, fenOf, keyOf, parseSan, read, say, START, uciOf, type Chess, type NormalMove } from '../core/chess.ts';
+import { CHAPTERS, lessonById } from '../core/basics.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { GOOD, judge, points } from '../core/judge.ts';
-import { did, ended, known, learned, next, openingLesson, partnerFor, recalled, runs } from '../core/plan.ts';
+import { based, basicFor, did, ended, known, learned, next, openingLesson, partnerFor, placesOf, quizOf, recalled, runs, TRIES, type Item } from '../core/plan.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { readLine } from '../core/repertoire.ts';
 import { SHORT } from '../core/scenes.ts';
 import type { App } from './app.ts';
 import { alt, flaps, go, plain, track, wagons, wait, type Wagon } from './bits.ts';
 import { sqOf } from './board.ts';
+import { ask, example } from './ask.ts';
 import { Desk } from './desk.ts';
 import { h } from './dom.ts';
 import { engines } from './engines.ts';
 import { playOpening } from './game.ts';
 import { end } from './round.ts';
-import { sound } from './sound.ts';
+import { addNote, newTune, playTune, sound } from './sound.ts';
 import { because, colour, metIn, offer, toMove } from './words.ts';
 
 const uciFrom = (pos: Chess, san: string): string => uciOf(pos, parseSan(pos, san) as NormalMove);
 
 /**
  * One line of an opening: new moves with their reason, then all from memory, then a few moves of a real game from there.
- * What is known already is only asked. From tomorrow the moves come up in rounds.
+ * What is known already is only asked. After some days it is asked again.
  */
 export async function opening(app: App, id: string, line?: number): Promise<void> {
   const l = openingLesson(app.save, id, line), o = OPENINGS.find((x) => x.id === id)!;
@@ -32,7 +34,7 @@ export async function opening(app: App, id: string, line?: number): Promise<void
   for (const turn of l.fresh ? [1, 2] : [2]) {
     let pos = read(START);
     d.board.track(null); d.board.set(pos);
-    label(turn === 1 ? 'Kennenlernen' : 'Aus dem Kopf');
+    label(turn === 1 ? 'Mit Hilfe' : 'Aus dem Kopf');
     if (turn === 1 || !l.fresh) { d.say(o.name, turn === 1 ? (l.met ? metIn(l.met) : o.plan[0]) : 'Spiel die Züge aus dem Kopf.'); await d.press({ is: 'los', label: 'Los', kind: 'go' }); if (!open()) return; }
     else { d.say('Noch einmal', 'Jetzt ohne Hilfe.'); await wait(900); }
     for (const [i, s] of steps.entries()) {
@@ -72,6 +74,28 @@ export async function opening(app: App, id: string, line?: number): Promise<void
   // A game that is still open goes first, there is only ever one.
   if (s.live) { end(app, ...top); return; }
   app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go('Gleich damit spielen', () => playOpening(app, id, l.line), `${SHORT} Züge ab hier gegen ${foe.name}, etwa 4 Min.`), plain('Genug für jetzt', () => app.home()))));
+}
+
+/**
+ * A lesson of the basics: the idea with one example, then positions from real games to find it in. When it comes back it
+ * starts with the positions, by then the idea has to come from memory.
+ */
+export async function basic(app: App, id: string): Promise<void> {
+  const l = lessonById(id)!, all = await app.places(), first = !app.save.basics[id]?.done, { list, at } = placesOf(app.save, all, id, TRIES + +first), items = list.map((place): Item & { k: 'basic' } => ({ k: 'basic', id: `b:${id}`, lesson: l, place, back: !first }));
+  const chapter = CHAPTERS.find((c) => c.lessons.includes(l))!, show = first ? items.shift() : undefined, d = new Desk(quizOf(show ?? items[0]!).side), marks: Wagon[] = items.map(() => 'offen'), open = app.board(d.el, l.name, d.top, () => app.chapter(chapter.id)), label = (x: Node): void => d.top.lastElementChild!.replaceChildren(x);
+  newTune();
+  if (show) { label(h('b', {}, 'Beispiel')); await example(d, show, open); if (!open()) return; }
+  for (const [i, it] of items.entries()) {
+    marks[i] = 'jetzt'; label(wagons(marks));
+    await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; if (good) addNote(); label(wagons(marks, undefined, i)); });
+    if (!open()) return;
+  }
+  const good = marks.filter((x) => x === 'gut').length, enough = good >= items.length - 1, now = Date.now(), s = did(based(app.save, id, good, items.length, at, now), 'basic', now), x = next(s, now), on = basicFor(s, now);
+  app.store(s); playTune();
+  app.show('ergebnis', h('main', { class: 'end' },
+    h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), enough ? null : h('p', {}, 'Diese Lektion kommt bald noch einmal, mit anderen Stellungen.')),
+    h('section', {}, h('h2', {}, l.name), h('ul', {}, l.rules.map((y) => h('li', {}, y)))),
+    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), on && on !== id && !(x.do === 'basic' && x.id === on) ? alt('Nächste Lektion', () => app.do({ do: 'basic', id: on })) : null, plain('Genug für jetzt', () => app.home()))));
 }
 
 /** An endgame against perfect defence. First on one's own, the rules come when they are needed. */
@@ -121,7 +145,7 @@ export async function endgame(app: App, id: string): Promise<void> {
   d.say(e.goal === 'win' ? 'Gewonnen' : 'Remis gehalten', '', 'frei');
   await d.press({ is: 'weiter', label: 'Weiter', kind: 'go' });
   if (!open()) return;
-  end(app, h('section', { class: 'result' }, flaps(e.goal === 'win' ? 'Gewonnen' : 'Gehalten', '', 'word'), h('p', {}, `${e.name}. ${clean ? 'Ohne Hilfe und ohne Halt.' : slips ? `${slips} mal Halt.` : 'Mit Hilfe der Regeln.'}`)), h('section', {}, h('h2', {}, 'So geht es immer'), h('ul', {}, e.rules.map((x) => h('li', {}, x)))), h('p', { class: 'soft' }, clean ? '' : 'Das Endspiel kommt bald noch einmal.'));
+  end(app, h('section', { class: 'result' }, flaps(e.goal === 'win' ? 'Gewonnen' : 'Gehalten', '', 'word'), h('p', {}, `${e.name}. ${clean ? 'Ohne Hilfe und ohne Fehler.' : slips ? (slips === 1 ? 'Mit einem Fehler, den du zurückgenommen hast.' : `Mit ${slips} Fehlern, die du zurückgenommen hast.`) : 'Mit Hilfe der Regeln.'}`)), h('section', {}, h('h2', {}, 'Darauf kommt es an'), h('ul', {}, e.rules.map((x) => h('li', {}, x)))), h('p', { class: 'soft' }, clean ? '' : 'Das Endspiel kommt bald noch einmal.'));
 }
 
 /** A famous game: find the moves that were played. Any good move is fine. */
@@ -177,10 +201,10 @@ export async function drill(app: App, id?: string): Promise<void> {
   const d = new Desk(list[0]!.opening.side), open = app.board(d.el, 'Durchspielen', d.top, () => (id ? app.opening(id) : app.openings())), marks: Wagon[] = list.map(() => 'offen'), queue = list.map((x, i) => ({ x, i, n: 0 })), first = new Map<string, boolean>();
   while (queue.length) {
     const it = queue.shift()!, { opening: o, line, nodes } = it.x, at = new Map(nodes.map((n) => [n.path.length, n])), last = Math.max(...at.keys()), start = read(START);
-    marks[it.i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks, `Weg ${it.i + 1} von ${list.length}`));
+    marks[it.i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks, `Linie ${it.i + 1} von ${list.length}`));
     d.board.track(null); d.board.glow([]);
     if (o.side === d.board.side && d.board.position) { d.board.back(start); await wait(320); } else { d.turn(o.side); d.board.set(start); }
-    d.say(toMove('white'), it.n ? 'Diesen Weg noch einmal.' : `Du hast ${colour(o.side)}.`); d.put([], () => undefined);
+    d.say(toMove('white'), it.n ? 'Diese Linie noch einmal.' : `Du hast ${colour(o.side)}.`); d.put([], () => undefined);
     let pos = start, slips = 0;
     for (const [i, s] of readLine(o.lines[line]!.moves).entries()) {
       if (i > last) break;
@@ -211,6 +235,6 @@ export async function drill(app: App, id?: string): Promise<void> {
   const s = did(app.save, 'opening', Date.now()), good = [...first.values()].filter(Boolean).length, x = next(s, Date.now());
   app.store(s); sound('station');
   app.show('ergebnis', h('main', { class: 'end' },
-    h('section', { class: 'result' }, flaps(`${good} von ${first.size}`, '', 'word'), h('p', {}, 'Zügen auf Anhieb gewusst'), wagons(marks), h('p', {}, good < first.size ? 'Was gefehlt hat, kommt morgen wieder.' : 'Das nächste Mal bringt an einem anderen Tag am meisten.')),
+    h('section', { class: 'result' }, flaps(`${good} von ${first.size}`, '', 'word'), h('p', {}, 'auf Anhieb gewusst'), wagons(marks), h('p', {}, good < first.size ? 'Was gefehlt hat, kommt morgen wieder.' : 'Am meisten bringt es, wenn du sie erst an einem anderen Tag wiederholst.')),
     h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, Date.now())), alt('Noch einmal', () => app.do({ do: 'drill', ...(id ? { id } : {}) })), plain('Genug für jetzt', () => app.home()))));
 }

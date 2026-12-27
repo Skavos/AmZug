@@ -70,10 +70,35 @@ describe.runIf(HAS)('Am Handy', () => {
     // Whoever leaves in the middle finds that game again, and nothing else starts over it.
     await p.evaluate(() => (window as any).app.home()); expect(await main(p)).toMatch(/fortsetzen/); await p.evaluate(() => (window as any).app.do({ do: 'game', foe: 'karin', kind: 'rated' })); expect(await p.locator('.row:not(:disabled)').count()).toBe(0); expect(await main(p)).toMatch(/fortsetzen/);
   }));
+  it('eine Lektion: erst ein Beispiel, dann vier Stellungen, danach steht da, worauf es ankommt', () => on(async (p) => {
+    await settle(p); await p.locator('.row, .departures button', { hasText: 'Grundlagen' }).first().tap(); await p.getByText('König und Angriff').tap(); await p.getByText('Matt auf der Grundreihe').tap();
+    for (const label of ['Beispiel zeigen', 'Weiter', 'Jetzt du']) { await p.waitForFunction((x) => document.querySelector('.go')?.textContent?.startsWith(x), label); await p.locator('.go').tap(); }
+    for (let n = 0; n < 4; n++) {
+      await ready(p); expect(await say(p)).toMatch(/^(Weiß|Schwarz) am Zug$/); const a = await answers(p);
+      // The second one goes wrong first: then it says why, and the solution is shown.
+      if (n === 1) { await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); expect((await say(p)).split(' | ').length).toBeGreaterThan(1); await p.locator('[data-is=loesung]').tap(); }
+      else await move(p, a.right);
+      await p.waitForSelector('[data-is=weiter]'); expect(await say(p)).toMatch(/setzt matt/); await p.locator('[data-is=weiter]').tap(); await p.waitForTimeout(250);
+    }
+    await p.waitForSelector('.end'); const t = (await p.locator('.end').innerText()).replace(/\s+/g, ' '); expect(t).toContain('Die Grundreihe ist die Reihe, auf der der König am Anfang steht.'); expect(await p.locator('.flaps').first().getAttribute('aria-label')).toBe('3 von 4');
+    const b = await p.evaluate(() => (window as any).app.save); expect(b.basics.grundreihe).toMatchObject({ done: 1 }); expect(b.done.at(-1).k).toBe('basic');
+    // The next time there are other positions, and no example any more.
+    const was = await p.evaluate(() => (window as any).app.save.basics.grundreihe.at); await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'basic', id: 'grundreihe' }); }); await ready(p); expect(was).toBeGreaterThanOrEqual(4); expect(await say(p)).toMatch(/am Zug$/);
+  }), 60_000);
+  it('neue Aufgaben werden geholt, bevor sie ausgehen, bleiben auf dem Handy und gehen auch ohne Netz', () => on(async (p) => {
+    await settle(p); const have = (): Promise<string[]> => p.evaluate(async () => (await (await caches.open('amzug-nachschub')).keys()).map((r) => r.url.split('/').at(-1)!));
+    const count = (): Promise<number> => p.evaluate(async () => (await (window as any).app.bank()).all.filter((t: any) => t.extra).length);
+    // Somebody who has already solved every fork that comes with the app.
+    await p.evaluate(async () => { const a = (window as any).app, b = await a.bank(); await a.supply(); a.store({ ...a.save, seen: { ...a.save.seen, ...Object.fromEntries(b.all.filter((t: any) => t.motif === 'fork').map((t: any) => [t.id, Math.floor(Date.now() / 864e5)])) } }); await a.supply(['fork']); });
+    const files = await have(), n = await count(); expect(files.some((f) => f.startsWith('fork-'))).toBe(true); expect(n).toBeGreaterThan(100);
+    await p.route('**/nachschub/**', (r) => r.abort()); await p.reload(); await p.waitForSelector('.go'); expect(await count()).toBe(n);
+    await p.evaluate(() => (window as any).app.do({ do: 'focus', motifs: ['fork'] })); await p.waitForFunction(() => Boolean((window as any).quiz) || document.querySelector('.go')); for (let i = 0; i < 40 && !(await p.evaluate(() => Boolean((window as any).desk?.board.onMove))); i++) { if (await p.locator('.keys .go').count()) await p.locator('.keys .go').tap(); await p.waitForTimeout(250); }
+    expect(await p.evaluate(() => (window as any).quiz.it.task.kind)).toMatch(/chance|trap/); expect(await have()).toEqual(files);
+  }), 60_000);
   it('weicht man in einer Übungspartie vom Gelernten ab, steht es da, ohne zu unterbrechen', () => on(async (p) => {
     await settle(p); await live(p, START); await mine(p); await move(p, 'e2e4'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 2); await mine(p);
     const reply = (await moves(p))[1]; if (reply !== 'e7e5') return;
-    await move(p, 'd2d3'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 4); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug \| Hier war Sf3 geplant\.$/);
+    await move(p, 'd2d3'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 4); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug \| In deiner Eröffnung kommt hier Sf3\.$/);
   }));
   it('läuft die Lösung, steht der Satz über den eigenen Fehler nicht mehr da', () => on(async (p) => {
     await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p);
@@ -92,7 +117,7 @@ describe.runIf(HAS)('Am Handy', () => {
     const at = (sel: string): Promise<string> => p.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-sq]`)].length ? '' : sel, sel), men = (): Promise<string> => p.evaluate(() => { const d = (window as any).desk.board, b = d.position.board; return `${d.side} ${[...b.occupied].map((s: number) => `${s}${b.get(s).color[0]}${b.get(s).role}`).join(' ')}`; });
     expect(await at('.none')).toBe('.none'); await settle(p);
     const was = await p.evaluate(async () => { const a = (window as any).app, { prepare } = await (window as any).part('src/ui/round.ts'), { quizOf } = await (window as any).part('src/core/plan.ts'), { read, after } = await (window as any).part('src/core/chess.ts'); a.store({ ...a.save, done: [] }); a.home(); const r = await prepare(a), q = quizOf(r.items[0]), pos = q.last ? after(read(q.fen), q.last) : read(q.fen); return `${q.side} ${[...pos.board.occupied].map((s: number) => `${s}${pos.board.get(s).color[0]}${pos.board.get(s).role}`).join(' ')}`; });
-    expect(await main(p)).toMatch(/^Runde starten/); expect(await p.locator('.go .pic svg').count()).toBe(was.split(' ').length - 1);
+    expect(await main(p)).toMatch(/^8 Aufgaben lösen/); expect(await p.locator('.go .pic svg').count()).toBe(was.split(' ').length - 1);
     await p.locator('.go').tap(); await ready(p); expect(await men()).toBe(was);
   }));
   it('nach den Schwachstellen geht es ab einer gelösten Aufgabe weiter, mit dem Vorteil, den man dort geholt hat', () => on(async (p) => {
@@ -122,7 +147,7 @@ describe.runIf(HAS)('Am Handy', () => {
       s = P.did(P.did(P.did({ ...s, games: s.games.map((g: any) => ({ ...g, looked: true })), done: [] }, 'round', now), 'round', now), 'game', now); app.store(s); app.home();
     }, START);
     expect(await main(p)).toMatch(/^Eröffnung lernen/); expect(await p.locator('.departures .lit').innerText()).toMatch(/Gegen Sizilianisch, kam zuletzt vor/);
-    await p.locator('.go').tap(); await p.waitForSelector('.say'); await p.waitForFunction(() => /Sizilianisch/.test(document.querySelector('.say h2')!.textContent!)); expect(await say(p)).toBe('Gegen Sizilianisch | Dieser Anfang kam in deiner letzten Partie vor.');
+    await p.locator('.go').tap(); await p.waitForSelector('.say'); await p.waitForFunction(() => /Sizilianisch/.test(document.querySelector('.say h2')!.textContent!)); expect(await say(p)).toBe('Gegen Sizilianisch | So begann deine letzte Partie.');
   }));
   it('Eröffnungen durchspielen: von vorne, ohne Hilfe, bis jede Linie einmal sitzt', () => on(async (p) => {
     await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'drill' })); let own = 0, slips = 0;

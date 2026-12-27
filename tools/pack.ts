@@ -1,12 +1,10 @@
 /**
  * Collects all raw tasks (`data/raw/*.jsonl`) into the file that comes with the app. `node tools/pack.ts`
  *
- * The level of a task is the strength in games of those who solve it half of the time.
- * - Tasks from Lichess carry a rating measured with people who solved them. Puzzle ratings run higher than game ratings,
- *   on average by about 260 points and more at the bottom (2,763 players, https://chessanalysis.co/research/puzzle-rating-vs-game-rating-rapid-correlation).
+ * How hard they are (`levels.ts`):
+ * - Tasks from Lichess carry a rating measured with people who solved them.
  * - The app's own chances were only judged by the nets, which say how often people find a move in a hurry during a game.
  *   Compared with the ratings of people that is off by about 430 points, so they are left out.
- * - For traps there is nothing to compare with. They get a rough shift, and the app learns the rest per player (`Skill.traps`).
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { after, keyOf, read } from '../src/core/chess.ts';
@@ -14,10 +12,10 @@ import { pack } from '../src/core/bank.ts';
 import type { Task } from '../src/core/tasks.ts';
 import type { Motif } from '../src/core/why.ts';
 import { blame, explain, fails } from '../src/core/why.ts';
+import { inGames, levelOfTrap } from './levels.ts';
 
 type Raw = Task & { rating?: number; no?: string };
-export const inGames = (rating: number): number => Math.round((rating - 250 - Math.max(0, Math.min(150, (1700 - rating) / 5))) / 10) * 10;
-const TRAP = 400, BAND = 200;
+const BAND = 200;
 /** Of one motif, length and level. More where most of the practice happens, enough for a year without seeing one twice too soon. */
 const each = (level: number): number => (level >= 600 && level < 1600 ? 150 : 45);
 const dir = new URL('../data/raw/', import.meta.url), seen = new Set<string>(), out: Task[] = [], all: Raw[] = [], drop: Record<string, number> = {};
@@ -35,7 +33,7 @@ for (const t of all) {
   // Without a sentence to explain it, a task teaches nothing.
   const said = t.kind === 'chance' ? explain(pos, t.line.slice(1)) : blame(fails(pos, t.line[1]!, t.line.slice(2)), 'x');
   if (!said.text) { no('ohne Satz'); continue; }
-  const level = Math.max(300, t.kind === 'trap' ? t.level - TRAP : inGames(t.rating!)), shelf = `${none(said.motif)}:${t.need}:${Math.floor(level / BAND)}`, n = full.get(shelf) ?? 0;
+  const level = t.kind === 'trap' ? levelOfTrap(t.level) : Math.max(300, inGames(t.rating!)), shelf = `${none(said.motif)}:${t.need}:${Math.floor(level / BAND)}`, n = full.get(shelf) ?? 0;
   if (t.rating && n >= each(level)) { no('genug davon'); continue; }
   if (t.rating) full.set(shelf, n + 1);
   out.push({ id: '', kind: t.kind, fen: t.fen, line: t.line, need: t.need, ...(t.safe ? { safe: t.safe } : {}), level, motif: said.motif, ...(t.rating ? { measured: true } : {}) });

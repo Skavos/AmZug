@@ -29,7 +29,8 @@ export default defineConfig({
         icons: [icon('icon-192.png', '192x192'), icon('icon-512.png', '512x512'), icon('icon-maskable-512.png', '512x512', 'maskable')],
       },
       // Everything is kept on the phone, both engines included, so it works without network from the second start on.
-      workbox: { globPatterns: ['**/*.{js,css,html,png,woff2,wasm,bin,tsv}'], maximumFileSizeToCacheInBytes: 8e6, navigateFallback: `${base}index.html` },
+      // The supply of further tasks is far too much for that, the app fetches of it what fits (`src/core/stock.ts`).
+      workbox: { globPatterns: ['**/*.{js,css,html,png,woff2,wasm,bin,tsv}'], globIgnores: ['nachschub/**'], maximumFileSizeToCacheInBytes: 8e6, navigateFallback: `${base}index.html` },
     }),
   ],
   test: { include: ['tests/**/*.test.ts'], environment: 'node', testTimeout: 60_000 },

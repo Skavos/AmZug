@@ -37,7 +37,7 @@ export function pieces(pos: Chess, side: Color): string {
 /** The position in one sentence, then the aim. Both are true for every scene, `tests/scenes.test.ts` looks. */
 export function brief(x: Scene): { head: string; text: string } {
   const pos = read(x.fen), mat = pieces(pos, pos.turn) || 'Beide haben gleich viel.';
-  return x.mood === 'gleich' ? { head: 'Ausgeglichen', text: `${mat} Mach mehr daraus.` } : x.mood === 'vorn' ? { head: 'Du stehst besser', text: `${mat} Behalte den Vorteil.` } : { head: 'Du stehst schlechter', text: `${mat} Halte dagegen.` };
+  return x.mood === 'gleich' ? { head: 'Ausgeglichen', text: `${mat} Spiel auf Vorteil.` } : x.mood === 'vorn' ? { head: 'Du stehst besser', text: `${mat} Behalte den Vorteil.` } : { head: 'Du stehst schlechter', text: `${mat} Verteidige dich.` };
 }
 const EINEN_MEHR: Record<Role, string> = { ...DEN, pawn: 'einen Bauern', knight: 'einen Springer', bishop: 'einen Läufer', rook: 'einen Turm', queen: 'eine Dame' };
 const EIN: Record<Role, string> = { pawn: 'ein Bauer', knight: 'ein Springer', bishop: 'ein Läufer', rook: 'ein Turm', queen: 'eine Dame', king: '' };

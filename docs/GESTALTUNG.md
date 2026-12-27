@@ -27,6 +27,8 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, 
 | Dunkelblaue Tafel | Abfahrtstafel und Fallblätter: was es gibt und wie es steht | |
 | Gefüllter Punkt, gefüllter Wagen | geschafft oder gelernt | |
 | Offener Punkt, leerer Wagen | kommt noch | |
+| Schmaler Balken rechts in einer Zeile | wie viel von einem Kapitel geschafft ist | nur in den Grundlagen und bei Motiven |
+| Haken rechts in einer Zeile | geschafft: Lektion, Endspiel oder ganzes Kapitel | |
 | Gleis mit Punkten | die Züge einer Eröffnungslinie, in ihrer Reihenfolge | |
 | Zwei oder drei umrandete Felder nebeneinander | eine Einstellung, von der genau eine gilt | |
 | Gestreckte Zeile mit Linie | führt zu einer Seite oder startet etwas | |

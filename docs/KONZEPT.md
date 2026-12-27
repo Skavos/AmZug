@@ -4,8 +4,8 @@
 Jeder Schritt ist gezieltes Üben (deliberate practice): **ein klares Ziel, ein eigener Versuch, sofort eine Antwort mit Grund, noch einmal, dann gleich anwenden.**
 
 Die Karte auf dem Start wählt das Nützlichste, sagt in einem Satz, warum, und zeigt schon die Stellung, die als Nächstes kommt. In der Tafel darüber steht, was „jetzt“ und was „danach“ dran ist. Wer immer nur unten drückt, geht also den empfohlenen Weg. Antippen, und sie wird zum großen Brett:
-1. **Runde:** 8 Aufgaben, gemischt aus fälligen eigenen Fehlern, Eröffnungszügen und neuen Stellungen auf der eigenen Stufe, etwa 5 Minuten.
-   Jede vierte Runde gilt den **Schwachstellen**: den beiden Motiven, die gerade am meisten kosten. Eine einzelne lässt sich auf der Seite „Stand“ wählen. Danach geht es gleich weiter: acht Züge ab einer gelösten Aufgabe, mit dem Vorteil, den man dort geholt hat.
+1. **8 Aufgaben:** höchstens zwei, die schon da waren, der Rest neue Stellungen auf der eigenen Stufe, etwa 5 Minuten.
+   Jedes vierte Mal gelten sie den **Schwachstellen**: den beiden Motiven, die gerade am meisten kosten. Eine einzelne lässt sich auf der Seite „Stand“ wählen. Danach geht es gleich weiter: acht Züge ab einer gelösten Aufgabe, mit dem Vorteil, den man dort geholt hat.
 2. **Partie** gegen jemanden, der passt, in drei Arten, die sich abwechseln:
    - **Übungspartie:** Bei jedem groben Fehler, nach dem man schlechter steht, kommt „Halt“. Bleibt es ausgeglichen, nur, wenn man ihn auf dieser Stufe sehen kann und der Grund feststeht. Der Gegner ist etwas schwächer als man selbst und spielt die Eröffnung, die man zuletzt geübt hat.
    - **Wertungspartie:** ohne Hilfe gegen eine feste Stärke. Nur sie ändert die Spielstärke und öffnet Stationen.
@@ -13,7 +13,7 @@ Die Karte auf dem Start wählt das Nützlichste, sagt in einem Satz, warum, und 
 
    Nach einer verlorenen Partie ist zuerst eine Kurzpartie dran, dann das, was sonst gekommen wäre.
 3. **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen. Danach kommen sie als Aufgaben wieder. Davor steht eine Bilanz: grobe Fehler und übersehene Angriffe in dieser Partie, daneben, wie viele es sonst bei gleich vielen Zügen sind. So sieht man, was besser war, auch wenn die Partie verloren ging. Auf Wunsch geht es ab dieser Stelle noch einmal weiter.
-4. Dazwischen, wenn es passt: eine neue **Eröffnung**, ein **Endspiel**, eine **Meisterpartie**.
+4. Dazwischen, wenn es passt: eine neue **Eröffnung**, eine Lektion oder ein Endspiel aus den **Grundlagen**, eine **Meisterpartie**. Was lange nicht dran war, wird dringender, so kommt alles einmal.
 
 Alles davon lässt sich auch selbst wählen.
 
@@ -21,11 +21,16 @@ Alles davon lässt sich auch selbst wählen.
 Wiederholt sich eine Art von Fehler, schlägt die App **einen** Satz vor, zum Beispiel: „Wenn der Gegner gezogen hat, schaue ich, was er jetzt angreift.“ Nach jeder Partie steht, wie oft der Fehler diesmal kam. Ist er selten geworden, ist der Vorsatz fertig.
 
 ## Eröffnungen
-Man wählt je Farbe eine Richtung (Weiß e4 oder d4, Schwarz e5 oder c6 gegen e4). Jede Eröffnung besteht aus Linien, benannt nach dem, was der Gegner spielt. Eine Linie antippen heißt: Züge mit Grund ansehen, sie aus dem Kopf spielen, sehen was dazukam, dann gleich acht Züge damit gegen einen Gegner. Alle Züge kommen in den Runden wieder. In echten Partien zählt mit, ob man sie wusste.
+Man wählt je Farbe eine Richtung (Weiß e4 oder d4, Schwarz e5 oder c6 gegen e4). Jede Eröffnung besteht aus Linien, benannt nach dem, was der Gegner spielt. Eine Linie antippen heißt: Züge mit Grund ansehen, sie aus dem Kopf spielen, sehen was dazukam, dann gleich acht Züge damit gegen einen Gegner. Alle Züge kommen zwischen den Aufgaben wieder. In echten Partien zählt mit, ob man sie wusste.
 
-**Was als Nächstes kommt, sagen die eigenen Partien.** Kam in den letzten zwölf Partien eine Stellung vor, auf die man die Antwort noch nicht gelernt hat, ist diese Linie als Nächstes dran, und zwar die, die der Gegner dort gespielt hat. Neue Partien zählen mehr als alte, mehrmals mehr als einmal. Der Grund steht dabei: „Dieser Anfang kam in deiner letzten Partie vor.“ Ohne Partien gilt die Reihenfolge, die den meisten hilft. Fehlte ein gelernter Zug, kommt dieselbe Linie zuerst noch einmal, vor allem Neuen. Wer fast immer anders beginnt, als er eingestellt hat, sieht das neben der Wahl und kann mit einem Tipp umstellen, Gelerntes bleibt erhalten.
+**Was als Nächstes kommt, sagen die eigenen Partien.** Kam in den letzten zwölf Partien eine Stellung vor, auf die man die Antwort noch nicht gelernt hat, ist diese Linie als Nächstes dran, und zwar die, die der Gegner dort gespielt hat. Neue Partien zählen mehr als alte, mehrmals mehr als einmal. Der Grund steht dabei: „So begann deine letzte Partie.“ Ohne Partien gilt die Reihenfolge, die den meisten hilft. Fehlte ein gelernter Zug, kommt dieselbe Linie zuerst noch einmal, vor allem Neuen. Wer fast immer anders beginnt, als er eingestellt hat, sieht das neben der Wahl und kann mit einem Tipp umstellen, Gelerntes bleibt erhalten.
 
 **Durchspielen** ist das Üben durch Wiederholen: gelernte Linien vom ersten Zug an, aus dem Kopf, bis jede einmal ohne Fehler ging. Der Gegner wählt den Weg, also muss man die Stellung erkennen und nicht nur eine Folge aufsagen. Das geht so oft man will, für die Abstände zählt aber nur das erste Mal am Tag. Was fehlte, kommt morgen wieder. Gründe dafür: `GRUNDLAGEN.md`, „Eröffnungen: warum so“.
+
+## Grundlagen
+Sechs Kapitel: Figuren, Bauern, Figuren gut stellen, König und Angriff, Planen, Endspiele. In den ersten fünf ist jede Lektion **eine** Idee: zwei oder drei Regeln, beim ersten Mal ein Beispiel, dann vier Stellungen aus echten Partien, in denen man den Zug selbst sucht. Drei von vier auf Anhieb heißt geschafft. Danach steht aus dem Brett berechnet da, was der Zug bewirkt hat. Ist ein anderer Zug genauso gut, gilt er auch, und es steht dabei, welcher gemeint war.
+
+Welche Lektion als Nächstes kommt: zuerst eine, die nicht geklappt hat, dann eine gegen den eigenen häufigsten Fehler, sonst der Reihe nach. Geschaffte kommen nach wachsenden Abständen mit anderen Stellungen wieder, immer abwechselnd mit einer neuen. Jede lässt sich jederzeit frei wählen. Endspiele spielt man gegen den Motor aus.
 
 ## Aufgaben
 Immer dieselbe Frage: „Weiß am Zug.“ Drei Arten, vorher nicht zu unterscheiden:
@@ -33,7 +38,9 @@ Immer dieselbe Frage: „Weiß am Zug.“ Drei Arten, vorher nicht zu unterschei
 - **Falle:** Der Zug, den hier viele spielen, verliert. Jeder sichere Zug gilt. Die meisten stammen aus echten Partien, in denen jemand genau diesen Fehler gemacht hat.
 - **Eröffnung oder eigener Fehler:** jeder gute Zug gilt.
 
-Nach einem Fehler zeigt das Brett die Widerlegung, dann noch ein Versuch. Was falsch war, kommt in derselben Runde wieder, dann nach wachsenden Abständen.
+Nach einem Fehler zeigt das Brett die Widerlegung, dann noch ein Versuch. Was falsch war, kommt gleich noch einmal und am nächsten Tag genau einmal. Danach kommt nicht mehr dieselbe Stellung, sondern **derselbe Trick** in neuen: dasselbe Motiv mit derselben Figur, in wachsenden Abständen, bis er sitzt. Eigene Fehler aus Partien kommen, bis sie an zwei Tagen gefunden wurden.
+
+**Nachschub:** Mit der App kommen rund 20.000 Aufgaben. Dazu liegen NNN weitere in kleinen Dateien auf derselben Adresse, sortiert nach Motiv und Schwere. Bevor zu einem Motiv die ungesehenen Aufgaben auf der eigenen Stufe ausgehen, holt die App im Hintergrund genau diese nach und behält sie auch ohne Netz. Sie sind genauso geprüft wie die anderen.
 
 ## Rückmeldung
 Das Wichtigste an der App. Regeln, nach denen sie kommt:
@@ -41,8 +48,8 @@ Das Wichtigste an der App. Regeln, nach denen sie kommt:
 - **Als Bild:** Linien zeigen, welche Figur auf welche wirkt, Ringe, wer betroffen ist. Der Satz darunter sagt dasselbe. Vor dem Zug ist nie etwas eingezeichnet.
 - **Nur wenn etwas war:** „Gut gesehen“ gibt es in Partien nur, wenn man einen groben Fehler des Gegners ausnutzt. „Halt“ nur bei eigenen groben Fehlern. Sonst läuft die Partie ohne Unterbrechung.
 - **Geprüft:** Jeder Satz und jede Linie ist aus dem Brett berechnet und mit einer zweiten Schachbibliothek nachgesehen.
-- **Als Klang:** Jede auf Anhieb gelöste Aufgabe ist ein Ton. Am Ende der Runde erklingt, was zusammenkam. Zwei tiefe, leise Glocken heißen „Nimm dir Zeit“.
-- **Als Fortschritt:** Nach einer Runde für Schwachstellen wachsen die Balken der Motive, in denen man besser geworden ist. Nur die, bei denen das stimmt.
+- **Als Klang:** Jede auf Anhieb gelöste Aufgabe ist ein Ton. Am Ende erklingt, was zusammenkam. Zwei tiefe, leise Glocken heißen „Nimm dir Zeit“.
+- **Als Fortschritt:** Nach den Schwachstellen wachsen die Balken der Motive, in denen man besser geworden ist. Nur die, bei denen das stimmt.
 
 ## Wie es steht und wie lange nachdenken
 Nur in Übungs- und Kurzpartien, nie in Wertungspartien:

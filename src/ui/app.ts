@@ -1,17 +1,23 @@
 import { Bank } from '../core/bank.ts';
-import type { Step } from '../core/plan.ts';
+import { readPlaces, type Place } from '../core/basics.ts';
+import { TARGET, tidy, type Step } from '../core/plan.ts';
 import { rng, type Rng } from '../core/rng.ts';
 import { readScenes, type Scene } from '../core/scenes.ts';
 import { fresh, KEY, read, trim, type Save } from '../core/save.ts';
+import { wanted } from '../core/stock.ts';
+import type { Motif } from '../core/why.ts';
 import { ICON } from './bits.ts';
 import { h, still, svg } from './dom.ts';
 import { again, choose, play } from './game.ts';
-import { classic, drill, endgame, opening } from './learn.ts';
+import { basic, classic, drill, endgame, opening } from './learn.ts';
 import * as pages from './pages.ts';
 import { round, welcome } from './round.ts';
 import { setSound, sleep, wake } from './sound.ts';
 
-export type Name = 'start' | 'brett' | 'partie' | 'ergebnis' | 'strecke' | 'eroeffnungen' | 'endspiele' | 'meister' | 'stand' | 'einstellungen' | 'studien' | 'quellen';
+export type Name = 'start' | 'brett' | 'partie' | 'ergebnis' | 'strecke' | 'eroeffnungen' | 'grundlagen' | 'endspiele' | 'meister' | 'stand' | 'einstellungen' | 'studien' | 'quellen';
+
+/** Where further tasks are kept. The other apps on this address have their own. */
+const SUPPLY = 'amzug-nachschub';
 
 /** Holds what is stored and whatever is on screen. */
 export class App {
@@ -22,6 +28,10 @@ export class App {
   private up: (() => void) | null = null;
   private tasks: Promise<Bank> | null = null;
   private starts: Promise<Scene[]> | null = null;
+  private lessons: Promise<Place[]> | null = null;
+  /** Files of the supply that are here, and the fetching that is going on. */
+  private readonly have = new Set<string>();
+  private fetching: Promise<void> | null = null;
   /** Counts pages, so something still running on an old one notices that it is gone. */
   private turn = 0;
   /** Set when a new version waits. Taken on the start page only. */
@@ -44,11 +54,38 @@ export class App {
     setSound(next.sound, next.buzz);
   }
   bank(): Promise<Bank> {
-    this.tasks ??= fetch(`${import.meta.env.BASE_URL}aufgaben.tsv`).then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return Bank.read(await r.text()); });
+    this.tasks ??= fetch(`${import.meta.env.BASE_URL}aufgaben.tsv`).then(async (r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      const bank = Bank.read(await r.text());
+      // What was fetched earlier is on the phone. Should the browser have cleared it, it is fetched again.
+      try { const c = await caches.open(SUPPLY); for (const k of await c.keys()) { const f = /([^/]+)\.tsv$/.exec(k.url)?.[1], t = f && await c.match(k); if (t) { bank.add(await t.text()); this.have.add(f); } } } catch { /* Then with the tasks that come with the app. */ }
+      const s = tidy(this.save, bank, Date.now()); if (s !== this.save) this.store(s);
+      return bank;
+    });
     this.tasks.catch(() => { this.tasks = null; });
     return this.tasks;
   }
 
+  /**
+   * Fetches further tasks before they run out: those that fit the player's level and weak points, a few small files at a
+   * time, from the app's own address. Without a connection everything goes on with what is there.
+   */
+  supply(only?: readonly Motif[]): Promise<void> {
+    return this.fetching ??= (async () => {
+      const bank = await this.bank();
+      for (const f of wanted(this.save.skill, TARGET[this.save.ease], this.save.seen, bank, this.have, only).slice(0, 3)) {
+        const url = `${import.meta.env.BASE_URL}nachschub/${f}.tsv`, r = await fetch(url);
+        if (!r.ok) return;
+        const copy = r.clone(); bank.add(await r.text()); this.have.add(f);
+        await caches.open(SUPPLY).then((c) => c.put(url, copy), () => undefined);
+      }
+    })().catch(() => undefined).finally(() => { this.fetching = null; });
+  }
+  places(): Promise<Place[]> {
+    this.lessons ??= fetch(`${import.meta.env.BASE_URL}grundlagen.tsv`).then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return readPlaces(await r.text()); });
+    this.lessons.catch(() => { this.lessons = null; });
+    return this.lessons;
+  }
   scenes(): Promise<Scene[]> {
     this.starts ??= fetch(`${import.meta.env.BASE_URL}stellungen.tsv`).then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return readScenes(await r.text()); });
     this.starts.catch(() => { this.starts = null; });
@@ -88,6 +125,7 @@ export class App {
     if (this.update) { this.update(); this.update = null; }
     if (this.save.placed === null) { welcome(this); return; }
     this.show('start', pages.home(this));
+    void this.supply();
   }
   do(x: Step): void {
     const go = (p: Promise<void>): void => { p.catch((e: unknown) => { console.error(e); this.stuck(); }); };
@@ -100,6 +138,7 @@ export class App {
       case 'game': choose(this, x.foe, x.kind); break;
       case 'opening': go(opening(this, x.id, x.line)); break;
       case 'drill': go(drill(this, x.id)); break;
+      case 'basic': go(basic(this, x.id)); break;
       case 'ending': go(endgame(this, x.id)); break;
       case 'classic': go(classic(this, x.id)); break;
     }
@@ -108,7 +147,9 @@ export class App {
   line(): void { this.show('strecke', pages.line(this)); }
   openings(): void { this.show('eroeffnungen', pages.openings(this)); }
   opening(id: string): void { this.show('eroeffnungen', pages.opening(this, id), () => this.openings()); }
-  endings(): void { this.show('endspiele', pages.endings(this)); }
+  basics(): void { this.show('grundlagen', pages.basics(this)); }
+  chapter(id: string): void { this.show('grundlagen', pages.chapter(this, id), () => this.basics()); }
+  endings(): void { this.show('endspiele', pages.endings(this), () => this.basics()); }
   classics(): void { this.show('meister', pages.classics(this)); }
   standing(): void { this.show('stand', pages.standing(this)); }
   settings(): void { this.show('einstellungen', pages.settings(this)); }

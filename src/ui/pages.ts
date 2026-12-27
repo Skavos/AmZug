@@ -1,8 +1,9 @@
 import { HABIT, habits } from '../core/aim.ts';
+import { CHAPTERS } from '../core/basics.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { stationById, STATIONS } from '../core/foes.ts';
-import { classicFor, depthFor, endingFor, endingReach, gameNext, inGames, known, lineNodes, next, nextAfter, openClassics, openingLesson, partnerFor, reached, repertoire, runs, taste, weak, type Step } from '../core/plan.ts';
+import { basicFor, classicFor, depthFor, endingFor, endingReach, gameNext, inGames, known, lineNodes, next, nextAfter, openClassics, openingLesson, partnerFor, reached, repertoire, runs, taste, weak, type Step } from '../core/plan.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { shown } from '../core/rating.ts';
 import { dayOf } from '../core/memory.ts';
@@ -17,7 +18,7 @@ import { cloudButton, cloudLine } from './cloud.ts';
 import { h, svg } from './dom.ts';
 import { choose, playOpening } from './game.ts';
 import { CREDITS, STUDIES, TRUST } from './studies.ts';
-import { colour, COURSE, foeName, GAME, metIn, moves, offer, openingName, reason, result } from './words.ts';
+import { because, colour, COURSE, foeName, GAME, metIn, moves, offer, openingName, reason, result } from './words.ts';
 
 /** The number is only turned over when it has changed since the last look. */
 let last: string | null = null;
@@ -28,19 +29,21 @@ export function home(app: App): HTMLElement {
   const s = app.save, now = Date.now(), step = next(s, now), r = shown(s.rating), text = String(r.value), from = last ?? text;
   last = text;
   const old = s.days.find((d) => d.d >= dayOf(now) - 30), gain = old && s.days.length > 1 ? Math.round((s.rating.m - old.r) / 10) * 10 : 0;
-  const op = openingLesson(s), en = endingFor(s, now), cl = classicFor(s), soft = weak(s, now);
+  const op = openingLesson(s), en = endingFor(s, now), cl = classicFor(s), soft = weak(s, now), ba = basicFor(s, now);
+  // The endgames are the last chapter of the basics.
+  const base: Step | null = step.do === 'ending' ? step : ba ? { do: 'basic', id: ba } : en ? { do: 'ending', id: en } : null;
   /** Always the same places, whatever is recommended. */
   const rows: [Step['do'], Step | null, () => void][] = [
     ['round', { do: 'round' }, () => app.do({ do: 'round' })],
     ['focus', soft.length ? { do: 'focus', motifs: soft } : null, () => { if (soft.length) app.do({ do: 'focus', motifs: soft }); }],
     ['game', s.live ? { do: 'resume' } : gameNext(s), () => app.do(s.live ? { do: 'resume' } : gameNext(s))],
     ['opening', op ? { do: 'opening', id: op.opening, line: op.line } : runs(s, now).length ? { do: 'drill' } : null, () => app.openings()],
-    ['ending', en ? { do: 'ending', id: en } : null, () => app.endings()],
+    ['basic', base, () => app.basics()],
     ['classic', cl ? { do: 'classic', id: cl } : null, () => app.classics()],
   ];
-  const later = ENDINGS.find((e) => e.from > endingReach(s));
-  const names = { round: 'Runde', focus: 'Schwachstellen', game: 'Partie', opening: 'Eröffnungen', ending: 'Endspiele', classic: 'Meisterpartien' } as Record<string, string>;
-  const rowOf = (x: Step | null): string | null => (!x ? null : x.do === 'resume' || x.do === 'look' ? 'game' : x.do === 'drill' ? 'opening' : x.do), lit = rowOf(step), soon = rowOf(nextAfter(s, step, now));
+  const later = Math.min(...[...CHAPTERS.flatMap((c) => c.lessons), ...ENDINGS].map((e) => e.from).filter((x) => x > endingReach(s)));
+  const names = { round: 'Aufgaben', focus: 'Schwachstellen', game: 'Partie', opening: 'Eröffnungen', basic: 'Grundlagen', classic: 'Meisterpartien' } as Record<string, string>;
+  const rowOf = (x: Step | null): string | null => (!x ? null : x.do === 'resume' || x.do === 'look' ? 'game' : x.do === 'drill' ? 'opening' : x.do === 'ending' ? 'basic' : x.do), lit = rowOf(step), soon = rowOf(nextAfter(s, step, now));
   const what = JSON.stringify(step), fresh = what !== shownStep; shownStep = what;
   return h('main', { class: 'home' },
     h('header', {}, h('h1', {}, 'Am Zug'), cloudButton(() => app.settings()), h('button', { class: 'icon', 'aria-label': 'Einstellungen', onclick: () => app.settings() }, svg(ICON.gear))),
@@ -48,7 +51,7 @@ export function home(app: App): HTMLElement {
     lineStrip(s, () => app.line()),
     h('nav', { class: `departures ${fresh ? 'neu' : ''}`, 'aria-label': 'Üben' }, rows.map(([k, x, to], i) => {
       const f = x && offer(s, x);
-      return h('button', { class: k === lit ? 'lit' : '', style: `--d:${i * 35}ms`, disabled: k === 'focus' && !x, onclick: to }, h('b', {}, names[k]!), h('small', {}, f ? `${k === lit ? 'jetzt, ' : k === soon ? 'danach, ' : ''}${f.minutes} Min.` : ''), h('span', {}, f ? (k === 'opening' && op?.met ? `${f.detail}, kam zuletzt vor` : f.detail) : k === 'focus' ? 'Zeigen sich nach ein paar Runden' : k === 'ending' && later ? `Das nächste ab Stärke ${later.from}` : k === 'classic' && openClassics(s) < CLASSICS.length ? 'Die nächste kommt mit der nächsten Station' : 'Alles gelernt'));
+      return h('button', { class: k === lit ? 'lit' : '', style: `--d:${i * 35}ms`, disabled: k === 'focus' && !x, onclick: to }, h('b', {}, names[k]!), h('small', {}, f ? `${k === lit ? 'jetzt, ' : k === soon ? 'danach, ' : ''}${f.minutes} Min.` : ''), h('span', {}, f ? (k === 'opening' && op?.met ? `${f.detail}, kam zuletzt vor` : f.detail) : k === 'focus' ? 'Dafür braucht es noch mehr Aufgaben' : k === 'basic' && later ? `Weitere ab Spielstärke ${later}` : k === 'classic' && openClassics(s) < CLASSICS.length ? 'Die nächste Station öffnet eine weitere' : 'Alles gelernt'));
     })),
     // A whole game takes a while. Whoever has only a few minutes finds a short one right beside it.
     h('div', { class: 'keys' }, waiting(app, step), step.do === 'game' && step.kind !== 'short' ? plain('Kurzpartie, 4 Min.', () => app.do({ ...step, foe: partnerFor(s).id, kind: 'short' })) : null));
@@ -56,7 +59,7 @@ export function home(app: App): HTMLElement {
 /** The main action with the position that is waiting behind it, so one is already thinking before the first tap. */
 function waiting(app: App, step: Step): HTMLElement {
   const key = go(offer(app.save, step).start, () => app.do(step), reason(app.save, step, Date.now())), pic = h('span', { class: 'pic' });
-  key.classList.add('next'); key.prepend(pic); if (step.do !== 'resume') key.append(h('small', {}, 'Am besten jetzt'));
+  key.classList.add('next'); key.prepend(pic); if (step.do !== 'resume') key.append(h('small', {}, 'Empfohlen'));
   void ahead(app, step).then((x) => { if (x) pic.append(x); }, () => undefined);
   return key;
 }
@@ -64,7 +67,7 @@ function waiting(app: App, step: Step): HTMLElement {
 export function line(app: App): HTMLElement {
   const s = app.save, n = reached(s), me = s.rating.m;
   return h('main', { class: 'page' }, bar('Strecke', () => app.home()),
-    h('p', { class: 'lead' }, 'Schlag jemanden in einer Wertungspartie, dann gehört dir die Station. Die Spielstärken hier ändern sich nie.'),
+    h('p', { class: 'lead' }, 'Wen du in einer Wertungspartie schlägst, an dem bist du vorbei. Die Spielstärken hier ändern sich nie.'),
     h('ol', { class: 'line' }, [...STATIONS].reverse().map((x) => {
       const i = STATIONS.indexOf(x), p = i < n ? 'hinter' : i === n ? 'naechste' : 'vor', t = s.stations[x.id];
       const state = t?.won != null ? 'Geschlagen' : i < n ? 'Übersprungen' : t ? `${t.tries === 1 ? 'Ein Versuch' : `${t.tries} Versuche`}` : '';
@@ -103,10 +106,27 @@ export function opening(app: App, id: string): HTMLElement {
     h('div', { class: 'keys' }, l ? go('Lernen', () => app.do({ do: 'opening', id, line: l.line }), `${l.name}: ${l.fresh === 1 ? 'ein neuer Zug' : `${l.fresh} neue Züge`}`) : s.live ? go('Partie fortsetzen', () => app.do({ do: 'resume' }), `Gegen ${foeName(s.live.foe)}`) : go('Damit spielen', () => playOpening(app, id, Math.floor(app.rng() * o.lines.length)), `${SHORT} Züge gegen ${partnerFor(s).name}, etwa 4 Min.`), runs(s, Date.now(), id).length ? playThrough(app, id, alt) : null));
 }
 
+/** The chapters of the basics. The endgames are one of them, played out against the engine. */
+export function basics(app: App): HTMLElement {
+  const s = app.save, now = Date.now(), pick = basicFor(s, now), en = endingFor(s, now), step: Step | null = pick ? { do: 'basic', id: pick } : en ? { do: 'ending', id: en } : null;
+  const row = (name: string, have: number, of: number, what: string, lit: boolean, to: () => void): HTMLElement => h('button', { class: `row ${lit ? 'lit' : ''}`, onclick: to }, h('b', {}, name), h('span', {}, `${have} von ${of} ${what}`), have === of ? svg(ICON.check, 'tick') : meter(have, of));
+  return h('main', { class: 'page' }, bar('Grundlagen', () => app.home()), h('p', { class: 'lead' }, 'Jede Lektion ist eine Idee, die du in Stellungen aus echten Partien suchst.'),
+    h('div', { class: 'list' }, CHAPTERS.map((c) => row(c.name, c.lessons.filter((l) => s.basics[l.id]?.done).length, c.lessons.length, 'Lektionen', c.lessons.some((l) => l.id === pick), () => app.chapter(c.id))),
+      row('Endspiele', ENDINGS.filter((e) => s.endings[e.id]?.done).length, ENDINGS.length, 'Endspielen', !pick && en !== null, () => app.endings())),
+    step ? h('div', { class: 'keys' }, go(offer(s, step).start, () => app.do(step), because(s, step, now))) : null);
+}
+/** How it stands with a lesson or an endgame, in a few words. */
+const state = (s: Save, x: { done: number } | undefined, from: number): string => (x ? (x.done ? `${x.done === 1 ? 'einmal' : `${x.done} mal`} geschafft` : 'noch einmal') : from > endingReach(s) ? `ab Spielstärke ${from}` : '');
+export function chapter(app: App, id: string): HTMLElement {
+  const s = app.save, c = CHAPTERS.find((x) => x.id === id)!, now = basicFor(s, Date.now()), step = c.lessons.find((l) => l.id === now) ?? c.lessons.find((l) => !s.basics[l.id]), pick = step?.id;
+  return h('main', { class: 'page' }, bar(c.name, () => app.basics()), h('p', { class: 'lead' }, c.about),
+    h('div', { class: 'list' }, c.lessons.map((l) => { const x = s.basics[l.id], t = state(s, x, l.from); return h('button', { class: `row ${l.id === pick ? 'lit' : ''}`, onclick: () => app.do({ do: 'basic', id: l.id }) }, h('b', {}, l.name), t ? h('span', {}, `${t[0]!.toUpperCase()}${t.slice(1)}`) : null, x?.done ? svg(ICON.check, 'tick') : null); })),
+    step ? h('div', { class: 'keys' }, go('Lektion starten', () => app.do({ do: 'basic', id: step.id }), step.name)) : null);
+}
 export function endings(app: App): HTMLElement {
   const s = app.save, pick = endingFor(s, Date.now());
-  return h('main', { class: 'page' }, bar('Endspiele', () => app.home()), h('p', { class: 'lead' }, 'Diese Stellungen kommen in echten Partien vor. Der Gegner verteidigt sich fehlerlos.'),
-    h('div', { class: 'list' }, ENDINGS.map((e) => { const x = s.endings[e.id]; return h('button', { class: `row ${e.id === pick ? 'lit' : ''}`, onclick: () => app.do({ do: 'ending', id: e.id }) }, h('b', {}, e.name), h('span', {}, `${e.goal === 'win' ? 'Gewinnen' : 'Remis halten'}${x ? (x.done ? `, ${x.done} mal geschafft` : ', noch einmal') : e.from > endingReach(s) ? `, ab etwa ${e.from}` : ''}`), x?.done ? svg(ICON.check, 'tick') : null); })));
+  return h('main', { class: 'page' }, bar('Endspiele', () => app.basics()), h('p', { class: 'lead' }, 'Diese Stellungen kommen in echten Partien vor. Der Gegner verteidigt sich fehlerlos.'),
+    h('div', { class: 'list' }, ENDINGS.map((e) => { const x = s.endings[e.id]; return h('button', { class: `row ${e.id === pick ? 'lit' : ''}`, onclick: () => app.do({ do: 'ending', id: e.id }) }, h('b', {}, e.name), h('span', {}, [e.goal === 'win' ? 'Gewinnen' : 'Remis halten', state(s, x, e.from)].filter(Boolean).join(', ')), x?.done ? svg(ICON.check, 'tick') : null); })));
 }
 export function classics(app: App): HTMLElement {
   const s = app.save, n = openClassics(s), pick = classicFor(s);
@@ -126,7 +146,7 @@ export function standing(app: App): HTMLElement {
   const s = app.save, r = shown(s.rating), soft = weak(s, Date.now()), led = s.games.slice(-40).filter((g) => !g.short && (g.high ?? 0) >= 78), games = [...s.games].reverse().slice(0, 12), rated = s.games.filter((g) => g.rated);
   return h('main', { class: 'page' }, bar('Stand', () => app.home()),
     h('section', {}, h('h2', {}, 'Spielstärke'), h('div', { class: 'power' }, flaps(String(r.value)), h('p', {}, r.text.startsWith('etwa') ? 'Noch ungefähr. Mit jeder Wertungspartie wird die Zahl genauer.' : 'Aus deinen Wertungspartien.')), s.days.length > 1 ? strength(s) : null, h('p', { class: 'soft' }, 'Es zählt das Ergebnis und wie gut deine Züge waren. Die Zahl passt grob zu Lichess, bei Chess.com ist sie meist niedriger.')),
-    h('section', {}, h('h2', {}, 'Motive'), soft.length ? h('p', {}, `Am meisten bringt dir gerade: ${soft.map((x) => NAME[x]).join(' und ')}. Tippe auf ein Motiv, um es zu üben.`) : h('p', {}, 'Nach ein paar Runden steht hier, was sitzt und was fehlt.'), soft.length ? motifBars(s, (x) => app.do({ do: 'focus', motifs: [x] })) : null),
+    h('section', {}, h('h2', {}, 'Motive'), soft.length ? h('p', {}, `Am meisten bringt dir gerade: ${soft.map((x) => NAME[x]).join(' und ')}. Tippe auf ein Motiv, um es zu üben.`) : h('p', {}, 'Nach mehr Aufgaben steht hier, was sitzt und was fehlt.'), soft.length ? motifBars(s, (x) => app.do({ do: 'focus', motifs: [x] })) : null),
     slips(s),
     h('section', {}, h('h2', {}, 'Partien'), games.length ? h('p', {}, `${s.games.length} gespielt, davon ${rated.length} gewertet: ${rated.filter((g) => g.score === 1).length} gewonnen, ${rated.filter((g) => g.score === 0.5).length} remis, ${rated.filter((g) => g.score === 0).length} verloren.`) : h('p', {}, 'Noch keine.'), led.length >= 3 ? h('p', {}, `Von ${led.length} Partien, in denen du klar besser standest, hast du ${led.filter((g) => g.score === 1).length} gewonnen.`) : null, h('ul', { class: 'games' }, games.map((g) => h('li', {}, face(g.foe), h('b', {}, `${g.end === 'short' ? (g.short?.to === undefined ? 'Gespielt' : COURSE[course(g.short.from, g.short.to)]) : result(g.score)} gegen ${foeName(g.foe)}`), h('small', {}, `${GAME[kindOf(g)]}, ${colour(g.side)}, ${moves(Math.ceil(g.moves.length / 2))}`))))));
 }

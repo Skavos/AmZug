@@ -47,10 +47,10 @@ export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): vo
     s0.aim ? h('section', { class: 'aim' }, h('h2', {}, 'Dein Vorsatz'), h('p', {}, HABIT[s0.aim.cause].plan), h('p', { class: 'soft' }, `Gegen deinen häufigsten Fehler: ${HABIT[s0.aim.cause].name}.`)) : null,
     h('div', { class: 'list' },
       kind('short', `${SHORT} Züge aus der Mitte einer Partie. ${x.name} spielt mit Stärke ${own}, ${own < s0.rating.m - 40 ? 'etwas schwächer als du' : 'passend zu dir'}.`, 4),
-      kind('practice', `Eine ganze Partie mit ${colour(mine)}, auch gegen Stärke ${own}. ${known ? `Geübte Eröffnung: ${known.opening.name}. ` : ''}Bei groben Fehlern kommt Halt, dann kannst du den Zug zurücknehmen.`, 15),
+      kind('practice', `Eine ganze Partie mit ${colour(mine)}, auch gegen Stärke ${own}. ${known ? `Geübte Eröffnung: ${known.opening.name}. ` : ''}Bei groben Fehlern sagt die App „Halt“, dann kannst du den Zug zurücknehmen.`, 15),
       kind('rated', `Mit ${colour(side)} gegen die feste Stärke ${x.strength}, ohne Hilfe. Zählt für Spielstärke und Strecke.`, 15)),
     // Until it has been seen a few times.
-    s0.games.filter((g) => g.hard).length < 3 ? h('p', { class: 'soft' }, 'Mit Hilfe zeigt die Leiste am Rand nach jedem deiner Züge, wie du stehst. Bei „Nimm dir Zeit“ überlege ruhig eine halbe Minute, sonst reichen meist ein paar Sekunden.') : null,
+    s0.games.filter((g) => g.hard).length < 3 ? h('p', { class: 'soft' }, 'In Kurz- und Übungspartien zeigt die Leiste am Rand, wie du stehst. Bei „Nimm dir Zeit“ überlege ruhig eine halbe Minute, sonst reichen meist ein paar Sekunden.') : null,
     h('div', { class: 'keys' }, s0.live ? [h('p', {}, `Deine Partie gegen ${foeName(s0.live.foe)} läuft noch.`), go('Partie fortsetzen', () => app.do({ do: 'resume' }))] : go('Los', () => begin(rec), `${GAME[rec]}, etwa ${rec === 'short' ? 4 : 15} Min.`))));
 }
 
@@ -135,7 +135,7 @@ export async function play(app: App): Promise<void> {
   const past = hist.length - (hist.at(-1)!.turn === l0.side ? 2 : 1);
   if (!l0.rated && past > 0) void holds(hist[past]!, later).then((x) => { if (hist.length - 1 <= past + 1) stand(x.points); }, () => undefined);
   const lesson = l0.short?.scene.startsWith('o:') ? OPENINGS.find((o) => o.id === l0.short!.scene.slice(2)) : undefined, first = hist[0]!.turn === l0.side ? 0 : 1;
-  const start = lesson ? { head: lesson.name, text: lesson.plan[2] } : l0.short?.scene.startsWith('t:') ? { head: 'Spiel weiter', text: `${pieces(hist[0]!, l0.side) || 'Beide haben gleich viel.'} ${l0.short.from >= 60 ? 'Behalte den Vorteil.' : 'Mach mehr daraus.'}` } : l0.short && brief({ id: '', mood: l0.short.from >= 60 ? 'vorn' : l0.short.from <= 40 ? 'hinten' : 'gleich', level: 0, from: l0.short.from, fen: l0.start });
+  const start = lesson ? { head: lesson.name, text: lesson.plan[2] } : l0.short?.scene.startsWith('t:') ? { head: 'Spiel weiter', text: `${pieces(hist[0]!, l0.side) || 'Beide haben gleich viel.'} ${l0.short.from >= 60 ? 'Behalte den Vorteil.' : 'Spiel auf Vorteil.'}` } : l0.short && brief({ id: '', mood: l0.short.from >= 60 ? 'vorn' : l0.short.from <= 40 ? 'hinten' : 'gleich', level: 0, from: l0.short.from, fen: l0.start });
   let over: { score: number; end: string } | null = null;
   /** The last move that was taken back, and what it would have cost. */
   const rescue: { n: number; costs: Role | null } = { n: -1, costs: null };
@@ -177,7 +177,7 @@ export async function play(app: App): Promise<void> {
     // Something taken back after Halt is worth the time as well.
     const slow = !l0.rated && n > 0 && (live().hard?.includes(n) || rescue.n === n);
     if (start && n === first) d.say(start.head, `${start.text} ${colour(l0.side)} ist am Zug.`);
-    else d.say(pos.isCheck() ? 'Schach' : slow ? 'Nimm dir Zeit' : 'Du bist am Zug', plan ? `Hier war ${plan} geplant.` : slow ? careful(n) : words(n), slow && !pos.isCheck() ? 'zeit' : 'ruhe');
+    else d.say(pos.isCheck() ? 'Schach' : slow ? 'Nimm dir Zeit' : 'Du bist am Zug', plan ? `In deiner Eröffnung kommt hier ${plan}.` : slow ? careful(n) : words(n), slow && !pos.isCheck() ? 'zeit' : 'ruhe');
     // Heard once at each place, not again after taking something back.
     if (slow && !rung.has(n)) { rung.add(n); if (rescue.n !== n) sound('zeit'); }
     plan = '';
@@ -264,9 +264,9 @@ function summary(old: App['save'], g: Game): HTMLElement | null {
   const about = (x: number): string => { const n = Math.round(x); return n < 1 ? 'Sonst selten.' : `Sonst etwa ${n} bei gleich vielen Zügen.`; };
   const all = sum(t), often = usual(old.games, t.own), a = old.aim, n = a ? t.slips[a.cause] ?? 0 : 0, was = a ? a.before * t.own : 0, best = longest(old.games), rows: HTMLElement[] = [];
   if (a) rows.push(row(HABIT[a.cause].name, String(n), `Dein Vorsatz. ${about(was)}`, was >= 0.8 && n < was - 0.5));
-  if (g.saved?.length) rows.push(row('Nach Halt gerettet', several(g.saved, NAMED).replace(/ und (?=[^,]*$)/, ', ')));
+  if (g.saved?.length) rows.push(row('Durch Zurücknehmen gerettet', several(g.saved, NAMED).replace(/ und (?=[^,]*$)/, ', ')));
   const b = g.book, gap = gapOf(old, g), far = Math.max(0, ...old.games.map((x) => x.book?.right ?? 0)), slow = pace(g);
-  if (b) rows.push(row('Eröffnung gewusst', `${b.right} von ${b.right + (b.missed ? 1 : 0)}`, b.missed ? `Im ${b.missed.n}. Zug war ${sayNode(nodeById(b.missed.id)!)} geplant.` : gap ? `Danach neu für dich: ${gap.opening.name}.` : far >= 2 && b.right > far ? `Dein bester Wert, bisher ${far}.` : '', !b.missed && far >= 2 && b.right > far));
+  if (b) rows.push(row('Eröffnung gewusst', `${b.right} von ${b.right + (b.missed ? 1 : 0)}`, b.missed ? `Im ${b.missed.n}. Zug kommt ${sayNode(nodeById(b.missed.id)!)}.` : gap ? `Danach neu für dich: ${gap.opening.name}.` : far >= 2 && b.right > far ? `Dein bester Wert, bisher ${far}.` : '', !b.missed && far >= 2 && b.right > far));
   if (t.given) rows.push(row('Fehler des Gegners genutzt', `${t.taken} von ${t.given}`));
   if (slow) rows.push(row('Zeit an heiklen Stellen', `${slow.hard} Sek.`, `${slow.places} Stellen. Sonst ${slow.other} Sek. je Zug.`));
   rows.push(row('Eigene grobe Fehler', String(all), often === null ? (g.back ? `Davon ${g.back === 1 ? 'einer' : g.back} zurückgenommen.` : '') : about(often), often !== null && often >= 0.8 && all < often - 0.5));
@@ -286,7 +286,7 @@ export function told(app: App, old: App['save']): void {
     summary(old, g),
     g.curve ? h('section', {}, h('h2', {}, 'Verlauf'), curve(g)) : null,
   ];
-  if (g.stops?.length) app.show('ergebnis', h('main', { class: 'end' }, ...kids, h('div', { class: 'keys' }, go('Rückblick', () => void again(app), `${g.stops.length === 1 ? 'Eine Stelle' : `${g.stops.length} Stellen`} zum Nachspielen`), plain('Genug für jetzt', () => app.home()))));
+  if (g.stops?.length) app.show('ergebnis', h('main', { class: 'end' }, ...kids, h('div', { class: 'keys' }, go('Rückblick', () => void again(app), `${g.stops.length === 1 ? 'Eine Stelle, an der' : `${g.stops.length} Stellen, an denen`} es besser ging`), plain('Genug für jetzt', () => app.home()))));
   else end(app, ...kids, h('p', {}, g.moves.length > 16 ? 'Diesmal gibt es nichts nachzuspielen.' : ''));
 }
 
@@ -300,7 +300,7 @@ export async function again(app: App): Promise<void> {
   }
   app.store({ ...app.save, games: app.save.games.map((y) => (y === app.save.games.at(-1) ? { ...y, looked: true } : y)) });
   const from = stops.find((x) => x.turning) ?? stops[0];
-  end(app, h('section', { class: 'result' }, h('h2', {}, 'Rückblick fertig'), h('p', {}, `${stops.length === 1 ? 'Die Stelle kommt' : 'Die Stellen kommen'} morgen in deiner Runde wieder.`)),
+  end(app, h('section', { class: 'result' }, h('h2', {}, 'Rückblick fertig'), h('p', {}, `${stops.length === 1 ? 'Die Stelle kommt' : 'Die Stellen kommen'} ab morgen bei deinen Aufgaben wieder.`)),
     from ? h('section', {}, h('button', { class: 'row', onclick: () => {
       const n = from.ply, { start, moves: m, side, foe, strength } = g;
       app.store({ ...app.save, live: { start, moves: m.slice(0, n), side, times: g.times.slice(0, Math.floor(n / 2)), foe, strength, rated: false, seed: Math.floor(app.rng() * 2 ** 31), helped: 0 } });

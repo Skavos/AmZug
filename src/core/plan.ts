@@ -1,21 +1,22 @@
 import { after, fenOf, keyOf, other, parseSan, read as readFen, START, uciOf, type Chess, type Color, type NormalMove } from './chess.ts';
-import type { Bank } from './bank.ts';
+import { pack, unpack, type Bank } from './bank.ts';
+import { LESSONS, type Lesson as Basic, type Place } from './basics.ts';
 import { CLASSICS } from './classics.ts';
 import { ENDINGS } from './endings.ts';
 import { STATIONS, stationById, type Station } from './foes.ts';
-import { dayOf, isDue, outcome, recall, review, settled, type Slip } from './memory.ts';
+import { dayOf, isDue, outcome, recall, review, settled, times, type Slip } from './memory.ts';
 import { fits, OPENINGS, type Choice, type Opening, type Play } from './openings.ts';
 import { expected, rate, rested } from './rating.ts';
 import { STRONGEST, WEAKEST } from './player.ts';
 import { nodeAt, nodeById, readLine, type Node } from './repertoire.ts';
 import type { Review } from './review.ts';
-import { follow, type Tally } from './aim.ts';
+import { follow, habits, type Cause, type Tally } from './aim.ts';
 import type { Motif, Said } from './why.ts';
 import { share, type Mood } from './scenes.ts';
 import { shuffle, type Rng } from './rng.ts';
-import { kindOf, type Book, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
+import { KEEP_DONE, kindOf, OWN, type Book, type Card, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
 import { chance, learn, newSkill, type Skill } from './skill.ts';
-import type { Task } from './tasks.ts';
+import { trickOf, type Task } from './tasks.ts';
 
 /** Everything that decides what comes next. No clock, no counting of days in a row, no backlog: only what helps most now. */
 
@@ -29,43 +30,71 @@ export const EASIER: Record<Ease, number> = { locker: -200, normal: -120, forder
 
 // ---- Rounds ----
 export const ROUND = 8;
-/** Most of a round are new positions: what one meets again is a memory test, what one meets first is chess. */
-export const DUE_MOST = 4;
+/** Most are new positions: what one meets again is a memory test, what one meets first is chess. */
+export const DUE_MOST = 2;
+/** New positions with the trick of an earlier mistake, at most this many at once. */
+export const LIKE_MOST = 2;
 export type Item =
-  | { k: 'task'; id: string; task: Task; back: boolean }
+  | { k: 'task'; id: string; task: Task; back: boolean; /** A new position with the trick of one that was missed. Said only once it is solved. */ like?: true }
   | { k: 'opening'; id: string; node: Node; back: boolean }
-  | { k: 'own'; id: string; own: Own; back: boolean };
+  | { k: 'own'; id: string; own: Own; back: boolean }
+  | { k: 'basic'; id: string; lesson: Basic; place: Place; back: boolean };
 
-/** What is due, the most forgotten first, own mistakes before all else. */
+/** After this many days without room for it a missed task gives way to new ones with the same trick. */
+const WAITS = 4;
+/** A missed task comes back once. After that only its trick does, see `tidy`. */
+const spent = (c: Card, now: number): boolean => c.slip.n >= 2 || dayOf(now) - c.slip.due > WAITS;
+/**
+ * What comes back as it was: own mistakes first, then missed tasks, then opening moves (those have their own way to be
+ * played, see `drill`). The most forgotten first.
+ */
 export function due(s: Save, now: number): string[] {
-  const rank = (id: string): number => (id[0] === 'm' ? 0 : id[0] === 'o' ? 1 : 2);
-  return Object.entries(s.cards).filter(([id, c]) => isDue(c.slip, now) && (id[0] !== 'm' || c.own) && (id[0] !== 'o' || learns(s, nodeById(id.slice(2)))))
-    .map(([id, c]) => ({ id, r: recall(c.slip, now) + rank(id) * 0.12 })).sort((a, b) => a.r - b.r).map((x) => x.id);
+  const rank = (id: string): number => (id[0] === 'm' ? 0 : id[0] === 't' ? 1 : 2);
+  return Object.entries(s.cards).filter(([id, c]) => id[0] !== 'l' && isDue(c.slip, now) && !(id[0] === 't' && spent(c, now)) && (id[0] !== 'm' || (c.own && times(c.slip) < OWN)) && (id[0] !== 'o' || learns(s, nodeById(id.slice(2)))))
+    .map(([id, c]) => ({ id, r: recall(c.slip, now) + rank(id) * 2 })).sort((a, b) => a.r - b.r).map((x) => x.id);
 }
+/** The tricks that should come up again in new positions. */
+export const tricks = (s: Save, now: number): string[] => Object.entries(s.cards).filter(([id, c]) => id[0] === 'l' && isDue(c.slip, now)).map(([id, c]) => ({ id, r: recall(c.slip, now) })).sort((a, b) => a.r - b.r).map((x) => x.id.slice(2));
+/** Missed tasks that were already shown again, or that waited too long, only leave their trick behind. */
+export function tidy(s: Save, bank: Bank, now: number): Save {
+  const cards = { ...s.cards };
+  for (const [id, c] of Object.entries(s.cards)) {
+    if (id[0] !== 't' || !spent(c, now)) continue;
+    const t = taskOf(bank, id, c), key = t && `l:${trickOf(t)}`, had = key && cards[key];
+    delete cards[id];
+    if (key && (!had || had.slip.s > c.slip.s)) cards[key] = { slip: c.slip };
+  }
+  return Object.keys(cards).length === Object.keys(s.cards).length && Object.keys(cards).every((k) => k in s.cards) ? s : { ...s, cards };
+}
+const taskOf = (bank: Bank, id: string, c: Card): Task | undefined => bank.get(id.slice(2)) ?? (c.task ? { ...unpack(c.task), extra: true } : undefined);
 function itemOf(s: Save, bank: Bank, id: string): Item | null {
   const card = s.cards[id]!;
   if (id[0] === 'm') return card.own ? { k: 'own', id, own: card.own, back: true } : null;
   if (id[0] === 'o') { const node = nodeById(id.slice(2)); return node ? { k: 'opening', id, node, back: true } : null; }
-  const task = bank.get(id.slice(2));
+  const task = taskOf(bank, id, card);
   return task ? { k: 'task', id, task, back: true } : null;
 }
-/** At most this many opening moves in one round. */
-const BOOK_MOST = 2;
-/** What comes back in the next round. */
-export function coming(s: Save, now: number): string[] { let n = 0; return due(s, now).filter((id) => id[0] !== 'o' || n++ < BOOK_MOST).slice(0, DUE_MOST); }
+/** What comes back in the next eight. */
+export const coming = (s: Save, now: number): string[] => due(s, now).slice(0, DUE_MOST);
 /**
- * Eight tasks: what is due, spread over the round, and new ones that fit. It starts with something likely to work and
+ * Eight tasks: what is due, spread over them, and new ones that fit. It starts with something likely to work and
  * has one that asks for more. The same motif hardly ever comes twice in a row, telling them apart is part of the task.
  */
 export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
-  const opening = { n: 0 }, back: Item[] = [];
+  const back: Item[] = [], day = dayOf(now), seen = { ...s.seen }, aim = TARGET[s.ease];
   for (const id of due(s, now)) {
     if (back.length >= DUE_MOST) break;
     const it = itemOf(s, bank, id);
-    if (!it || (it.k === 'opening' && opening.n++ >= BOOK_MOST)) continue;
-    back.push(it);
+    if (it) back.push(it);
   }
-  const fresh: Item[] = [], day = dayOf(now), seen = { ...s.seen }, aim = TARGET[s.ease], n = ROUND - back.length;
+  // New positions with an old trick. Nobody is told, and for the skill they count like any other.
+  const like: Item[] = [];
+  for (const x of tricks(s, now)) {
+    if (like.length >= LIKE_MOST) break;
+    const t = bank.like(s.skill, x, seen, aim, r); if (!t) continue;
+    seen[t.id] = day; like.push({ k: 'task', id: `t:${t.id}`, task: t, back: false, like: true });
+  }
+  const fresh: Item[] = [], n = ROUND - back.length - like.length;
   // Not all equally hard: around the aim, one easier to start with, one harder.
   const aims = Array.from({ length: n }, (_, i) => (i === 0 ? Math.min(0.92, aim + 0.12) : i === n - 2 ? aim - 0.13 : aim));
   for (const [i, target] of aims.entries()) {
@@ -75,7 +104,7 @@ export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
     fresh.push({ k: 'task', id: `t:${t.id}`, task: t, back: false });
   }
   // New ones first and last, what comes back in between.
-  const out: Item[] = [], mid = shuffle(back, r), first = fresh.shift(), end = fresh.pop();
+  const out: Item[] = [], mid = shuffle([...back, ...like], r), first = fresh.shift(), end = fresh.pop();
   if (first) out.push(first);
   const same = (a: Item, b?: Item): boolean => a.k === 'task' && b?.k === 'task' && a.task.motif === b.task.motif;
   while (fresh.length || mid.length) {
@@ -135,6 +164,7 @@ export function quizOf(it: Item): Quiz {
     return { fen: it.task.fen, last: it.task.line[0]!, side: now.turn, good, show: good[0]! };
   }
   if (it.k === 'own') { const p = readFen(it.own.fen), now = it.own.last ? after(p, it.own.last) : p; return { fen: it.own.fen, last: it.own.last, side: now.turn, good: it.own.good, show: it.own.better }; }
+  if (it.k === 'basic') { const { fen, last, good } = it.place; return { fen, last, side: after(readFen(fen), last).turn, good, show: good[0]! }; }
   const path = it.node.path, last = path.at(-1) ?? null, before = path.slice(0, -1);
   let p = readFen(START);
   for (const m of before) p = after(p, m);
@@ -142,17 +172,31 @@ export function quizOf(it: Item): Quiz {
 }
 
 export interface Try { right: boolean; helped: boolean; seconds: number }
-/** Writes down the first try. Later tries in the same round are practice and change nothing. */
+/** From this many days on a trick needs no more extra positions. */
+const TRICK = 20;
+/**
+ * Writes down the first try. Later tries on the same day are practice and change nothing. A missed task comes back once
+ * as it was. After that its trick comes back in new positions, further and further apart, until it works.
+ */
 export function solved(s: Save, it: Item, t: Try, now: number): Save {
   const day = dayOf(now), right = t.right && !t.helped, length = it.k === 'task' ? it.task.need : 1, how = outcome(t.right, t.helped, t.seconds / length, s.pace), old = s.cards[it.id], cards = { ...s.cards };
   let skill = s.skill, seen = s.seen;
   if (it.k === 'task') {
     // Solved again after days says more about memory than about sight, so it counts for the skill only the first time.
     if (!it.back) { if (seen[it.task.id] === undefined) skill = learn(skill, it.task, right); seen = { ...seen, [it.task.id]: day }; }
-    if (old || !right) cards[it.id] = { slip: review(old?.slip ?? null, how, now) };
+    const key = `l:${trickOf(it.task)}`, trick = cards[key];
+    if (it.back) {
+      delete cards[it.id];
+      // Finding it again says a little about the trick, but more about the position.
+      cards[key] = { slip: review(trick?.slip ?? null, !right ? 'missed' : trick ? how : 'slow', now) };
+    } else if (!right) {
+      cards[it.id] = { slip: review(null, 'missed', now), ...(it.task.extra ? { task: pack(it.task) } : {}) };
+      // The position itself comes first, the trick waits until then.
+      if (trick) cards[key] = { slip: { ...review(trick.slip, 'missed', now), due: day + 2 } };
+    } else if (trick && isDue(trick.slip, now)) {
+      const slip = review(trick.slip, how, now); if (settled(slip, TRICK)) delete cards[key]; else cards[key] = { slip };
+    }
   } else cards[it.id] = { ...old, slip: review(old?.slip ?? null, how, now) };
-  const c = cards[it.id];
-  if (c && settled(c.slip) && it.k !== 'opening') delete cards[it.id];
   const pace = t.seconds < 120 ? s.pace * 0.95 + (t.seconds / length) * 0.05 : s.pace;
   return { ...s, skill, seen, cards, pace, tasks: s.tasks + 1 };
 }
@@ -373,6 +417,38 @@ function remember(s: Save, g: Pick<Game, 'start' | 'moves' | 'side'>, b: Book | 
   return cards;
 }
 
+// ---- Basics ----
+/** Positions to solve in one lesson. */
+export const TRIES = 4;
+/** What a lesson says against a kind of mistake in the player's own games. */
+const AGAINST: Partial<Record<Cause, string[]>> = { offered: ['wert', 'gedeckt'], overlooked: ['drohung'], unguarded: ['gedeckt'], mate: ['luft', 'rochade'], answer: ['drohung'], missed: ['forcieren'] };
+/**
+ * The next lesson: what is due, then what helps against the own mistakes, then the first new one. They stand in the
+ * order in which one builds on the other, those that ask for more strength wait.
+ */
+export function basicFor(s: Save, now: number): string | null {
+  const fit = LESSONS.filter((l) => l.from <= endingReach(s)), open = (id: string): boolean => fit.some((l) => l.id === id) && !s.basics[id];
+  const due = fit.filter((l) => { const x = s.basics[l.id]; return x && isDue(x.slip, now); }), fresh = against(s).find(open) ?? fit.find((l) => open(l.id))?.id;
+  // What did not work yet comes first. Apart from that new and known ones take turns, otherwise repeating would leave no room for the rest.
+  const last = Object.values(s.basics).sort((a, b) => b.slip.last - a.slip.last)[0], poor = due.find((l) => !s.basics[l.id]!.done);
+  return poor?.id ?? (last && last.slip.n > 1 && fresh ? fresh : due[0]?.id ?? fresh ?? null);
+}
+/** Lessons against the most frequent mistake in the own games. */
+export const against = (s: Save): string[] => { const c = s.aim?.cause ?? habits(s.games).find((x) => x.now >= 0.5)?.cause; return (c && AGAINST[c]) ?? []; };
+/** After a lesson: most of it right on the first try, and it comes back much later. `at` is where it goes on next time. */
+export function based(s: Save, id: string, right: number, of: number, at: number, now: number): Save {
+  const old = s.basics[id], good = right >= of - 1;
+  return { ...s, basics: { ...s.basics, [id]: { slip: review(old?.slip ?? null, good ? 'right' : 'missed', now), done: (old?.done ?? 0) + +good, at } } };
+}
+/**
+ * The positions of a lesson that come next, from easy to hard, and where it goes on after them. The first time it starts
+ * where about three of four succeed at this strength. After the last one it begins again.
+ */
+export function placesOf(s: Save, all: readonly Place[], id: string, n = TRIES): { list: Place[]; at: number } {
+  const own = all.filter((p) => p.lesson === id), fit = own.findIndex((p) => p.level > s.skill.all.m - 250), at = s.basics[id]?.at ?? Math.max(0, Math.min(fit < 0 ? own.length : fit, own.length - 3 * TRIES));
+  return { list: Array.from({ length: Math.min(n, own.length) }, (_, i) => own[(at + i) % own.length]!), at: at + n };
+}
+
 // ---- Endgames and famous games ----
 /** The first ones are for everybody, the harder ones wait until one is strong enough. */
 export const endingReach = (s: Save): number => Math.max(400, s.rating.m + 150);
@@ -444,7 +520,7 @@ const rated = (s: Save, now: number): Save['rating'] => (s.last ? rested(s.ratin
 // ---- What comes next ----
 export type Step =
   | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'round' } | { do: 'focus'; motifs: Motif[] } | { do: 'game'; foe: string; kind: Kind }
-  | { do: 'opening'; id: string; line?: number } | { do: 'drill'; id?: string } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
+  | { do: 'opening'; id: string; line?: number } | { do: 'drill'; id?: string } | { do: 'basic'; id: string } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
 /**
  * The one button. A round to warm up, a game, a look back at it, and now and then something new. After a game that ended
  * in an endgame an endgame fits, after one that went wrong early an opening does.
@@ -456,7 +532,7 @@ export function next(s: Save, now: number): Step {
   if (g && !g.looked) return { do: 'look' };
   if (!last || last.d !== today) return roundNext(s, now);
   const since = done.slice(done.findLastIndex((x) => x.k === 'game') + 1), rounds = since.filter((x) => x.k === 'round' || x.k === 'focus').length;
-  const lessons = done.slice(-4).filter((x) => x.k === 'opening' || x.k === 'ending' || x.k === 'classic').length;
+  const lessons = done.slice(-4).filter((x) => x.k === 'opening' || x.k === 'basic' || x.k === 'ending' || x.k === 'classic').length;
   if (!lessons && done.length >= 2) { const l = lesson(s, now, g); if (l) return l; }
   if (!rounds) return roundNext(s, now);
   return gameNext(s);
@@ -478,16 +554,19 @@ export function kindNext(s: Save): Kind {
 }
 export const gameNext = (s: Save): Step & { do: 'game' } => { const kind = kindNext(s); return { do: 'game', foe: (kind === 'rated' ? foeFor(s) : partnerFor(s)).id, kind }; };
 function lesson(s: Save, now: number, g: Game | undefined): Step | null {
-  const o = openingLesson(s), e = endingFor(s, now), c = classicFor(s), old = runs(s, now).reduce((n, x) => n + x.due, 0), kinds = s.done.filter((x) => ['opening', 'ending', 'classic'].includes(x.k)).map((x) => x.k);
+  const o = openingLesson(s), b = basicFor(s, now), e = endingFor(s, now), c = classicFor(s), old = runs(s, now).reduce((n, x) => n + x.due, 0), kinds = s.done.filter((x) => ['opening', 'basic', 'ending', 'classic'].includes(x.k)).map((x) => x.k);
   const options: { step: Step; w: number }[] = [];
-  const ago = (k: string): number => { const i = kinds.lastIndexOf(k as 'opening'); return i < 0 ? 4 : kinds.length - i; };
+  // What never came gets more urgent with every other lesson, otherwise five kinds would push one out for good.
+  const ago = (k: string): number => { const i = kinds.lastIndexOf(k as 'opening'); return i < 0 ? Math.max(4, kinds.length + 1) : kinds.length - i; };
   // What came up in the own games is worth more than what might come up one day.
   if (o) options.push({ step: { do: 'opening', id: o.opening, line: o.line }, w: ago('opening') + 1.5 + (o.met ? (o.met.last ? 2 : 1) : 0) + (o.opening === repertoire(s.play)[0]!.id ? 1 : 0) });
   // A learned move that was missing in the last game: that line once more, before anything new.
   const slip = g?.book?.missed && nodeById(g.book.missed.id), fixed = s.done.slice(s.done.findLastIndex((x) => x.k === 'game') + 1).some((x) => x.k === 'opening');
   if (slip && !fixed && learns(s, slip)) options.push({ step: { do: 'opening', id: slip.opening.id, line: Math.max(0, slip.opening.lines.findIndex((l) => l.name === slip.line)) }, w: ago('opening') + 5 });
-  // Rounds bring back two moves at a time. When more are waiting, playing the lines from the start is quicker.
-  if (old >= 4) options.push({ step: { do: 'drill' }, w: ago('opening') + 2 });
+  // Among the tasks there is hardly ever room for them. Playing the lines from the start is quicker anyway.
+  if (old >= 3) options.push({ step: { do: 'drill' }, w: ago('opening') + 2 });
+  // The first lessons are what everything else rests on, and those against an own mistake come at the right time.
+  if (b) options.push({ step: { do: 'basic', id: b }, w: ago('basic') + 1.2 + (against(s).includes(b) && !s.basics[b] ? 1 : 0) });
   if (e) options.push({ step: { do: 'ending', id: e }, w: ago('ending') + (g && g.moves.length > 70 ? 2 : 0) });
   if (c) options.push({ step: { do: 'classic', id: c }, w: ago('classic') * 0.8 });
   return options.sort((a, b) => b.w - a.w)[0]?.step ?? null;
@@ -501,5 +580,5 @@ export function nextAfter(s: Save, x: Step, now: number): Step | null {
   const k = x.do === 'resume' ? 'game' : x.do === 'drill' ? 'opening' : x.do;
   return next(did({ ...s, live: null, games }, k, now), now);
 }
-export const did = (s: Save, k: Save['done'][number]['k'], now: number): Save => ({ ...s, done: [...s.done, { k, d: dayOf(now) }].slice(-20), last: dayOf(now) });
+export const did = (s: Save, k: Save['done'][number]['k'], now: number): Save => ({ ...s, done: [...s.done, { k, d: dayOf(now) }].slice(-KEEP_DONE), last: dayOf(now) });
 export { chance, stationById };

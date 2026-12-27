@@ -1,14 +1,15 @@
 # Am Zug
 
-Schachtraining fürs Handy: kurze Runden mit Aufgaben auf der eigenen Stufe, Partien gegen Gegner, die menschliche Fehler machen, und ein Rückblick, aus dem die eigenen Fehler wieder zu Aufgaben werden. Sie liegt auf [skavos.github.io/AmZug](https://skavos.github.io/AmZug/) und läuft nach dem ersten Laden ganz ohne Netz.
+Schachtraining fürs Handy: Aufgaben auf der eigenen Stufe, Grundlagen in kurzen Lektionen, Partien gegen Gegner, die menschliche Fehler machen, und ein Rückblick, aus dem die eigenen Fehler wieder zu Aufgaben werden. Sie liegt auf [skavos.github.io/AmZug](https://skavos.github.io/AmZug/) und läuft nach dem ersten Laden ganz ohne Netz.
 
 ## Was die App kann
 
 - **Ein Vorschlag auf dem Start:** das Nützlichste, warum gerade das, und was danach kommt. Alles lässt sich auch selbst wählen.
-- **Runde:** 8 Aufgaben, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt.
+- **Aufgaben:** acht auf einmal, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt. Bevor sie ausgehen, holt die App neue nach.
 - **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
 - **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen.
-- **Eröffnungen, Endspiele, Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
+- **Grundlagen:** sechs Kapitel von den Figuren bis zu den Endspielen, jede Lektion eine Idee mit Stellungen aus echten Partien.
+- **Eröffnungen und Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
 - **Stand:** Spielstärke, Strecke mit 13 festen Gegnern, was sitzt und was am meisten bringt.
 - **Sicherung:** als Datei, oder von selbst in die eigene Nextcloud, wenn Klarheit im selben Browser verbunden ist.
 
@@ -26,6 +27,8 @@ Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
 | Werkzeug in `tools/` | Wofür |
 |---|---|
 | `lichess.ts`, `tasks.ts`, `pack.ts` | Aufgaben machen und auf eine Skala bringen |
+| `more.ts` | Nachschub an Aufgaben: aussuchen, nachrechnen, in kleine Dateien schreiben |
+| `basics.ts` | Stellungen für die Grundlagen in echten Partien suchen und nachrechnen |
 | `scenes.ts` | Stellungen für Kurzpartien |
 | `people.ts`, `heat.ts` | Gegner mit echten Leuten vergleichen |
 | `think.ts` | nachmessen, wo Nachdenken lohnt |
@@ -41,7 +44,7 @@ Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen, eine
 | Datei | Inhalt |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Regeln und Wünsche, verbindlich für jede Änderung. `CLAUDE.md` bindet sie nur ein. |
-| [docs/KONZEPT.md](docs/KONZEPT.md) | Aufbau: Runden, Partien, Rückblick, Schwierigkeit |
+| [docs/KONZEPT.md](docs/KONZEPT.md) | Aufbau: Aufgaben, Grundlagen, Partien, Rückblick, Schwierigkeit |
 | [docs/GRUNDLAGEN.md](docs/GRUNDLAGEN.md) | Studien, wie sicher sie sind und was die App daraus macht |
 | [docs/GESTALTUNG.md](docs/GESTALTUNG.md) | Gestaltung „Stellwerk“, Bedeutung jedes Aussehens |
 | [docs/PRUEFUNG.md](docs/PRUEFUNG.md) | was wie geprüft ist, mit Messwerten |

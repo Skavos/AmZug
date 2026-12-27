@@ -1,4 +1,4 @@
-import { did, learned, makeFocus, makeRound, next, openingLesson, place, placing, PLACING, practiceStrength, finished, recalled, runs, solved, stated, type Item } from '../src/core/plan.ts';
+import { based, did, learned, makeFocus, makeRound, next, openingLesson, place, placing, PLACING, practiceStrength, finished, recalled, runs, solved, stated, type Item } from '../src/core/plan.ts';
 import { STATIONS } from '../src/core/foes.ts';
 import { recall } from '../src/core/memory.ts';
 import { expected, lossAt } from '../src/core/rating.ts';
@@ -53,6 +53,7 @@ export function career(p: Person, said: number, months: number, seed: number, gr
         s = { ...s, games: s.games.map((g) => ({ ...g, looked: true })) };
       } else if (x.do === 'opening') { const l = openingLesson(s, x.id)!; for (const n of l.nodes) s = learned(s, n, true, now); s = did(s, 'opening', now); }
       else if (x.do === 'drill') { for (const l of runs(s, now, x.id)) for (const n of l.nodes) s = recalled(s, n, r() < recall(s.cards[`o:${n.id}`]!.slip, now), now); s = did(s, 'opening', now); }
+      else if (x.do === 'basic') { s = did(based(s, x.id, r() < 0.8 ? 4 : 2, 4, (s.basics[x.id]?.at ?? 0) + 4, now), 'basic', now); }
       else if (x.do === 'ending') { s = { ...s, endings: { ...s.endings, [x.id]: { slip: { due: d + 1e5, s: 9, d: 5, n: 1, lapses: 0, last: now }, done: 1 } } }; s = did(s, 'ending', now); }
       else if (x.do === 'classic') { s = did({ ...s, classics: { ...s.classics, [x.id]: { found: 3, of: 6 } } }, 'classic', now); }
     }

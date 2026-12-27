@@ -1,7 +1,7 @@
 import { CAUSES, type Aim, type Cause, type Reached, type Tally } from './aim.ts';
 import type { Role } from './chess.ts';
 import { STATIONS } from './foes.ts';
-import { dayOf, type Slip } from './memory.ts';
+import { dayOf, times, type Slip } from './memory.ts';
 import { newRating, type Rating } from './rating.ts';
 import { newSkill, type Skill } from './skill.ts';
 import type { Play } from './openings.ts';
@@ -14,8 +14,11 @@ export type Ease = 'locker' | 'normal' | 'fordernd';
 
 /** A mistake from an own game, kept so it can be solved again. */
 export interface Own { fen: string; last: string | null; played: string; better: string; good: string[]; why: string; gain: string; motif: Motif | null; level: number; day: number; foe: string }
-/** Something that comes back: `id` is `t:` and a task, `o:` and an opening move, `m:` and an own mistake. */
-export interface Card { slip: Slip; own?: Own }
+/**
+ * Something that comes back: `id` is `t:` and a task, `l:` and the trick of a missed task, `o:` and an opening move,
+ * `m:` and an own mistake. `task` is the task itself, where it came from the supply and may be gone.
+ */
+export interface Card { slip: Slip; own?: Own; task?: string }
 /** A game from the middle on: where it started and how it stood. Seen from the player, in points of a hundred. */
 export interface Short { scene: string; from: number; to?: number }
 export type Kind = 'short' | 'practice' | 'rated';
@@ -26,7 +29,7 @@ export interface Game extends Played { /** The learned line the opponent went in
 /** A mistake taken back after Halt: the number of the half move and what kind it was. */
 export interface Stopped { n: number; cause: Cause }
 export interface Live extends Played { lead?: string; hard?: number[]; /** From when there were tips in games. Still read, no longer written. */ tips?: number[]; short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
-export type Doing = 'round' | 'focus' | 'game' | 'opening' | 'ending' | 'classic';
+export type Doing = 'round' | 'focus' | 'game' | 'opening' | 'basic' | 'ending' | 'classic';
 
 export interface Save {
   format: typeof FORMAT;
@@ -54,6 +57,8 @@ export interface Save {
   openings: string[];
   play: Play;
   endings: Record<string, { slip: Slip; done: number }>;
+  /** Lessons of the basics. `at`: how many of its positions have been shown. */
+  basics: Record<string, { slip: Slip; done: number; at: number }>;
   classics: Record<string, { found: number; of: number }>;
   stations: Record<string, { tries: number; won: number | null }>;
   games: Game[];
@@ -67,7 +72,7 @@ export interface Save {
   buzz: boolean;
 }
 export const fresh = (): Save => ({
-  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), practice: newRating(1000), days: [], last: 0, cards: {}, seen: {}, aim: null, reached: [], openings: [], play: { white: 'e4', black: 'e5' }, endings: {}, classics: {},
+  format: FORMAT, v: 1, placed: null, entry: STATIONS[0]!.id, ease: 'normal', skill: newSkill(1000), rating: newRating(1000), practice: newRating(1000), days: [], last: 0, cards: {}, seen: {}, aim: null, reached: [], openings: [], play: { white: 'e4', black: 'e5' }, endings: {}, basics: {}, classics: {},
   stations: {}, games: [], live: null, done: [], pace: 14, tasks: 0, sound: true, buzz: true,
 });
 
@@ -89,9 +94,10 @@ export function read(text: string | null): Save | null {
   if (!isRecord(s.rating) || !num(s.rating.m) || !num(s.rating.sd) || !num(s.rating.n)) s.rating = f.rating;
   if (!isRecord(s.practice) || !num(s.practice.m) || !num(s.practice.sd) || !num(s.practice.n)) s.practice = { ...s.rating };
   if (!isRecord(s.skill) || !isRecord(s.skill.all) || !num(s.skill.all.m) || !num(s.skill.all.v) || !isRecord(s.skill.by)) s.skill = f.skill;
-  s.cards = keep<Card>(s.cards, (c) => isRecord(c) && isSlip(c.slip) && (!c.own || (Array.isArray(c.own.good) && typeof c.own.fen === 'string')));
+  s.cards = keep<Card>(s.cards, (c) => isRecord(c) && isSlip(c.slip) && (c.task === undefined || typeof c.task === 'string') && (!c.own || (Array.isArray(c.own.good) && typeof c.own.fen === 'string')));
   if (!isRecord(s.play) || !['e4', 'd4'].includes(s.play.white) || !['e5', 'c6'].includes(s.play.black)) s.play = f.play;
   s.endings = keep<{ slip: Slip; done: number }>(s.endings, (e) => isRecord(e) && isSlip(e.slip));
+  s.basics = keep<{ slip: Slip; done: number; at: number }>(s.basics, (e) => isRecord(e) && isSlip(e.slip) && num(e.done) && num(e.at));
   s.classics = keep<{ found: number; of: number }>(s.classics, (e) => isRecord(e) && num(e.found) && num(e.of));
   s.stations = keep<{ tries: number; won: number | null }>(s.stations, (e) => isRecord(e) && num(e.tries));
   s.seen = keep<number>(s.seen, num);
@@ -108,8 +114,14 @@ export function read(text: string | null): Save | null {
   return s;
 }
 /** All apps share the browser's storage, so old things go once they no longer help. */
+/** An own mistake comes back until it was found this often, on different days. */
+export const OWN = 2;
 export const KEEP_GAMES = 150, KEEP_LOOKS = 12;
+/** Long enough that every kind of lesson has its turn. */
+export const KEEP_DONE = 60;
 export function trim(s: Save, now: number): Save {
-  const day = dayOf(now), seen = Object.entries(s.seen).filter(([, d]) => day - d < 200);
-  return { ...s, games: s.games.slice(-KEEP_GAMES).map((g, i, all) => { if (i >= all.length - KEEP_LOOKS || !g.curve) return g; const { curve: _, stops: __, ...rest } = g; return rest; }), done: s.done.slice(-20), days: s.days.slice(-400), seen: Object.fromEntries(seen) };
+  const day = dayOf(now), seen = Object.entries(s.seen).filter(([, d]) => day - d < 400);
+  // An own mistake that was found often enough still counts for the weak points for a while.
+  const cards = Object.entries(s.cards).filter(([, c]) => !(c.own && times(c.slip) >= OWN && day - c.own.day > 60));
+  return { ...s, games: s.games.slice(-KEEP_GAMES).map((g, i, all) => { if (i >= all.length - KEEP_LOOKS || !g.curve) return g; const { curve: _, stops: __, ...rest } = g; return rest; }), done: s.done.slice(-KEEP_DONE), days: s.days.slice(-400), seen: Object.fromEntries(seen), cards: Object.fromEntries(cards) };
 }

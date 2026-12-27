@@ -6,7 +6,7 @@ import { strengthIn } from '../core/skill.ts';
 import { NAME, type Motif } from '../core/why.ts';
 import type { App } from './app.ts';
 import { ask, demo } from './ask.ts';
-import { flaps, go, plain, wagons, type Wagon } from './bits.ts';
+import { flaps, go, plain, wagons, wait, type Wagon } from './bits.ts';
 import { Desk } from './desk.ts';
 import { h } from './dom.ts';
 import { SHORT } from '../core/scenes.ts';
@@ -14,7 +14,7 @@ import { playable, playOn } from './game.ts';
 import { addNote, newTune, playTune } from './sound.ts';
 import { because, offer } from './words.ts';
 
-/** A round that is already chosen, so its first position can be shown on the start page. */
+/** Eight tasks that are already chosen, so its first position can be shown on the start page. */
 export interface Ready { key: string; show: (Item & { k: 'task' }) | null; items: Item[] }
 let ready: Promise<Ready> | null = null, readyKey = '';
 export function prepare(app: App, motifs?: readonly Motif[]): Promise<Ready> {
@@ -28,12 +28,14 @@ export function prepare(app: App, motifs?: readonly Motif[]): Promise<Ready> {
 }
 /** Eight tasks, then the missed ones once more. With motifs it is about those weak points. */
 export async function round(app: App, motifs?: readonly Motif[]): Promise<void> {
+  // For chosen motifs the tasks run out first, so this is worth a moment.
+  if (motifs) await Promise.race([app.supply(motifs), wait(2500)]);
   const { show, items } = await prepare(app, motifs);
   ready = null; newTune();
   if (show) app.store({ ...app.save, seen: { ...app.save.seen, [show.task.id]: dayOf(Date.now()) } });
   if (!items.length) { app.home(); return; }
   const d = new Desk(quizOf(show ?? items[0]!).side), marks: Wagon[] = items.map(() => 'offen'), before = app.save.skill, missed: Item[] = [];
-  const open = app.board(d.el, motifs ? 'Schwachstellen' : 'Runde', d.top);
+  const open = app.board(d.el, motifs ? 'Schwachstellen' : 'Aufgaben', d.top);
   if (show) { d.top.lastElementChild!.replaceChildren(h('b', {}, 'Beispiel')); await demo(d, show, open); if (!open()) return; }
   for (const [i, it] of items.entries()) {
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
@@ -60,7 +62,7 @@ function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['
   const again = items.filter((_, i) => marks[i] === 'fehler').map((i) => s.cards[i.id]?.slip.due).filter((x): x is number => x !== undefined && x > today);
   const soon = again.length ? Math.min(...again) - today : 0;
   const lines = [
-    again.length ? `${again.length === 1 ? 'Eine Aufgabe kommt' : `${again.length} Aufgaben kommen`} ${soon === 1 ? 'morgen' : `in ${soon} Tagen`} wieder.` : good === items.length ? 'Alles auf Anhieb. Die nächste Runde wird etwas schwerer.' : '',
+    again.length ? `${again.length === 1 ? 'Eine Aufgabe kommt' : `${again.length} Aufgaben kommen`} ${soon === 1 ? 'morgen' : `in ${soon} Tagen`} wieder.` : good === items.length ? 'Alles auf Anhieb. Die nächsten werden etwas schwerer.' : '',
   ].filter(Boolean);
   // Somebody else's move decides whether a win on the board becomes a win. So what was just solved is played on at once.
   const won = playable(items.flatMap((x, i) => (x.k === 'task' && marks[i] === 'gut' ? [x.task] : [])).reverse()), x = next(s, Date.now());

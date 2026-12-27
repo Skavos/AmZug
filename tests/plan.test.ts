@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { STATIONS } from '../src/core/foes.ts';
-import { dayOf } from '../src/core/memory.ts';
-import { DUE_MOST, due, foeFor, LEVELS, makeRound, place, PLACING, ROUND, solved, TARGET, type Item } from '../src/core/plan.ts';
+import { START } from '../src/core/chess.ts';
+import { dayOf, review } from '../src/core/memory.ts';
+import { DUE_MOST, due, foeFor, LEVELS, makeRound, place, PLACING, ROUND, solved, TARGET, tidy, type Item } from '../src/core/plan.ts';
 import { expected } from '../src/core/rating.ts';
 import { rng } from '../src/core/rng.ts';
-import { fresh, read, type Save } from '../src/core/save.ts';
+import { fresh, read, trim, type Save } from '../src/core/save.ts';
 import { chance, newSkill, strengthIn } from '../src/core/skill.ts';
+import { trickOf } from '../src/core/tasks.ts';
 import { bank, DAY, MON, type Person } from './helpers.ts';
 import { big, days, PEOPLE, start } from './people.ts';
 
@@ -63,13 +65,14 @@ describe('Passend schwer', () => {
   });
 });
 
-describe('Runden', () => {
+describe('Acht Aufgaben', () => {
   const r = rng(9), p: Person = { m: 1100, by: {} };
   let s = start(p, 950, r);
   const rounds: Item[][] = [], now = (d: number): number => MON + d * DAY;
   for (let d = 0; d < 40; d++) { const x = makeRound(s, big, now(d), r); rounds.push(x); for (const it of x) s = solved(s, it, { right: r() < 0.7, helped: false, seconds: 12 }, now(d)); }
-  it('haben immer acht Aufgaben, nie eine doppelt', () => { for (const x of rounds) { expect(x).toHaveLength(ROUND); expect(new Set(x.map((i) => i.id)).size).toBe(ROUND); } });
-  it('bestehen mindestens zur Hälfte aus Neuem, Neues kommt nie ein zweites Mal als neu', () => {
+  it('sind immer acht, nie eine doppelt', () => { for (const x of rounds) { expect(x).toHaveLength(ROUND); expect(new Set(x.map((i) => i.id)).size).toBe(ROUND); } });
+  it('höchstens zwei davon kamen schon vor, Neues kommt nie ein zweites Mal als neu', () => {
+    expect(DUE_MOST).toBe(2);
     const all = rounds.flat().filter((i) => !i.back).map((i) => i.id);
     expect(new Set(all).size).toBe(all.length);
     for (const x of rounds) expect(x.filter((i) => i.back).length).toBeLessThanOrEqual(DUE_MOST);
@@ -80,23 +83,53 @@ describe('Runden', () => {
       const r = rng(30 + k); let q = start(p, 950, r);
       for (let d = 0; d < 10; d++) { const x = makeRound(q, big, now(d), r), m = x.map((i) => (i.k === 'task' ? i.task.motif ?? 'none' : i.id)), most = Math.max(...m.map((y) => m.filter((z) => z === y).length)); for (let i = 1; i < m.length; i++) { n++; if (m[i] === m[i - 1]) same++; } same -= Math.max(0, most * 2 - m.length - 1); q = days(q, p, d, 1, 2, r); }
     }
-    // Apart from rounds that are mostly one motif, because its mistakes all come back that day.
+    // Apart from sets that are mostly one motif, because its mistakes all come back that day.
     expect(same / n).toBeLessThan(0.04);
   });
   it('fangen leichter an und haben eine Kopfnuss', () => {
     const first = rounds.map((x) => chance(s.skill, (x[0] as Item & { k: 'task' }).task)), last = rounds.map((x) => { const t = x.filter((i) => !i.back).at(-2) as Item & { k: 'task' }; return chance(s.skill, t.task); }), mean = (x: number[]): number => x.reduce((a, b) => a + b, 0) / x.length;
     expect(mean(first)).toBeGreaterThan(mean(last) + 0.1);
   });
-  it('bringen Fehler nach einem Tag wieder und dann immer seltener', () => {
-    let q: Save = { ...fresh(), placed: 1000 };
-    const it0 = { k: 'task', id: 't:p1', task: big.get('p1')!, back: false } as const, gaps: number[] = [];
-    q = solved(q, it0, { right: false, helped: false, seconds: 9 }, MON);
-    let at = dayOf(MON);
-    for (let i = 0; i < 4 && q.cards['t:p1']; i++) { const d = q.cards['t:p1'].slip.due; gaps.push(d - at); at = d; q = solved(q, { ...it0, back: true }, { right: true, helped: false, seconds: 9 }, MON + (d - dayOf(MON)) * DAY); }
-    expect(gaps[0]).toBeLessThanOrEqual(2);
-    for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeGreaterThan(gaps[i - 1]!);
+  const wrong = { right: false, helped: false, seconds: 9 }, right = { ...wrong, right: true };
+  it('eine falsch gelöste kommt am nächsten Tag genau einmal wieder, egal wie es dann ausgeht', () => {
+    for (const then of [right, wrong]) {
+      const b = bank(), r = rng(5); let q = start(p, 950, r); const t = b.pick(q.skill, q.seen, { target: 0.75, kind: 'chance' }, r)!;
+      q = solved({ ...q, cards: {} }, { k: 'task', id: `t:${t.id}`, task: t, back: false }, wrong, MON);
+      expect(due(q, MON)).toEqual([]); expect(due(q, MON + DAY)).toEqual([`t:${t.id}`]);
+      const again = makeRound(q, b, MON + DAY, r).filter((x) => x.id === `t:${t.id}`); expect(again).toHaveLength(1); expect(again[0]!.back).toBe(true);
+      q = solved(q, again[0]!, then, MON + DAY); let n = 0;
+      for (let d = 2; d < 120; d++) for (const x of makeRound(q, b, MON + d * DAY, r)) { if (x.id === `t:${t.id}`) n++; q = solved(q, x, right, MON + d * DAY); }
+      expect(n).toBe(0);
+    }
   });
-  it('nach drei Wochen Pause gibt es keinen Berg, nur eine normale Runde', () => { const x = makeRound(s, big, now(61), r); expect(due(s, now(61)).length).toBeGreaterThan(DUE_MOST); expect(x).toHaveLength(ROUND); expect(x.filter((i) => i.back).length).toBeLessThanOrEqual(DUE_MOST); });
+  it('danach kommt derselbe Trick in anderen Stellungen, immer seltener, bis er sitzt', () => {
+    const b = bank(), r = rng(6); let q = { ...start(p, 950, r), cards: {} } as Save; const t = b.pick(q.skill, q.seen, { target: 0.75, kind: 'chance', only: ['fork'] }, r)!, key = `l:${trickOf(t)}`;
+    q = solved(solved(q, { k: 'task', id: `t:${t.id}`, task: t, back: false }, wrong, MON), { k: 'task', id: `t:${t.id}`, task: t, back: true }, right, MON + DAY);
+    const at: number[] = [], ids = new Set<string>();
+    for (let d = 2; d < 200 && q.cards[key]; d++) {
+      const like = makeRound(q, b, MON + d * DAY, r).filter((x) => x.k === 'task' && x.like); expect(like.length).toBeLessThanOrEqual(1);
+      for (const x of like as (Item & { k: 'task' })[]) { at.push(d); expect(trickOf(x.task)).toBe(trickOf(t)); expect(x.back).toBe(false); expect(ids.has(x.id) || x.task.id === t.id).toBe(false); ids.add(x.id); q = solved(q, x, right, MON + d * DAY); }
+    }
+    expect(at.length).toBeGreaterThanOrEqual(2); expect(at.length).toBeLessThanOrEqual(5); expect(q.cards[key]).toBeUndefined();
+    for (let i = 2; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(at[i - 1]! - at[i - 2]!);
+  });
+  it('eigene Fehler aus Partien kommen, bis sie an zwei Tagen gefunden wurden', () => {
+    const own = { fen: START, last: null, played: 'a2a3', better: 'e2e4', good: ['e2e4'], why: '', gain: '', motif: 'free', level: 1000, day: dayOf(MON), foe: 'karin' } as const;
+    let q: Save = { ...start(p, 950, rng(1)), cards: { 'm:1': { slip: review(null, 'missed', MON), own: { ...own, good: [...own.good] } } } }, n = 0;
+    for (let d = 1; d < 90; d++) if (due(q, MON + d * DAY).includes('m:1')) { n++; q = trim(solved(q, { k: 'own', id: 'm:1', own: q.cards['m:1']!.own!, back: true }, n === 1 ? wrong : right, MON + d * DAY), MON + d * DAY); }
+    expect(n).toBe(3); expect(trim(q, MON + 30 * DAY).cards['m:1']).toBeDefined(); expect(trim(q, MON + 70 * DAY).cards['m:1']).toBeUndefined();
+  });
+  it('alte Spielstände: was schon öfter wiederkam, wird zu seinem Trick, nichts anderes geht verloren', () => {
+    const b = bank(), t = b.all.filter((x) => x.kind === 'chance' && x.motif === 'fork').slice(0, 3), slip = (n: number, due: number) => ({ due: dayOf(MON) + due, s: 5, d: 5, n, lapses: 0, last: MON });
+    const q: Save = { ...fresh(), placed: 1000, cards: { [`t:${t[0]!.id}`]: { slip: slip(3, 4) }, [`t:${t[1]!.id}`]: { slip: slip(1, -9) }, [`t:${t[2]!.id}`]: { slip: slip(1, 1) }, 'o:x': { slip: slip(3, 1) }, 't:weg': { slip: slip(4, 0) } } }, x = tidy(q, b, MON);
+    expect(Object.keys(x.cards).sort()).toEqual([...new Set([`l:${trickOf(t[0]!)}`, `l:${trickOf(t[1]!)}`]), 'o:x', `t:${t[2]!.id}`].sort()); expect(tidy(x, b, MON)).toBe(x);
+  });
+  it('eine Aufgabe aus dem Nachschub kommt auch wieder, wenn die Datei weg ist', () => {
+    const b = bank(), t = { ...b.all.find((x) => x.kind === 'chance' && x.level > 900)!, id: 'nxyz', extra: true as const }; let q: Save = { ...start(p, 950, rng(2)), cards: {} };
+    q = read(JSON.stringify(solved(q, { k: 'task', id: 't:nxyz', task: t, back: false }, wrong, MON)))!;
+    const x = makeRound(q, b, MON + DAY, rng(3)).find((y) => y.id === 't:nxyz') as Item & { k: 'task' }; expect(x.task).toEqual(t);
+  });
+  it('nach drei Wochen Pause gibt es keinen Berg, nur acht Aufgaben wie immer', () => { const x = makeRound(s, big, now(61), r); expect(x).toHaveLength(ROUND); expect(x.filter((i) => i.back).length).toBeLessThanOrEqual(DUE_MOST); });
   it('ein Tipp zählt nicht als gewusst', () => { const it = rounds[0]![0]!, q = solved(fresh(), it, { right: true, helped: true, seconds: 5 }, MON); expect(q.cards[it.id]).toBeDefined(); expect(q.skill.all.m).toBeLessThan(fresh().skill.all.m); });
 });
 

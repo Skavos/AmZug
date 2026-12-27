@@ -1,7 +1,7 @@
 import { after, read, START, uciOf, parseSan, type Chess, type Color, type NormalMove } from '../core/chess.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
-import { openingLesson, quizOf, runs, type Step } from '../core/plan.ts';
+import { openingLesson, placesOf, quizOf, runs, type Step } from '../core/plan.ts';
 import { placeOf } from '../core/repertoire.ts';
 import { positions } from '../core/review.ts';
 import type { App } from './app.ts';
@@ -20,6 +20,7 @@ export async function ahead(app: App, x: Step): Promise<HTMLElement | null> {
     case 'game': return face(x.foe);
     case 'opening': { const l = openingLesson(s, x.id, x.line), n = l?.nodes.find((y) => !s.cards[`o:${y.id}`]) ?? l?.nodes[0]; return n ? board(placeOf(n), n.opening.side) : null; }
     case 'drill': { const r = runs(s, Date.now(), x.id)[0], n = r?.nodes.at(-1); return n ? board(placeOf(n), n.opening.side) : null; }
+    case 'basic': { const p = placesOf(s, await app.places(), x.id, 1).list[0]; if (!p) return null; const now = after(read(p.fen), p.last); return board(now, now.turn); }
     case 'ending': { const e = ENDINGS.find((y) => y.id === x.id)!, p = read(e.starts[(s.endings[x.id]?.done ?? 0) % e.starts.length]!); return board(p, p.turn); }
     case 'classic': { const c = CLASSICS.find((y) => y.id === x.id)!; return board(c.moves.split(' ').slice(0, c.from).reduce((p, m) => after(p, uciOf(p, parseSan(p, m) as NormalMove)), read(START)), c.side); }
     default: return null;

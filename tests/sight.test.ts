@@ -36,7 +36,7 @@ const look = (p: Page, name: string): Promise<Look> => p.evaluate((name) => {
     colours: [...new Set(all.filter((e) => e.matches('.go')).map((e) => getComputedStyle(e).backgroundColor))],
   };
 }, name);
-const PAGES = ['home', 'line', 'openings', 'endings', 'classics', 'standing', 'settings', 'studies', 'sources'] as const;
+const PAGES = ['home', 'line', 'openings', 'basics', 'endings', 'classics', 'standing', 'settings', 'studies', 'sources'] as const;
 const calm = (p: Page): Promise<void> => p.waitForTimeout(260);
 
 describe.runIf(HAS)('Blick und Ordnung', () => {
@@ -53,7 +53,9 @@ describe.runIf(HAS)('Blick und Ordnung', () => {
       await p.evaluate(() => (window as any).app.do({ do: 'game', foe: 'emil', kind: 'rated' })); await calm(p); list.push(await look(p, 'choose'));
       await after(p); await p.waitForTimeout(700); list.push(await look(p, 'after')); await settle(p);
       await p.evaluate(() => (window as any).app.openings()); await p.locator('.row').filter({ hasText: 'Italienisch' }).first().tap(); await calm(p); list.push(await look(p, 'opening'));
-      if (full) { await p.locator('.go').tap(); await lesson(p); await p.waitForTimeout(1500); list.push(await look(p, 'learnt')); }
+      await p.evaluate(() => (window as any).app.chapter('bauern')); await calm(p); list.push(await look(p, 'chapter'));
+      await p.evaluate(() => (window as any).app.do({ do: 'basic', id: 'grundreihe' })); await p.waitForSelector('.keys .go'); await p.waitForTimeout(700); list.push(await look(p, 'example')); await p.evaluate(() => (window as any).app.home());
+      if (full) { await p.evaluate(() => (window as any).app.openings()); await p.locator('.row').filter({ hasText: 'Italienisch' }).first().tap(); await calm(p); await p.locator('.go').tap(); await lesson(p); await p.waitForTimeout(1500); list.push(await look(p, 'learnt')); }
       await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'round' }); });
       const state = async (name: string): Promise<void> => {
         await calm(p); const l = await look(p, name); list.push(l);
@@ -98,27 +100,27 @@ describe.runIf(HAS)('Blick und Ordnung', () => {
 
   // ---- Salience ----
   it('Auffälligkeit: höchstens eine Hauptaktion je Seite', () => { for (const l of every()) expect(l.go.length, where(l)).toBeLessThanOrEqual(1); });
-  it('Auffälligkeit: Auf dem Start und nach jedem Zug gibt es eine', () => { for (const n of ['home', 'wrong', 'solution', 'right', 'opening', 'after', 'learnt']) expect(at(n).go.length, n).toBe(1); });
+  it('Auffälligkeit: Auf dem Start und nach jedem Zug gibt es eine', () => { for (const n of ['home', 'wrong', 'solution', 'right', 'opening', 'basics', 'chapter', 'example', 'after', 'learnt']) expect(at(n).go.length, n).toBe(1); });
   it('Auffälligkeit: Solange man überlegt, lockt kein blauer Knopf vom Brett weg', () => { expect(at('task').go).toEqual([]); expect(at('hint').go).toEqual([]); });
   // ---- Effort ----
   it('Weg: Die Hauptaktion liegt im unteren Viertel beim Daumen und ist ohne Rollen zu sehen', () => {
     for (const l of [...seen, ...small]) for (const g of l.go) { expect(g.y + g.h, where(l)).toBeLessThanOrEqual(l.name === 'opening' ? Infinity : l.height); if (l.name !== 'opening') expect(g.y, where(l)).toBeGreaterThan(l.height * 0.7); expect(g.h).toBeGreaterThanOrEqual(56); }
   });
   it('Weg: Der Start passt ohne Rollen auf den Schirm', () => { for (const l of [...seen, ...small].filter((x) => x.name === 'home')) for (const t of l.taps) expect(t.y + t.h, `${where(l)}: ${t.text}`).toBeLessThanOrEqual(l.height); });
-  it('Weg: Seltenes liegt oben in der Ecke, Häufiges näher am Daumen', () => { const h = at('home'), y = (t: string): number => h.taps.find((x) => x.text.startsWith(t))!.y; expect(y('Einstellungen')).toBeLessThan(80); for (const t of ['Runde', 'Schwachstellen', 'Partie', 'Eröffnungen']) expect(y(t), t).toBeGreaterThan(y('Einstellungen') + 100); });
+  it('Weg: Seltenes liegt oben in der Ecke, Häufiges näher am Daumen', () => { const h = at('home'), y = (t: string): number => h.taps.find((x) => x.text.startsWith(t))!.y; expect(y('Einstellungen')).toBeLessThan(80); for (const t of ['Aufgaben', 'Schwachstellen', 'Partie', 'Eröffnungen']) expect(y(t), t).toBeGreaterThan(y('Einstellungen') + 100); });
   it('Weg: Die Meldung steht direkt unter dem Brett', () => { for (const b of board) expect(b.say.y - b.box.y - b.box.h, b.state).toBeLessThan(28); });
   it('Weg: Alles zum Antippen ist mindestens 44 Pixel hoch und breit, Felder des Bretts mindestens 35', () => {
     expect(every().flatMap((l) => l.taps.filter((t) => !t.board && (t.h < 43.5 || t.w < 43.5)).map((t) => `${where(l)}: ${t.text} ${Math.round(t.w)}x${Math.round(t.h)}`))).toEqual([]);
     expect(board[0]!.box.w / 8).toBeGreaterThanOrEqual(44);
   });
   // ---- Expectancy ----
-  it('Erwartung: Die Zeilen auf dem Start stehen immer in derselben Reihenfolge, das Häufigste oben', () => { for (const l of every().filter((x) => x.name === 'home')) expect(l.taps.filter((t) => /Min\.|Runden|gelernt/.test(t.text) && !/starten|üben|lernen/.test(t.text)).map((t) => t.text.match(/^(Runde|Schwachstellen|Partie|Eröffnungen|Endspiele|Meisterpartien)/)?.[1])).toEqual(['Runde', 'Schwachstellen', 'Partie', 'Eröffnungen', 'Endspiele', 'Meisterpartien']); });
+  it('Erwartung: Die Zeilen auf dem Start stehen immer in derselben Reihenfolge, das Häufigste oben', () => { for (const l of every().filter((x) => x.name === 'home')) expect(l.taps.filter((t) => /Min\.|mehr Aufgaben|gelernt/.test(t.text) && !/lösen|starten|üben|lernen/.test(t.text)).map((t) => t.text.match(/^(Aufgaben|Schwachstellen|Partie|Eröffnungen|Grundlagen|Meisterpartien)/)?.[1])).toEqual(['Aufgaben', 'Schwachstellen', 'Partie', 'Eröffnungen', 'Grundlagen', 'Meisterpartien']); });
   it('Erwartung: Zurück ist immer oben links', () => { for (const l of seen.filter((x) => !['home', 'welcome', 'after', 'learnt'].includes(x.name))) { const b = l.taps.find((t) => /^(Zurück|Schließen)$/.test(t.text))!; expect(b.y, l.name).toBeLessThan(20); expect(b.x, l.name).toBeLessThan(20); } });
   // ---- Value ----
-  it('Wert: Vor dem Zug steht nur, wer am Zug ist, danach höchstens 32 Wörter', () => { expect(at('task').texts.filter((t) => t.text.length > 1).map((t) => t.text)).toEqual(['Runde', expect.stringMatching(/^(Weiß|Schwarz) am Zug$/), 'Tipp']); for (const n of ['wrong', 'solution', 'right', 'hint']) expect(at(n).words, n).toBeLessThanOrEqual(40); });
-  it('Wert: nicht zu viel Text, aber auch nicht zu wenig', () => { expect(at('home').words).toBeLessThan(75); expect(at('home').words).toBeGreaterThan(25); for (const n of [...PAGES, 'choose', 'opening', 'after', 'learnt'].filter((x) => !['studies', 'sources'].includes(x))) { expect(at(n).words, n).toBeLessThan(190); expect(at(n).words, n).toBeGreaterThan(20); } });
-  it('Wert: Jede Seite sagt oben, was sie ist, und steht nicht ohne Erklärung da', () => { for (const n of ['line', 'openings', 'opening', 'endings', 'classics', 'studies', 'sources']) { const t = at(n).texts.filter((x) => x.y < at(n).height && x.text.length > 1); expect(t[0]!.size, n).toBe(24); expect(t[1]!.text.split(' ').length, n).toBeGreaterThan(4); } });
-  it('Wert: Kein Satz steht zweimal auf einer Seite', () => { for (const l of every().filter((x) => x.name !== 'studies')) { const t = l.texts.map((x) => x.text).filter((x) => x.split(' ').length > 3 && !/partie, (?:Weiß|Schwarz)/.test(x)); expect(t.filter((x, i) => t.indexOf(x) !== i), where(l)).toEqual([]); } });
+  it('Wert: Vor dem Zug steht nur, wer am Zug ist, danach höchstens 32 Wörter', () => { expect(at('task').texts.filter((t) => t.text.length > 1).map((t) => t.text)).toEqual(['Aufgaben', expect.stringMatching(/^(Weiß|Schwarz) am Zug$/), 'Tipp']); for (const n of ['wrong', 'solution', 'right', 'hint']) expect(at(n).words, n).toBeLessThanOrEqual(40); });
+  it('Wert: nicht zu viel Text, aber auch nicht zu wenig', () => { expect(at('home').words).toBeLessThan(75); expect(at('home').words).toBeGreaterThan(25); for (const n of [...PAGES, 'chapter', 'example', 'choose', 'opening', 'after', 'learnt'].filter((x) => !['studies', 'sources'].includes(x))) { expect(at(n).words, n).toBeLessThan(190); expect(at(n).words, n).toBeGreaterThan(20); } });
+  it('Wert: Jede Seite sagt oben, was sie ist, und steht nicht ohne Erklärung da', () => { for (const n of ['line', 'openings', 'opening', 'basics', 'chapter', 'endings', 'classics', 'studies', 'sources']) { const t = at(n).texts.filter((x) => x.y < at(n).height && x.text.length > 1); expect(t[0]!.size, n).toBe(24); expect(t[1]!.text.split(' ').length, n).toBeGreaterThan(4); } });
+  it('Wert: Kein Satz steht zweimal auf einer Seite', () => { for (const l of every().filter((x) => x.name !== 'studies')) { const t = l.texts.map((x) => x.text).filter((x) => x.split(' ').length > 3 && !/partie, (?:Weiß|Schwarz)|^\d+ von \d+ \S+$/.test(x)); expect(t.filter((x, i) => t.indexOf(x) !== i), where(l)).toEqual([]); } });
   it('Einzahl und Mehrzahl stimmen', () => { expect(every().flatMap((l) => l.texts.filter((t) => /(?:^|\D)1 (?:Züge|Aufgaben|Partien|Stellen|Versuche|Tagen?\b|Stationen)|(?:^|\D)(?:0|[2-9]|\d\d+) (?:Zug|Aufgabe|Partie|Stelle|Versuch|Tag)\b/.test(t.text)).map((t) => `${where(l)}: ${t.text}`))).toEqual([]); });
   it('Wert: Die Spielstärke ist das Größte auf dem Start', () => { const t = at('home').texts, big = Math.max(...t.map((x) => x.size)); expect(t.filter((x) => x.size === big).map((x) => x.text).join('')).toBe('1080'); });
   it('Wert: Nach einer Partie steht zuerst das Ergebnis, dann was daran besser war als sonst, ohne ein Wort zu viel', () => {

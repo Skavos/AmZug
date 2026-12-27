@@ -34,8 +34,8 @@ export function when(at: number, now = new Date()): string {
 /** For the settings. */
 export function cloudText({ on, at, trouble }: CloudNote, now = new Date()): string {
   const saved = at === undefined ? 'Liegt nur auf diesem Gerät.' : `In Nextcloud gesichert: ${when(at, now)}.`;
-  if (on) return `${saved} ${trouble ?? (at === undefined ? 'Nach der ersten Runde kommt er von selbst in deine Nextcloud.' : 'Das geht von selbst.')}`;
-  return `${saved} ${at === undefined ? 'Verbinde Klarheit mit Nextcloud, dann kommt er von selbst dorthin.' : 'Klarheit ist nicht mehr mit Nextcloud verbunden.'}`;
+  if (on) return `${saved} ${trouble ?? (at === undefined ? 'Nach den ersten Aufgaben kommt der Stand von selbst in deine Nextcloud.' : 'Das geht von selbst.')}`;
+  return `${saved} ${at === undefined ? 'Verbinde Klarheit mit Nextcloud, dann kommt der Stand von selbst dorthin.' : 'Klarheit ist nicht mehr mit Nextcloud verbunden.'}`;
 }
 
 /** The sign at the top of the start page. None: nothing to say. */

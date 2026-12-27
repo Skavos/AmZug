@@ -12,6 +12,8 @@
 | Stimmen die Sätze zu Fehlern und guten Zügen? | Jeder Satz wird aus dem Brett berechnet und an Hand gebauter Stellungen und aller Aufgaben geprüft | `why.test.ts` |
 | Zeigen Linien und Ringe das, was im Satz steht? | Jede Zeichnung wird mit einer zweiten Schachbibliothek nachgesehen | `marks.test.ts` |
 | Sind die Endspiele gewonnen oder zu halten? | Tiefe Suche | `content.test.ts` |
+| Stimmen die Lektionen der Grundlagen? | Jede Stellung: Stockfish sagt, dass die gemeinten Züge die besten sind, und eine zweite Schachbibliothek sieht nach, ob der Satz danach stimmt | `basics.test.ts` |
+| Ist der Nachschub in Ordnung? | Keine Aufgabe doppelt, alle Züge möglich, zu jeder ein Satz. Dazu spielen simulierte Leute ein halbes Jahr damit | `stock.test.ts` |
 | Stimmt „du stehst besser“ am Anfang einer Kurzpartie? | Tiefe Suche | `scenes.test.ts` |
 | Hält der Rat auch einem zweiten Blick stand? | Ein Motor, der sich irrt, darf keinen falschen Rat auslösen | `judge.test.ts` |
 | Stimmt, was auf dem Start als Grund dasteht? | Zahl der Fehler, Station, Eröffnung und „danach“ werden an vielen Spielständen nachgezählt | `guide.test.ts` |
@@ -73,7 +75,7 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 - Etwa drei von vier neuen Aufgaben gelingen, auch wenn jemand besser wird.
 - Die Spielstärke folgt: Wer in vier Monaten 210 Punkte besser wird, sieht davon im Schnitt 130, gut acht von zehn sehen einen klaren Anstieg. Schneller ginge nur mit größeren Sprüngen nach jeder Partie.
 - Fehler kommen nach einem Tag wieder, dann seltener. Nach drei Wochen Pause wartet kein Berg.
-- Die genannten Schwachstellen sind die wirklichen, und wer sie übt, wird dort schneller besser als mit gemischten Runden.
+- Die genannten Schwachstellen sind die wirklichen, und wer sie übt, wird dort schneller besser als mit gemischten Aufgaben.
 - In Übungs- und Kurzpartien holt man etwa zwei von drei Punkten, mehr als fünf Niederlagen in Folge gab es nie. Nach zwei Niederlagen wird der Gegner leichter. Die Spielstärke steigt dabei fast genauso schnell wie mit den stärkeren Gegnern vorher (131 gegen 139 Punkte in vier Monaten, 48 Verläufe, der Unterschied ist kleiner als der Zufall).
 - Der Vorsatz trifft den häufigsten Fehler oder den zweiten und sagt selten „geschafft“, wenn sich nichts geändert hat.
 - Gelernte Eröffnungszüge sitzen nach drei Monaten auch in Partien.
@@ -96,5 +98,5 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 `words.test.ts`: ein Wort je Sache, eine Liste aller Knöpfe, keine Werbewörter, kein Lob, kein Tadel, kein Druck, kurze Sätze, Lesbarkeitsindex LIX unter 40, jedes eigene Wort wird dort erklärt, wo es zuerst steht, jede Studie der App steht auch in `GRUNDLAGEN.md`.
 
 ## Hält es am Handy?
-- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie. In Partien gibt es keinen Knopf für Hilfe, und Partien aus der Zeit mit Tipps gehen weiter.
+- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Eine Lektion der Grundlagen von Anfang bis Ende. Neue Aufgaben werden geholt, bevor sie ausgehen, und bleiben ohne Netz da. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie. In Partien gibt es keinen Knopf für Hilfe, und Partien aus der Zeit mit Tipps gehen weiter.
 - `offline.test.ts`: die fertige App, danach ist der Server weg. Einstufung und Partie laufen trotzdem. Keine fremde Adresse wird gefragt, der erste Aufruf braucht im langsamen Mobilfunknetz unter drei Sekunden.

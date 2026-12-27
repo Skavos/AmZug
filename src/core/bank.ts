@@ -1,6 +1,6 @@
 import type { Rng } from './rng.ts';
 import { levelFor, part, type Skill } from './skill.ts';
-import type { Task } from './tasks.ts';
+import { trickOf, type Task } from './tasks.ts';
 import type { Motif } from './why.ts';
 
 /** Tasks as they come with the app: one per line, fields split by tabs. Small, and readable without a program. */
@@ -15,13 +15,31 @@ export function unpack(line: string): Task {
 export interface Want { /** Share of people like this player that should get it right. */ target: number; kind?: 'chance' | 'trap'; /** Preferably one whose level was measured with people. */ measured?: boolean; /** Motifs that should not come right now. */ not?: readonly (Motif | null)[]; /** Nothing but these. Null when there is none left that fits. */ only?: readonly Motif[]; /** Today. With it solved tasks may come again after `FORGOTTEN` days. */ day?: number }
 /** After this many days a solved task may come again, but only when no new one is hard enough and not too hard. */
 export const FORGOTTEN = 45;
+/** How far a trap may be off the wish, there are fewer of them. */
+export const WIDE = 0.2;
+/** Levels at which about this share succeeds, a little more or less. */
+export const near = (s: Skill, k: Motif | null, target: number, kind?: Task['kind'], width = 0.12): { low: number; high: number } =>
+  ({ low: levelFor(s, k, Math.min(0.995, target + width), kind), high: levelFor(s, k, Math.max(0.005, target - width), kind) });
 /** All tasks, sorted by level. */
 export class Bank {
-  readonly all: Task[];
+  all: Task[];
   private readonly by: Map<string, Task>;
   constructor(tasks: readonly Task[]) { this.all = [...tasks].sort((a, b) => a.level - b.level); this.by = new Map(this.all.map((t) => [t.id, t])); }
   static read(text: string): Bank { return new Bank(text.trim().split('\n').map(unpack)); }
   get(id: string): Task | undefined { return this.by.get(id); }
+  /** More from the supply (`stock.ts`). What is there already stays as it is. */
+  add(text: string): void {
+    const more = text.trim().split('\n').map(unpack).filter((t) => !this.by.has(t.id)).map((t): Task => ({ ...t, extra: true }));
+    for (const t of more) this.by.set(t.id, t);
+    this.all = [...this.all, ...more].sort((a, b) => a.level - b.level);
+  }
+
+  /** A new position with this trick, as hard as any other new one. Null when there is none left. */
+  like(s: Skill, trick: string, seen: Readonly<Record<string, number>>, target: number, r: Rng): Task | null {
+    const [kind, name] = trick.split('-') as [Task['kind'], string], motif = (name === 'none' ? null : name) as Motif | null, x = near(s, motif, target, kind, 0.16);
+    const fit = this.all.filter((t) => t.kind === kind && t.motif === motif && t.level >= x.low && t.level <= x.high && seen[t.id] === undefined && trickOf(t) === trick);
+    return fit[Math.floor(r() * fit.length)] ?? null;
+  }
 
   /**
    * A new task of the wanted difficulty. Common motifs come more often than rare ones (`COMMON`), and so do those the
@@ -30,14 +48,16 @@ export class Bank {
   pick(s: Skill, seen: Readonly<Record<string, number>>, w: Want, r: Rng): Task | null {
     const range = new Map<string, { low: number; high: number; weight: number; n: number }>();
     // Never more than this off the wish. When nothing new is left there, an old one fits better than one that is far too hard.
-    for (const [width, old] of (w.only ? [[0.08], [0.16], [0.16, true], [0.24]] : [[0.06], [0.12], [0.12, true], [0.25, true], [1, true]]) as [number, true?][]) {
+    // A trap has to be one: without them there would always be something to win, and that is a hint. There are fewer of them, so it may be further off, and after weeks an old one.
+    const must = w.kind === 'trap' && !w.only ? [[0.06, false, true], [0.12, false, true], [WIDE, false, true], [WIDE, true, true]] : [];
+    for (const [width, old, kept] of [...must, ...(w.only ? [[0.08], [0.16], [0.16, true], [0.24]] : [[0.06], [0.12], [0.12, true], [0.25, true], [1, true]])] as [number, boolean?, boolean?][]) {
       range.clear();
       const of = (t: Task): { low: number; high: number; weight: number; n: number } => {
         const key = `${t.motif}${t.kind}`; let x = range.get(key);
-        if (!x) range.set(key, x = { low: levelFor(s, t.motif, Math.min(0.995, w.target + width), t.kind), high: levelFor(s, t.motif, Math.max(0.005, w.target - width), t.kind), weight: need(s, t.motif) * COMMON[t.motif ?? 'none'], n: 0 });
+        if (!x) range.set(key, x = { ...near(s, t.motif, w.target, t.kind, width), weight: need(s, t.motif) * COMMON[t.motif ?? 'none'], n: 0 });
         return x;
       };
-      const fit = this.all.filter((t) => { const x = of(t); return t.level >= x.low && t.level <= x.high && (seen[t.id] === undefined || (old && w.day !== undefined && w.day - seen[t.id]! >= FORGOTTEN)) && !(w.only && !w.only.includes(t.motif!)); });
+      const fit = this.all.filter((t) => { const x = of(t); return t.level >= x.low && t.level <= x.high && (seen[t.id] === undefined || (old && w.day !== undefined && w.day - seen[t.id]! >= FORGOTTEN)) && !(w.only && !w.only.includes(t.motif!)) && !(kept && t.kind !== w.kind); });
       for (const strict of [true, false]) {
         const list = strict ? fit.filter((t) => !(w.kind && t.kind !== w.kind) && !w.not?.includes(t.motif) && !(w.measured && !t.measured)) : fit;
         for (const x of range.values()) x.n = 0;

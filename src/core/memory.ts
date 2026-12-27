@@ -2,7 +2,7 @@ import { createEmptyCard, fsrs, Rating, type Card, type Grade } from 'ts-fsrs';
 
 /**
  * When something comes back. The intervals are calculated by FSRS, the open standard also used in Anki.
- * Kept per item: own mistakes, missed tasks, opening moves, endgames.
+ * Kept per item: own mistakes, missed tasks and their tricks, opening moves, lessons, endgames.
  */
 export interface Slip { due: number; s: number; d: number; n: number; lapses: number; last: number }
 const f = fsrs({ request_retention: 0.88, maximum_interval: 180, enable_fuzz: false, enable_short_term: false });
@@ -22,8 +22,10 @@ export function review(old: Slip | null, how: Outcome, now: number): Slip {
 export const isDue = (s: Slip, now: number): boolean => s.due <= dayOf(now);
 /** How likely it is still known. */
 export const recall = (s: Slip, now: number): number => f.get_retrievability({ ...createEmptyCard(s.last), stability: s.s, difficulty: s.d, state: 2, last_review: new Date(s.last), reps: s.n }, now, false);
-/** Known so well that it need not come back. */
-export const settled = (s: Slip): boolean => s.s > 90 && s.n >= 3;
+/** Known so well that it need not come back. A trick is met in other tasks all the time, so there less is enough. */
+export const settled = (s: Slip, days = 90): boolean => s.s > days && s.n >= 3;
+/** How often it was right since it was written down. The first entry is the mistake itself. */
+export const times = (s: Slip): number => s.n - 1 - s.lapses;
 
 /** Right is not enough: who had to look for long comes back sooner. Compared with the player's own usual time for tasks of this length. */
 export function outcome(right: boolean, helped: boolean, seconds: number, usual: number): Outcome {
