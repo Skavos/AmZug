@@ -159,6 +159,19 @@ describe.runIf(HAS)('Am Handy', () => {
     await settle(p); await live(p, START, trap); await mine(p); expect(await say(p)).toMatch(/^Nimm dir Zeit/); expect(await p.locator('.gauge').count()).toBe(1);
     await live(p, START, { ...trap, rated: true }); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug/); expect(await p.locator('.gauge').count()).toBe(0);
   }));
+  it('drei Tipps je Partie: Der Knopf zählt mit, dieselbe Stelle kostet nur einmal, danach kommt keiner mehr', () => on(async (p) => {
+    const key = p.locator('.keys [data-is=tipp]'), used = (): Promise<number[]> => p.evaluate(() => (window as any).app.save.live.tips ?? []);
+    await settle(p); await live(p, START); await mine(p); expect(await key.innerText()).toBe('Tipp, noch 3');
+    await key.tap(); await p.waitForFunction(() => document.body.innerText.includes('Diese Figur hat einen guten Zug.')); expect(await used()).toEqual([0]);
+    // The move belongs to the same tip, and closing the app does not make it cost twice.
+    await p.locator('[data-is=zeig]').tap(); await mine(p); await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'resume' }); }); await mine(p); expect(await key.innerText()).toBe('Tipp');
+    await key.tap(); await p.waitForFunction(() => document.body.innerText.includes('Diese Figur hat einen guten Zug.')); expect(await used()).toEqual([0]);
+    await live(p, START, { moves: 'e2e4 e7e5 g1f3 b8c6'.split(' '), tips: [0, 2] }); await mine(p); expect(await key.innerText()).toBe('Tipp, noch 1');
+    await key.tap(); await p.waitForFunction(() => document.body.innerText.includes('Diese Figur hat einen guten Zug.')); expect(await used()).toEqual([0, 2, 4]);
+    await move(p, 'f1c4'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 6); await mine(p); expect(await key.innerText()).toBe('Kein Tipp mehr'); expect(await key.isDisabled()).toBe(true);
+    // Playing goes on as before.
+    const uci = await best(p); await move(p, uci); await p.waitForFunction(() => (window as any).app.save.live.moves.length >= 7);
+  }));
   it('wer eine Eröffnung geübt hat, bekommt sie in der nächsten Übungspartie, mit der passenden Farbe', () => on(async (p) => {
     await settle(p);
     const { name, side, path } = await p.evaluate(async () => {

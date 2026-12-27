@@ -92,5 +92,5 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 `words.test.ts`: ein Wort je Sache, eine Liste aller Knöpfe, keine Werbewörter, kein Lob, kein Tadel, kein Druck, kurze Sätze, Lesbarkeitsindex LIX unter 40, jedes eigene Wort wird dort erklärt, wo es zuerst steht, jede Studie der App steht auch in `GRUNDLAGEN.md`.
 
 ## Hält es am Handy?
-- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie.
+- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie. Drei Tipps je Partie, an derselben Stelle nur einmal gezählt, auch nach dem Schließen.
 - `offline.test.ts`: die fertige App, danach ist der Server weg. Einstufung und Partie laufen trotzdem. Keine fremde Adresse wird gefragt, der erste Aufruf braucht im langsamen Mobilfunknetz unter drei Sekunden.

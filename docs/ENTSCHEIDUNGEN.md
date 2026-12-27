@@ -20,6 +20,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | In der Übungspartie spielt der Gegner die zuletzt geübte Eröffnung | Nutzer: übt eine, dann kommt eine andere. Die Wertungspartie bleibt gemischt. |
 | Leiste am Rand nur in Übungs- und Kurzpartien und nur nach eigenen Zügen | Nutzer. Schlüge sie nach dem Zug des Gegners aus, wäre sein Fehler verraten. |
 | „Nimm dir Zeit“ an heiklen Stellen, ohne zu sagen, warum | Nutzer: weiß nicht, wie lange er nachdenken soll. Der Hinweis auf die Stelle half in einem Versuch auch danach noch, der Zug selbst nicht. |
+| Drei Tipps je Partie statt beliebig vieler | Nutzer, auf Vorschlag. Wer im Versuch jederzeit Hilfe holen konnte, lernte weniger als halb so viel. Halt bleibt ohne Grenze, weil er von selbst kommt. In den Aufgaben ändert sich nichts. |
 | Der Start sagt, warum etwas dran ist und was danach kommt | Nutzer: fühlt sich nicht gut geführt. |
 | Schwierigkeit der Aufgaben von echten Leuten gemessen (Lichess) | Die Schätzung mit Maia lag um etwa 430 Punkte daneben. |
 | Keine Uhr | Nachdenken verbessert die Züge auf jeder Stufe. |

@@ -1,7 +1,7 @@
 import { HABIT, longest, sum, usual, type Tally } from '../core/aim.ts';
 import { after, ending, fenOf, keyOf, other, parseSan, read, say, START, uciOf, type Chess, type NormalMove, type Role } from '../core/chess.ts';
 import type { Line } from '../core/engines.ts';
-import { HARD, pace, risk } from '../core/care.ts';
+import { HARD, pace, risk, tips } from '../core/care.ts';
 import { answer, stationById } from '../core/foes.ts';
 import { halt } from '../core/halt.ts';
 import { GOOD, LOOK, kept as holds, merit, points, slip, suited } from '../core/judge.ts';
@@ -27,7 +27,7 @@ import { engines, later } from './engines.ts';
 import { end } from './round.ts';
 import { sound } from './sound.ts';
 import { ask } from './ask.ts';
-import { colour, COURSE, END, foeName, GAME, inMoves, result } from './words.ts';
+import { colour, COURSE, END, foeName, GAME, inMoves, result, tipKey } from './words.ts';
 
 /** Before a game: against whom, and which kind. */
 export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): void {
@@ -47,7 +47,7 @@ export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): vo
     s0.aim ? h('section', { class: 'aim' }, h('h2', {}, 'Dein Vorsatz'), h('p', {}, HABIT[s0.aim.cause].plan), h('p', { class: 'soft' }, `Gegen deinen häufigsten Fehler: ${HABIT[s0.aim.cause].name}.`)) : null,
     h('div', { class: 'list' },
       kind('short', `${SHORT} Züge aus der Mitte einer Partie. ${x.name} spielt mit Stärke ${own}, ${own < s0.rating.m - 40 ? 'etwas schwächer als du' : 'passend zu dir'}.`, 4),
-      kind('practice', `Eine ganze Partie mit ${colour(mine)}, auch gegen Stärke ${own}. ${known ? `Geübte Eröffnung: ${known.opening.name}. ` : ''}Bei groben Fehlern kommt Halt, Tipps sind erlaubt.`, 15),
+      kind('practice', `Eine ganze Partie mit ${colour(mine)}, auch gegen Stärke ${own}. ${known ? `Geübte Eröffnung: ${known.opening.name}. ` : ''}Bei groben Fehlern kommt Halt, drei Tipps sind erlaubt.`, 15),
       kind('rated', `Mit ${colour(side)} gegen die feste Stärke ${x.strength}, ohne Hilfe. Zählt für Spielstärke und Strecke.`, 15)),
     // Until it has been seen a few times.
     s0.games.filter((g) => g.hard).length < 3 ? h('p', { class: 'soft' }, 'Mit Hilfe zeigt die Leiste am Rand nach jedem deiner Züge, wie du stehst. Bei „Nimm dir Zeit“ überlege ruhig eine halbe Minute, sonst reichen meist ein paar Sekunden.') : null,
@@ -177,14 +177,15 @@ export async function play(app: App): Promise<void> {
     if (start && n === first) d.say(start.head, `${start.text} ${colour(l0.side)} ist am Zug.`);
     else d.say(pos.isCheck() ? 'Schach' : slow ? 'Nimm dir Zeit' : 'Du bist am Zug', plan ? `Hier war ${plan} geplant.` : slow ? careful(n) : words(n));
     plan = '';
-    const t = performance.now(), keys: Key<'tipp' | 'zeig' | 'mehr'>[] = [...(l0.rated ? [] : [{ is: 'tipp', label: 'Tipp', kind: 'plain' }] as const), { is: 'mehr', label: 'Beenden', kind: 'plain' }];
+    const t = performance.now(), tip = tips(live().tips, n), keys: Key<'tipp' | 'zeig' | 'mehr'>[] = [...(l0.rated ? [] : [{ is: 'tipp', label: tipKey(tip), kind: 'plain', off: !tip.free && !tip.left }] as const), { is: 'mehr', label: 'Beenden', kind: 'plain' }];
     let x = await d.move(...keys);
     if (!open()) return;
     if ('key' in x && x.key === 'tipp') {
-      app.store({ ...app.save, live: { ...live(), helped: live().helped + 1 } });
       d.say('Du bist am Zug', 'Moment.');
       const a = await suited(hist, app.save.rating.m, engines, await eye(n) ?? undefined).catch(() => null);
       if (!open()) return;
+      // Only what was really given is counted.
+      if (a && !tip.free) app.store({ ...app.save, live: { ...live(), helped: live().helped + 1, tips: [...(live().tips ?? []), n] } });
       if (a) { d.board.glow([sqOf(a.uci.slice(0, 2))]); d.say('Du bist am Zug', 'Diese Figur hat einen guten Zug.'); }
       x = await d.move({ is: 'zeig', label: 'Zug zeigen', kind: 'plain' }, { is: 'mehr', label: 'Beenden', kind: 'plain' });
       if (!open()) return;

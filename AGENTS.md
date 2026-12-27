@@ -56,7 +56,7 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 - **Kreativ ist die Form, nicht die Farbe.** Schlicht, aber nicht langweilig.
 
 ## Wörter
-Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp, Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe, Runde (8 Aufgaben), Schwachstellen, Motiv, Eröffnung, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp (drei je Partie), Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (eine Zugfolge einer Eröffnung), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge mit deutschen Buchstaben (S, L, T, D, K). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
 
 ## Gestaltung „Stellwerk“
 Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen hat eine Bedeutung.

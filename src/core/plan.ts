@@ -416,7 +416,7 @@ export interface Finish { score: number; end: string; /** Null when the game was
 export function finished(s: Save, f: Finish, now: number): Save {
   const l = s.live;
   if (!l) return s;
-  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, halts = [], saved = [], short, ...play } = l, to = f.curve?.at(-1), book = bookOf(s, l);
+  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, tips: ___, halts = [], saved = [], short, ...play } = l, to = f.curve?.at(-1), book = bookOf(s, l);
   const game: Game = { ...play, ...(book ? { book } : {}), day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(f.tally ? { tally: f.tally } : {}), ...(saved.length ? { saved } : {}), ...(halts.length ? { back: halts.length } : {}), ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}) };
   let { rating, practice, days, stations } = s;
   if (l.rated) {

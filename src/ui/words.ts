@@ -20,6 +20,8 @@ export const GAME: Record<Kind, string> = { short: 'Kurzpartie', practice: 'Übu
 export const COURSE = { besser: 'Verbessert', gehalten: 'Gehalten', schlechter: 'Abgerutscht' };
 export const END: Record<string, string> = { mate: 'Matt', stalemate: 'Patt', material: 'Zu wenig Figuren zum Mattsetzen', repetition: 'Dreimal dieselbe Stellung', fifty: '50 Züge ohne Fortschritt', resign: 'Aufgegeben', short: `${SHORT} Züge gespielt`, draw: 'Remis vereinbart' };
 export const result = (score: number): string => (score === 1 ? 'Gewonnen' : score === 0 ? 'Verloren' : 'Remis');
+/** The button for a tip says how many are left. Where one was taken already it costs nothing more. */
+export const tipKey = (t: { left: number; free: boolean }): string => (t.free ? 'Tipp' : t.left ? `Tipp, noch ${t.left}` : 'Kein Tipp mehr');
 export const moves = (n: number): string => (n === 1 ? '1 Zug' : `${n} Züge`);
 export const inMoves = (n: number): string => (n === 1 ? 'einem Zug' : `${n} Zügen`);
 

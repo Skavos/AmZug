@@ -48,6 +48,7 @@ Das Wichtigste an der App. Regeln, nach denen sie kommt:
 Nur in Übungs- und Kurzpartien, nie in Wertungspartien:
 - **Leiste am Rand:** Die eigene Farbe wächst von unten. Sie bewegt sich nur nach eigenen Zügen, so verrät sie nie einen Fehler des Gegners. Bei Halt sinkt sie, nach dem Zurücknehmen steht sie wieder wie vorher.
 - **„Nimm dir Zeit“** steht statt „Du bist am Zug“, wo nach Rechnung mindestens 30 von 100 Leuten der eigenen Stufe einen groben Fehler machen, etwa an jeder achten Stelle. Das Übersehen eines Gewinns zählt genauso wie ein Verlust, also ist nichts verraten. Sonst reichen meist ein paar Sekunden. Eine Uhr gibt es nicht.
+- **Tipp:** drei je Partie, der Knopf sagt, wie viele noch da sind. Zuerst leuchtet nur die Figur, auf Wunsch kommt der Zug, beides zusammen ist ein Tipp. An derselben Stelle noch einmal ansehen kostet nichts. Halt zählt nicht dazu, er kommt von selbst.
 - **Danach** steht da, wie lange man an solchen Stellen nachgedacht hat und wie lange sonst. Das zählt auch in Wertungspartien, dort aber ohne Hinweis während der Partie.
 
 ## Passend schwer
