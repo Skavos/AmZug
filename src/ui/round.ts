@@ -12,15 +12,17 @@ import { h } from './dom.ts';
 import { SHORT } from '../core/scenes.ts';
 import { playable, playOn } from './game.ts';
 import { addNote, newTune, playTune } from './sound.ts';
-import { because, offer } from './words.ts';
+import { because, foeName, offer } from './words.ts';
 
 /** A round that is already chosen, so its first position can be shown on the start page. */
 export interface Ready { key: string; show: (Item & { k: 'task' }) | null; items: Item[] }
-let ready: Promise<Ready> | null = null, readyKey = '';
+let ready: Promise<Ready> | null = null, readyKey = '', readyCards: App['save']['cards'] | null = null;
 export function prepare(app: App, motifs?: readonly Motif[]): Promise<Ready> {
   const s = app.save, key = JSON.stringify([motifs ?? null, dayOf(Date.now()), s.ease, s.done, s.skill.all, Object.keys(s.cards).length, Object.keys(s.seen).length]);
-  if (!ready || key !== readyKey) {
+  // Two backups can have equally many cards, but different pending transfers.
+  if (!ready || key !== readyKey || readyCards !== s.cards) {
     readyKey = key;
+    readyCards = s.cards;
     ready = app.bank().then((bank) => {
       const now = Date.now(), show = motifs ? example(s, bank, motifs, app.rng) : null;
       const afterDemo = show ? { ...s, seen: { ...s.seen, [show.task.id]: dayOf(now) } } : s;
@@ -74,12 +76,19 @@ function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['
   const lines = [
     again.length ? `${again.length === 1 ? 'Eine Aufgabe kommt' : `${again.length} Aufgaben kommen`} ${soon === 1 ? 'morgen' : `in ${soon} Tagen`} wieder.` : good === items.length ? 'Alles auf Anhieb. Die nächste Runde wird etwas schwerer.' : '',
   ].filter(Boolean);
+  // The connection is only shown after the round, never as a hint or a claim of mastery.
+  const link = items.find((it, i) => it.k === 'task' && it.transfer && marks[i] === 'gut' && !alternatives.has(it));
+  const source = link?.k === 'task' && link.transfer ? s.cards[link.transfer]?.own : null;
+  const foe = source && foeName(source.foe);
+  const applied = foe && source.motif && link?.k === 'task' ? h('section', {},
+    h('h2', {}, NAME[source.motif]), h('p', {}, `Das Motiv kam schon gegen ${foe} vor. ${link.task.kind === 'trap' ? 'Diesmal hast du die Falle vermieden.' : 'Du hast es in einer neuen Stellung genutzt.'}`)) : null;
   // Somebody else's move decides whether a win on the board becomes a win. So what was just solved is played on at once.
   const won = playable(items.flatMap((x, i) => (x.k === 'task' && marks[i] === 'gut' && !alternatives.has(x) ? [x.task] : [])).reverse()), x = next(s, Date.now());
+  if (link?.k === 'task') won.sort((a, b) => Number(b === link.task) - Number(a === link.task));
   const on = won.length ? { start: 'Gleich damit spielen', detail: `${SHORT} Züge ab einer gelösten Aufgabe`, minutes: 4, run: () => void playOn(app, won) } : null;
   end(app,
     h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), ...lines.map((l) => h('p', {}, l))),
-    up.length ? h('section', {}, h('h2', {}, 'Besser geworden'), h('div', { class: 'bars' }, up.map((x) => grown(NAME[x.m as Motif], strengthIn(before, x.m), strengthIn(s.skill, x.m), s.rating.m)))) : null,
+    applied ?? (up.length ? h('section', {}, h('h2', {}, 'Besser geworden'), h('div', { class: 'bars' }, up.map((x) => grown(NAME[x.m as Motif], strengthIn(before, x.m), strengthIn(s.skill, x.m), s.rating.m)))) : null),
     ...(on && !s.live && (focus || (x.do === 'game' && x.kind === 'short')) ? [on] : []));
 }
 /** How often somebody of this strength solves a task on the player's level, before and now. */

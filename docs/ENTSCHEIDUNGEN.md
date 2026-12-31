@@ -10,6 +10,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Jeder Satz wird aus dem Brett berechnet, sonst steht nur der Zug da | Nutzer: Die Rückmeldung ist das Wichtigste und muss stimmen. |
 | Empfohlen wird ein Zug knapp über der eigenen Stufe | Der erste Zug des Motors ist oft einer, den nur ein Großmeister findet. |
 | Chancen und Fallen gemischt, vorher nicht zu unterscheiden | In einer Partie sagt auch niemand, dass gerade etwas geht. Feste Plätze oder eine feste Anzahl verraten zu viel. Darum wird für jede neue Aufgabe einzeln ausgelost, ob die Suche eine Falle bevorzugt. |
+| Persönliches Transfertraining innerhalb der normalen Runde | Eine bekannte Lösung kann aus dem Gedächtnis kommen. Eine andere Stellung mit demselben Motiv prüft, ob der Spieler die Idee erneut nutzen kann. Die Verbindung erscheint erst am Rundenende. |
+| Geprüfte Stellungen aus der lokalen Sammlung | Eine frei veränderte Stellung kann die Lösung und den Grund verändern. Für die Gegenaufgabe muss ausdrücklich das Motiv der Widerlegung passen. Bei fehlender Aufgabe wartet die App. |
 | Runde „Schwachstellen“ nennt das Motiv | Nutzer. Jede vierte Aufgabe ist trotzdem etwas anderes. |
 | Etwa 75 von 100 Aufgaben gelingen, wählbar 85 oder 65 | Das hält beim Üben. |
 | Belohnen statt bestrafen, mit sichtbarem Können | Nutzer hat gefragt, die Studien sprechen dafür: Belohntes hält länger, Preise nehmen Lust. |

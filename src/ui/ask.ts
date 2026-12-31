@@ -43,7 +43,7 @@ function hint(it: Item): string {
 }
 
 /** Asks one task until it is understood. Only the first try counts, and `heard` is told at once. */
-export async function ask(d: Desk, it: Item, heard: (attempt: Try) => void = () => undefined): Promise<Try & { alternative?: boolean }> {
+export async function ask(d: Desk, it: Item, heard: (attempt: Try) => void = () => undefined): Promise<Try> {
   const q = quizOf(it), line = lineOf(it), need = needOf(it), home = read(q.fen);
   // Lets tools/walk.mjs solve tasks like a person who knows the answer.
   if (import.meta.env.DEV) Object.assign(window, { quiz: { it, q, line } });
@@ -55,7 +55,7 @@ export async function ask(d: Desk, it: Item, heard: (attempt: Try) => void = () 
   if (q.last) { await wait(550); d.board.go(q.last); sound('zug'); }
   const start = d.board.position!, t0 = performance.now();
   let first: boolean | null = null, helped = false, seconds = 0, step = 0, misses = 0;
-  const settle = (ok: boolean): void => { if (first === null) { first = ok; heard({ right: ok, helped, seconds }); } };
+  const settle = (ok: boolean, alternative = false): void => { if (first === null) { first = ok; heard({ right: ok, helped, seconds, alternative }); } };
   /** The position in which own move number `step` has to be found. */
   const spot = (n: number): Chess => line.slice(0, n * 2).reduce((p, m) => after(p, m), start);
   for (;;) {
@@ -88,7 +88,7 @@ export async function ask(d: Desk, it: Item, heard: (attempt: Try) => void = () 
         await wait(see.about!.length ? 1100 : 500); d.board.go(line[step * 2 - 1]!); sound('zug');
         continue;
       }
-      settle(true); d.board.good(uci);
+      settle(true, alternative); d.board.good(uci);
       // A different good move can leave a completely different board. Never replay the book line on it.
       const mate = d.board.position!.isCheckmate();
       const reason = !alternative ? lesson(it, start) : mate ? explain(pos, [uci]).text : j.text || say(pos, uci);

@@ -1,5 +1,5 @@
 import { after, fenOf, keyOf, other, parseSan, read as readFen, START, uciOf, type Chess, type Color, type NormalMove } from './chess.ts';
-import type { Bank } from './bank.ts';
+import { TRANSFER_WIDTH, type Bank } from './bank.ts';
 import { CLASSICS } from './classics.ts';
 import { ENDINGS } from './endings.ts';
 import { STATIONS, stationById, type Station } from './foes.ts';
@@ -29,10 +29,11 @@ export const EASIER: Record<Ease, number> = { locker: -200, normal: -120, forder
 
 // ---- Rounds ----
 export const ROUND = 8;
+const CHALLENGE = 0.13;
 /** Most of a round are new positions: what one meets again is a memory test, what one meets first is chess. */
 export const DUE_MOST = 4;
 export type Item =
-  | { k: 'task'; id: string; task: Task; back: boolean }
+  | { k: 'task'; id: string; task: Task; back: boolean; transfer?: string }
   | { k: 'opening'; id: string; node: Node; back: boolean }
   | { k: 'own'; id: string; own: Own; back: boolean };
 
@@ -67,7 +68,7 @@ export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
   }
   const fresh: Item[] = [], day = dayOf(now), seen = { ...s.seen }, aim = TARGET[s.ease], n = ROUND - back.length;
   // Not all equally hard: around the aim, one easier to start with, one harder.
-  const aims = Array.from({ length: n }, (_, i) => (i === 0 ? Math.min(0.92, aim + 0.12) : i === n - 2 ? aim - 0.13 : aim));
+  const aims = Array.from({ length: n }, (_, i) => (i === 0 ? Math.min(0.92, aim + 0.12) : i === n - 2 ? aim - CHALLENGE : aim));
   // Independent draws: neither the slot nor the number of traps already seen gives the next one away.
   for (const target of aims) {
     const last = fresh.at(-1), t = bank.pick(s.skill, seen, { target, kind: r() < 1 / 3 ? 'trap' : 'chance', not: last?.k === 'task' ? [last.task.motif] : [], day }, r);
@@ -87,7 +88,53 @@ export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
   // Where the same motif still meets itself, two in the middle change places if that helps.
   const twins = (): number => out.filter((x, i) => same(x, out[i + 1])).length, swap = (i: number, j: number): void => { [out[i], out[j]] = [out[j]!, out[i]!]; };
   for (let i = 1; i < out.length - 1; i++) for (let j = i + 1; j < out.length - 1; j++) { const n = twins(); swap(i, j); if (twins() >= n) swap(i, j); }
+  applyTransfer(s, bank, out, day, aim, r);
   return out;
+}
+
+/** Replace at most one new, interior task. Keep the warm-up, the finish and every due review. */
+function applyTransfer(s: Save, bank: Bank, out: Item[], day: number, target: number, r: Rng): void {
+  const pending = Object.entries(s.cards).flatMap(([source, c]) => {
+    const motif = c.own?.motif, x = c.transfer;
+    if (!motif || !x || x.step === 'done' || x.due > day || c.slip.due <= day) return [];
+    return [{ source, motif, kind: x.step, due: x.due }];
+  });
+  if (!pending.length) return;
+  const seen = { ...s.seen };
+  for (const id of Object.keys(s.cards)) if (id.startsWith('t:')) seen[id.slice(2)] = day;
+  const tried = new Set<string>();
+  for (const { source, motif, kind } of pending.sort((a, b) => a.due - b.due)) {
+    const pair = motif + kind;
+    if (tried.has(pair)) continue;
+    tried.add(pair);
+    const same = (x?: Item): boolean => x?.k === 'own' ? x.own.motif === motif : x?.k === 'task' && x.task.motif === motif;
+    if (out.some(x => x.back && same(x))) continue;
+    const slots = out.flatMap((x, i) => !x.back && i > 0 && i < out.length - 1 && !same(out[i - 1]) && !same(out[i + 1]) ? [i] : []);
+    if (!slots.length) continue;
+    const matching = slots.filter(i => same(out[i]));
+    const choices = matching.length ? matching : slots;
+    const find = (goal: number): Task | null => bank.pick(s.skill, seen, { target: goal, only: [motif], kind, strict: true }, r);
+    // Few traps fit beginners. A rarer one can take the challenge slot if the forecast is at least half.
+    const challenge = Math.max(0.5 + TRANSFER_WIDTH, target - CHALLENGE);
+    // The bank is unique by position, but a position from a game can also occur in it.
+    for (;;) {
+      const t = find(target) ?? (kind === 'trap' && challenge < target ? find(challenge) : null);
+      if (!t) break;
+      const present = out.findIndex(x => x.k === 'task' && x.task.id === t.id);
+      if ((present >= 0 && !slots.includes(present)) || s.cards[`m:${keyOf(after(readFen(t.fen), t.line[0]!))}`]) {
+        seen[t.id] = day;
+        continue;
+      }
+      let index = present;
+      if (index < 0 && chance(s.skill, t) < target - TRANSFER_WIDTH) {
+        const odds = (i: number): number => { const x = out[i]!; return x.k === 'task' ? chance(s.skill, x.task) : 1; };
+        index = slots.reduce((a, b) => odds(b) < odds(a) ? b : a);
+      }
+      if (index < 0) index = choices[Math.floor(r() * choices.length)]!;
+      out[index] = { k: 'task', task: t, id: `t:${t.id}`, back: false, transfer: source };
+      return;
+    }
+  }
 }
 
 // ---- Weak points ----
@@ -142,7 +189,7 @@ export function quizOf(it: Item): Quiz {
   return { fen: fenOf(p), last, side: it.node.opening.side, good: [it.node.move], show: it.node.move };
 }
 
-export interface Try { right: boolean; helped: boolean; seconds: number }
+export interface Try { right: boolean; helped: boolean; seconds: number; alternative?: boolean }
 /** Writes down the first try. Later tries in the same round are practice and change nothing. */
 export function solved(s: Save, it: Item, t: Try, now: number): Save {
   const day = dayOf(now), right = t.right && !t.helped, length = it.k === 'task' ? it.task.need : 1, how = outcome(t.right, t.helped, t.seconds / length, s.pace), old = s.cards[it.id], cards = { ...s.cards };
@@ -152,6 +199,19 @@ export function solved(s: Save, it: Item, t: Try, now: number): Save {
     if (!it.back) { if (seen[it.task.id] === undefined) skill = learn(skill, it.task, right); seen = { ...seen, [it.task.id]: day }; }
     if (old || !right) cards[it.id] = { slip: review(old?.slip ?? null, how, now) };
   } else cards[it.id] = { ...old, slip: review(old?.slip ?? null, how, now) };
+  // Never infer transfer from the game review itself, a hint or a different winning idea.
+  if (it.k === 'own' && it.back && old?.own?.motif) {
+    const card = cards[it.id]!;
+    if (!right || t.alternative) delete card.transfer;
+    else if (old.transfer?.step !== 'done') card.transfer = { step: old.transfer?.step ?? 'chance', due: Math.max(day + 2, old.transfer?.due ?? 0) };
+  }
+  if (it.k === 'task' && !it.back && it.transfer && s.seen[it.task.id] === undefined) {
+    const base = s.cards[it.transfer];
+    if (base?.transfer?.step === it.task.kind && base.own?.motif === it.task.motif) {
+      const step = !right || t.alternative ? it.task.kind : it.task.kind === 'chance' ? 'trap' : 'done';
+      cards[it.transfer] = { ...base, transfer: { step, due: day + 3 } };
+    }
+  }
   const c = cards[it.id];
   if (c && settled(c.slip) && it.k !== 'opening') delete cards[it.id];
   const pace = t.seconds < 120 ? s.pace * 0.95 + (t.seconds / length) * 0.05 : s.pace;

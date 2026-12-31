@@ -159,6 +159,44 @@ describe.runIf(HAS)('Am Handy', () => {
     expect(await main(p)).toMatch(/^Runde starten/); expect(await p.locator('.go .pic svg').count()).toBe(was.split(' ').length - 1);
     await p.locator('.go').tap(); await ready(p); expect(await men()).toBe(was);
   }));
+  it('das Motiv aus der Partie bleibt verborgen, bis die neue Stellung gelöst ist', () => on(async p => {
+    const source = await p.evaluate(async () => {
+      const { app, part } = window as any, pool = await app.bank();
+      const { keep, place, solved, makeRound } = await part('src/core/plan.ts'), { rng } = await part('src/core/rng.ts');
+      const now = Date.now(), day = 864e5, t = pool.all.find((x: any) => x.kind === 'chance' && x.motif === 'fork' && x.level >= 700);
+      const old = keep(place(app.save), { fen: t.fen, last: t.line[0], good: [t.line[1]], played: '', better: t.line[1], motif: 'fork', foe: 'karin', level: 900, gain: '', why: '', day: Math.floor(now / day) - 3 }, now - 3 * day);
+      const x = makeRound(old, pool, now - 2 * day, rng(12)).find((y: any) => y.k === 'own');
+      app.store(solved(old, x, { right: true, helped: false, seconds: 12 }, now - 2 * day));
+      app.rng = rng(12);
+      app.do({ do: 'round' });
+      return x.id;
+    });
+    let count = 0;
+    for (let n = 0; n < 8; n++) {
+      await ready(p);
+      const link = await p.evaluate(() => (window as any).quiz.it.transfer);
+      if (link) {
+        expect(link).toBe(source); count++;
+        expect(await say(p)).toMatch(/^(Weiß|Schwarz) am Zug$/);
+        expect(await p.locator('main').innerText()).not.toMatch(/Gabel|Karin/);
+      }
+      const a = await answers(p);
+      for (let step = 0; step < a.need; step++) {
+        await p.waitForFunction(() => Boolean((window as any).desk.board.onMove));
+        await move(p, step ? await p.evaluate(k => (window as any).quiz.line[2 * k], step) : a.right);
+      }
+      await p.waitForSelector('[data-is=weiter]');
+      if (link) expect(await p.evaluate(id => JSON.parse(localStorage.getItem('amzug')!).cards[id].transfer.step, source)).toBe('trap');
+      await p.locator('[data-is=weiter]').tap();
+    }
+    await p.waitForSelector('.end');
+    expect(count).toBe(1);
+    expect(await p.locator('.end').innerText()).toContain('Das Motiv kam schon gegen Karin vor.');
+    expect(await p.locator('.end h2').innerText()).toBe('Gabel');
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await p.reload(); await p.waitForSelector('main');
+    expect(await p.evaluate(id => (window as any).app.save.cards[id].transfer.step, source)).toBe('trap');
+  }, { w: 320, h: 568 }), 90_000);
   it('nach den Schwachstellen geht es ab einer gelösten Aufgabe weiter, mit dem Vorteil, den man dort geholt hat', () => on(async (p) => {
     await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'focus', motifs: ['fork', 'free'] })); const ends: string[] = [];
     for (let i = 0; i < 60 && !(await p.evaluate(() => Boolean((window as any).desk?.board.onMove))); i++) { if (await p.locator('.keys .go').count()) await p.locator('.keys .go').tap(); await p.waitForTimeout(250); } // First comes an example.

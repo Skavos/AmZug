@@ -19,6 +19,24 @@ npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-f
 - Die tiefe Gegenprüfung im Partierückblick brach unter Last nach 60 Sekunden ab. Für bis zu 54 Suchen mit je 400.000 Knoten hat nur diese Prüfung nun 120 Sekunden Zeit. Suchtiefe, Bewertungsgrenzen und die gemessenen Antwortzeiten der App bleiben unverändert.
 - Der Offline-Test liest nach der Einstufung den echten Zähler `tasks`. Der vorige Test las das fehlende Feld `solved` und setzte ersatzweise die erwartete Zehn ein.
 
+## Persönliches Transfertraining am 31. Dezember 2026
+
+- `tests/transfer.test.ts` prüft die Reihenfolge von eigener Stellung, neuer Chance und späterer Falle. Dazu kommen andere Lösungen, Tipps, Fehler, gleichzeitig fällige Wiederholungen, gleiche Stellung mit anderer Kennung, bekannte und zu schwere Aufgaben, unvollständige Sicherungen und das Ende der Folge.
+- `tests/phone.test.ts` spielt eine vollständige Runde auf 320 × 568. Vor dem Zug bleibt das Motiv verborgen. Nach dem Lösen ist der nächste Schritt schon vor „Weiter“ gespeichert. Erst am Ende steht die Verbindung zur früheren Partie. Die Prüfung lädt die Seite neu und liest den Schritt noch einmal.
+- In Firefox am Rechner je eine Runde mit neuer Chance und neuer Falle. Bei 320 × 568 hell und 412 × 892 dunkel blieb die Hauptaktion sichtbar. Die Ausgangslage wurde für die Prüfung vorbereitet.
+
+**Gegenprobe zur Auswahl bei seltenen Fallen**
+
+Je Spielstärke acht simulierte Verläufe über 45 Tage mit je einer normalen Runde pro Tag. Alle zwei Tage kam eine zufällig gewählte Chance mit Motiv als eigener Fehler hinzu. Die Spielstärke blieb fest. Simulation mit `rng` und Startwerten 529 bis 536 für die Runden, 100 bis 107 für die eigenen Fehler und 200 bis 207 für die Antworten. Die Wahrscheinlichkeit einer richtigen Antwort war bei Wiederholungen 90 Prozent, sonst `chance(newSkill(stärke, 110), aufgabe)`. Nach jeder Runde wurde der Stand gespeichert und neu gelesen.
+
+| Stärke | Neue Chancen | Fallen mit enger Auswahl | Fallen mit zusätzlicher Suche |
+|---|---:|---:|---:|
+| 650 | 199 | 17 | 54 |
+| 1050 | 186 | 104 | 104 |
+| 1700 | 183 | 115 | 113 |
+
+Gezählt werden nur die gezielt eingefügten Aufgaben, die Chancen in der endgültigen Fassung. Der Ablauf kann sich nach der ersten abweichenden Aufgabe verändern. Bei Stärke 650 blieb einer der acht Verläufe auch mit der zweiten Suche ohne passende Falle. Alle 1.080 Runden der endgültigen Fassung enthielten acht verschiedene Aufgaben und höchstens eine gezielte Anwendung. Die Simulation prüft die Auswahl. Sie misst keinen Lernzuwachs bei Menschen.
+
 ## Stimmt, was die App sagt?
 | Frage | Wie geprüft | Wo |
 |---|---|---|

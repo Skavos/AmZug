@@ -12,9 +12,10 @@ export function unpack(line: string): Task {
   return { id, kind: kind === 't' ? 'trap' : 'chance', ...(kind === 'm' ? { measured: true } : {}), fen, line: moves.split(' '), need: Number(need), level: Number(level), motif: (motif || null) as Motif | null, ...(safe ? { safe: safe.split(' ') } : {}) };
 }
 
-export interface Want { /** Share of people like this player that should get it right. */ target: number; kind?: 'chance' | 'trap'; /** Preferably one whose level was measured with people. */ measured?: boolean; /** Motifs that should not come right now. */ not?: readonly (Motif | null)[]; /** Nothing but these. Null when there is none left that fits. */ only?: readonly Motif[]; /** Today. With it solved tasks may come again after `FORGOTTEN` days. */ day?: number }
+export interface Want { /** Share of people like this player that should get it right. */ target: number; /** For transfer: no relaxation of the kind or wide difficulty fallback. */ strict?: boolean; kind?: 'chance' | 'trap'; /** Preferably one whose level was measured with people. */ measured?: boolean; /** Motifs that should not come right now. */ not?: readonly (Motif | null)[]; /** Nothing but these. Null when there is none left that fits. */ only?: readonly Motif[]; /** Today. With it solved tasks may come again after `FORGOTTEN` days. */ day?: number }
 /** After this many days a solved task may come again, but only when no new one is hard enough and not too hard. */
 export const FORGOTTEN = 45;
+export const TRANSFER_WIDTH = 0.16;
 /** All tasks, sorted by level. */
 export class Bank {
   readonly all: Task[];
@@ -41,7 +42,9 @@ export class Bank {
   pick(s: Skill, seen: Readonly<Record<string, number>>, w: Want, r: Rng): Task | null {
     const range = new Map<string, { low: number; high: number; weight: number; n: number }>();
     // Never more than this off the wish. When nothing new is left there, an old one fits better than one that is far too hard.
-    for (const [width, old] of (w.only ? [[0.08], [0.16], [0.16, true], [0.24]] : [[0.06], [0.12], [0.12, true], [0.25, true], [1, true]]) as [number, true?][]) {
+    const windows: [number, true?][] = w.strict ? [[0.08], [TRANSFER_WIDTH]]
+      : w.only ? [[0.08], [0.16], [0.16, true], [0.24]] : [[0.06], [0.12], [0.12, true], [0.25, true], [1, true]];
+    for (const [width, old] of windows) {
       range.clear();
       const of = (t: Task): { low: number; high: number; weight: number; n: number } => {
         const key = `${t.motif}${t.kind}`; let x = range.get(key);
@@ -66,7 +69,7 @@ export class Bank {
         }
       }
       const fit = indices.sort((a, b) => a - b).map((i) => this.all[i]!);
-      for (const strict of [true, false]) {
+      for (const strict of w.strict ? [true] : [true, false]) {
         const list = strict ? fit.filter((t) => !(w.kind && t.kind !== w.kind) && !w.not?.includes(t.motif) && !(w.measured && !t.measured)) : fit;
         for (const x of range.values()) x.n = 0;
         for (const t of list) of(t).n++;

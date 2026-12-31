@@ -15,7 +15,12 @@ export type Ease = 'locker' | 'normal' | 'fordernd';
 /** A mistake from an own game, kept so it can be solved again. */
 export interface Own { fen: string; last: string | null; played: string; better: string; good: string[]; why: string; gain: string; motif: Motif | null; level: number; day: number; foe: string }
 /** Something that comes back: `id` is `t:` and a task, `o:` and an opening move, `m:` and an own mistake. */
-export interface Card { slip: Slip; own?: Own }
+export interface Card {
+  slip: Slip;
+  own?: Own;
+  /** A delayed application in a different position. Independent of the original position's memory schedule. */
+  transfer?: { step: 'chance' | 'trap' | 'done'; due: number };
+}
 /** A game from the middle on: where it started and how it stood. Seen from the player, in points of a hundred. */
 export interface Short { scene: string; from: number; to?: number }
 export type Kind = 'short' | 'practice' | 'rated';
@@ -90,6 +95,10 @@ export function read(text: string | null): Save | null {
   if (!isRecord(s.practice) || !num(s.practice.m) || !num(s.practice.sd) || !num(s.practice.n)) s.practice = { ...s.rating };
   if (!isRecord(s.skill) || !isRecord(s.skill.all) || !num(s.skill.all.m) || !num(s.skill.all.v) || !isRecord(s.skill.by)) s.skill = f.skill;
   s.cards = keep<Card>(s.cards, (c) => isRecord(c) && isSlip(c.slip) && (!c.own || (Array.isArray(c.own.good) && typeof c.own.fen === 'string')));
+  for (const card of Object.values(s.cards)) {
+    const x = card.transfer;
+    if (x !== undefined && (!card.own?.motif || !isRecord(x) || !['chance', 'trap', 'done'].includes(x.step) || !Number.isSafeInteger(x.due))) delete card.transfer;
+  }
   if (!isRecord(s.play) || !['e4', 'd4'].includes(s.play.white) || !['e5', 'c6'].includes(s.play.black)) s.play = f.play;
   s.endings = keep<{ slip: Slip; done: number }>(s.endings, (e) => isRecord(e) && isSlip(e.slip));
   s.classics = keep<{ found: number; of: number }>(s.classics, (e) => isRecord(e) && num(e.found) && num(e.of));
