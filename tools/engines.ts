@@ -18,8 +18,18 @@ export class Stock {
   // Another version with STOCKFISH=/path. The app brings its own, newer one.
   private readonly p = spawn(process.env.STOCKFISH ?? '/usr/games/stockfish', [], { stdio: ['pipe', 'pipe', 'ignore'] });
   private buffer = '';
+  private failure: Error | null = null;
+  private reject: ((e: Error) => void) | null = null;
   private hear: ((line: string) => void) | null = null;
   constructor(options: Record<string, string | number> = {}) {
+    const fail = (why: string): void => {
+      this.failure ??= new Error(`Stockfish nicht verfügbar. Pfad mit STOCKFISH setzen. ${why}`);
+      this.reject?.(this.failure);
+      this.reject = this.hear = null;
+    };
+    this.p.on('error', (e) => fail(e.message));
+    this.p.stdin.on('error', (e) => fail(e.message));
+    this.p.on('close', (code) => fail(`Exit ${code}`));
     this.p.stdout.on('data', (d: Buffer) => {
       this.buffer += d.toString();
       const lines = this.buffer.split('\n'); this.buffer = lines.pop()!;
@@ -30,7 +40,9 @@ export class Stock {
   private say(s: string): void { this.p.stdin.write(s + '\n'); }
   /** The best `n` moves. `limit` as Stockfish takes it, such as `depth 12` or `nodes 50000`. */
   lines(fen: string, limit: string, n = 1, only: string[] = []): Promise<Line[]> {
-    return new Promise((ok) => {
+    if (this.failure) return Promise.reject(this.failure);
+    return new Promise((ok, no) => {
+      this.reject = no;
       const found: Line[] = [];
       this.hear = (l) => {
         if (l.startsWith('info') && l.includes(' pv ')) {
@@ -38,14 +50,14 @@ export class Stock {
           if (t.includes('lowerbound') || t.includes('upperbound')) return;
           const mate = get('mate'), pv = t.slice(t.indexOf('pv') + 1);
           found[Number(get('multipv') ?? 1) - 1] = { uci: pv[0]!, mate: mate === undefined ? null : Number(mate), cp: mate === undefined ? Number(get('cp')) : Math.sign(Number(mate) || -1) * 10000, pv, depth: Number(get('depth')) };
-        } else if (l.startsWith('bestmove')) { this.hear = null; ok(found.filter(Boolean)); }
+        } else if (l.startsWith('bestmove')) { this.reject = this.hear = null; ok(found.filter(Boolean)); }
       };
       this.say('ucinewgame'); this.say(`setoption name MultiPV value ${n}`);
       this.say(`position fen ${fen}`);
       this.say(`go ${limit}${only.length ? ` searchmoves ${only.join(' ')}` : ''}`);
     });
   }
-  quit(): void { this.say('quit'); }
+  quit(): void { if (!this.failure) this.say('quit'); }
 }
 
 /** Both together, as the app uses them. */

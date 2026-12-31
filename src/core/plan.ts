@@ -68,8 +68,9 @@ export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
   const fresh: Item[] = [], day = dayOf(now), seen = { ...s.seen }, aim = TARGET[s.ease], n = ROUND - back.length;
   // Not all equally hard: around the aim, one easier to start with, one harder.
   const aims = Array.from({ length: n }, (_, i) => (i === 0 ? Math.min(0.92, aim + 0.12) : i === n - 2 ? aim - 0.13 : aim));
-  for (const [i, target] of aims.entries()) {
-    const last = fresh.at(-1), t = bank.pick(s.skill, seen, { target, kind: i % 3 === 1 ? 'trap' : 'chance', not: last?.k === 'task' ? [last.task.motif] : [], day }, r);
+  // Independent draws: neither the slot nor the number of traps already seen gives the next one away.
+  for (const target of aims) {
+    const last = fresh.at(-1), t = bank.pick(s.skill, seen, { target, kind: r() < 1 / 3 ? 'trap' : 'chance', not: last?.k === 'task' ? [last.task.motif] : [], day }, r);
     if (!t) break;
     seen[t.id] = day;
     fresh.push({ k: 'task', id: `t:${t.id}`, task: t, back: false });

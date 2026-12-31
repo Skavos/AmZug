@@ -1,6 +1,23 @@
 # Prüfungen
 
-`npm test` prüft alles auf einmal, etwa fünf Minuten. Auf GitHub laufen dieselben Tests vor jeder Veröffentlichung. Fällt einer durch, bleibt die alte Fassung online.
+Für den vollständigen Lauf braucht `npm test` Stockfish und einen Browser (siehe [README](../README.md)). Auf GitHub müssen beide Gruppen vor der Veröffentlichung bestehen. Fällt eine durch, bleibt die alte Fassung online.
+
+Bei hoher Auslastung lassen sich die Gruppen einzeln ausführen. Die Prüfungen und die Suchtiefe bleiben gleich.
+
+```bash
+npm test -- --exclude 'tests/{sight,phone,offline}.test.ts'
+npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-file-parallelism
+```
+
+**Gegenproben vom 31. Dezember 2026**
+
+- Aufgabe `1x9wxax` in Firefox und Chromium. Sowohl Sc7 als auch Sd6 setzen matt. Vorher stand nach Sd6 die Erklärung für Sc7 da. Bei einem anderen guten Zug darf auch die gespeicherte Fortsetzung nicht auf dem veränderten Brett laufen.
+- Bereits bewertete Versuche beim Schließen vor „Weiter“ erhalten. Nach einem Ausfall der Zugprüfung denselben Zug erneut prüfen, ohne einen Fehler oder eine zweite Aufgabe zu zählen. Ausfall der Aufgabendatei beim ersten Start mit anschließendem neuen Versuch prüfen.
+- In acht Proberunden mit je acht neuen Aufgaben bei Stärke 1250 kamen Fallen immer an zweiter, fünfter und achter Stelle. Jetzt wird für jede neue Aufgabe einzeln ausgelost, ob die App bevorzugt eine Falle sucht (ein Drittel). Der Test prüft mit festem Zufallsstart, dass an jedem Platz beides vorkommt. Die Schwachstellenrunde schließt ihr gelöstes Beispiel bei der Auswahl der acht Aufgaben aus.
+- Die Suche grenzt die Schwierigkeit je Motiv und Aufgabenart vorab ein. Mit demselben Zufallsstart und denselben Vorgaben lieferten die frühere vollständige Suche und die neue Suche in 450 Vergleichen jeweils dieselbe Kennung. Dabei wechselten Spielstärke, gewünschte Schwierigkeit, Motivfilter und bereits gesehene Aufgaben.
+- Die Bildschirmprüfung wartet nach einer Eröffnung auf das Ergebnis und löst auch mehrzügige Aufgaben vollständig. Für die Fehleransicht zieht sie in `1x9wxax` den Springer nach a3. Ein beliebiger Zug außerhalb der Musterlösung konnte ebenfalls richtig sein. Die bisherigen Anforderungen an Textmenge und Hauptaktion bleiben bestehen.
+- Die tiefe Gegenprüfung im Partierückblick brach unter Last nach 60 Sekunden ab. Für bis zu 54 Suchen mit je 400.000 Knoten hat nur diese Prüfung nun 120 Sekunden Zeit. Suchtiefe, Bewertungsgrenzen und die gemessenen Antwortzeiten der App bleiben unverändert.
+- Der Offline-Test liest nach der Einstufung den echten Zähler `tasks`. Der vorige Test las das fehlende Feld `solved` und setzte ersatzweise die erwartete Zehn ein.
 
 ## Stimmt, was die App sagt?
 | Frage | Wie geprüft | Wo |

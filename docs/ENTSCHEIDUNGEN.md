@@ -9,7 +9,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Rückblick und Aufgaben vor bloßem Spielen | Üben brachte in großen Auswertungen je Stunde deutlich mehr als Partien. |
 | Jeder Satz wird aus dem Brett berechnet, sonst steht nur der Zug da | Nutzer: Die Rückmeldung ist das Wichtigste und muss stimmen. |
 | Empfohlen wird ein Zug knapp über der eigenen Stufe | Der erste Zug des Motors ist oft einer, den nur ein Großmeister findet. |
-| Chancen und Fallen gemischt, vorher nicht zu unterscheiden | In einer Partie sagt auch niemand, dass gerade etwas geht. |
+| Chancen und Fallen gemischt, vorher nicht zu unterscheiden | In einer Partie sagt auch niemand, dass gerade etwas geht. Feste Plätze oder eine feste Anzahl verraten zu viel. Darum wird für jede neue Aufgabe einzeln ausgelost, ob die Suche eine Falle bevorzugt. |
 | Runde „Schwachstellen“ nennt das Motiv | Nutzer. Jede vierte Aufgabe ist trotzdem etwas anderes. |
 | Etwa 75 von 100 Aufgaben gelingen, wählbar 85 oder 65 | Das hält beim Üben. |
 | Belohnen statt bestrafen, mit sichtbarem Können | Nutzer hat gefragt, die Studien sprechen dafür: Belohntes hält länger, Preise nehmen Lust. |
@@ -52,6 +52,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 ## Fehler, die nicht wiederkommen dürfen
 
+- **Andere gute Züge:** Nach einem zweiten Matt erklärte die App den gespeicherten Zug. Jetzt gelten Erklärung und Markierung dem gespielten Zug. Die gespeicherte Fortsetzung entfällt, wenn sie zu einer anderen Stellung gehört.
+- **Abgebrochene Aufgaben:** Ein bewerteter Versuch ging vor „Weiter“ verloren. Jetzt zählt die erste Bewertung sofort und genau einmal. Fällt die Prüfung aus, lässt sich der Zug ohne Nachteil erneut prüfen.
 - **Falscher Rat:** In einer von 240 Stellungen riet die App zu einem Zug, der die Dame verliert. Der Motor hatte Reste früherer Suchen im Speicher. Jede Suche beginnt leer, jeder Rat und jeder Halt wird aus der Sicht des Gegners gegengeprüft.
 - **Zu schwache Gegner:** Ein Gegner mit 950 spielte wie Leute mit etwa 550, weil nur gegeneinander gemessen wurde und nicht an echten Leuten.
 - **Zu schwere Aufgaben:** Die geschätzte Schwierigkeit lag im Schnitt viel zu hoch, denn in einer Partie sieht man weniger als in einer Aufgabe.

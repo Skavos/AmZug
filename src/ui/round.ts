@@ -21,7 +21,11 @@ export function prepare(app: App, motifs?: readonly Motif[]): Promise<Ready> {
   const s = app.save, key = JSON.stringify([motifs ?? null, dayOf(Date.now()), s.ease, s.done, s.skill.all, Object.keys(s.cards).length, Object.keys(s.seen).length]);
   if (!ready || key !== readyKey) {
     readyKey = key;
-    ready = app.bank().then((bank) => ({ key, show: motifs ? example(s, bank, motifs, app.rng) : null, items: motifs ? makeFocus(s, bank, motifs, Date.now(), app.rng) : makeRound(s, bank, Date.now(), app.rng) }));
+    ready = app.bank().then((bank) => {
+      const now = Date.now(), show = motifs ? example(s, bank, motifs, app.rng) : null;
+      const afterDemo = show ? { ...s, seen: { ...s.seen, [show.task.id]: dayOf(now) } } : s;
+      return { key, show, items: motifs ? makeFocus(afterDemo, bank, motifs, now, app.rng) : makeRound(s, bank, now, app.rng) };
+    });
     ready.catch(() => { ready = null; });
   }
   return ready;
@@ -33,13 +37,21 @@ export async function round(app: App, motifs?: readonly Motif[]): Promise<void> 
   if (show) app.store({ ...app.save, seen: { ...app.save.seen, [show.task.id]: dayOf(Date.now()) } });
   if (!items.length) { app.home(); return; }
   const d = new Desk(quizOf(show ?? items[0]!).side), marks: Wagon[] = items.map(() => 'offen'), before = app.save.skill, missed: Item[] = [];
+  const alternatives = new Set<Item>();
   const open = app.board(d.el, motifs ? 'Schwachstellen' : 'Runde', d.top);
   if (show) { d.top.lastElementChild!.replaceChildren(h('b', {}, 'Beispiel')); await demo(d, show, open); if (!open()) return; }
   for (const [i, it] of items.entries()) {
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
-    const t = await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; if (good) addNote(); d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i)); });
+    const t = await ask(d, it, (attempt) => {
+      if (!open()) return;
+      app.store(solved(app.save, it, attempt, Date.now()));
+      const good = attempt.right && !attempt.helped;
+      marks[i] = good ? 'gut' : 'fehler';
+      if (good) addNote();
+      d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i));
+    });
     if (!open()) return;
-    app.store(solved(app.save, it, t, Date.now()));
+    if (t.alternative) alternatives.add(it);
     if (!(t.right && !t.helped)) missed.push(it);
   }
   app.store(did(app.save, motifs ? 'focus' : 'round', Date.now()));
@@ -50,10 +62,10 @@ export async function round(app: App, motifs?: readonly Motif[]): Promise<void> 
     if (!open()) return;
   }
   playTune();
-  roundEnd(app, marks, items, before, motifs !== undefined);
+  roundEnd(app, marks, items, before, motifs !== undefined, alternatives);
 }
 
-function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['skill'], focus: boolean): void {
+function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['skill'], focus: boolean, alternatives: Set<Item>): void {
   const s = app.save, good = marks.filter((x) => x === 'gut').length, today = dayOf(Date.now());
   const motifs = [...new Set(items.flatMap((i) => (i.k === 'task' && !i.back && i.task.motif ? [i.task.motif] : [])))];
   const up = motifs.map((m) => ({ m, by: strengthIn(s.skill, m) - strengthIn(before, m) })).filter((x) => x.by > 8).sort((a, b) => b.by - a.by).slice(0, 2);
@@ -63,7 +75,7 @@ function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['
     again.length ? `${again.length === 1 ? 'Eine Aufgabe kommt' : `${again.length} Aufgaben kommen`} ${soon === 1 ? 'morgen' : `in ${soon} Tagen`} wieder.` : good === items.length ? 'Alles auf Anhieb. Die nächste Runde wird etwas schwerer.' : '',
   ].filter(Boolean);
   // Somebody else's move decides whether a win on the board becomes a win. So what was just solved is played on at once.
-  const won = playable(items.flatMap((x, i) => (x.k === 'task' && marks[i] === 'gut' ? [x.task] : [])).reverse()), x = next(s, Date.now());
+  const won = playable(items.flatMap((x, i) => (x.k === 'task' && marks[i] === 'gut' && !alternatives.has(x) ? [x.task] : [])).reverse()), x = next(s, Date.now());
   const on = won.length ? { start: 'Gleich damit spielen', detail: `${SHORT} Züge ab einer gelösten Aufgabe`, minutes: 4, run: () => void playOn(app, won) } : null;
   end(app,
     h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), ...lines.map((l) => h('p', {}, l))),
@@ -85,7 +97,7 @@ export function end(app: App, ...all: (HTMLElement | Other | null)[]): void {
 /** First start: one question, ten tasks, then a place on the line. */
 export function welcome(app: App): void {
   const el = h('main', { class: 'welcome' }, h('h1', {}, 'Am Zug'), h('p', { class: 'lead' }, 'Aufgaben und Gegner, die zu deiner Stärke passen.'), h('h2', {}, 'Wie gut spielst du?'),
-    h('div', { class: 'list' }, LEVELS.map((l) => h('button', { class: 'row', onclick: () => { app.store({ ...app.save, skill: stated(l.m) }); void placement(app); } }, h('b', {}, l.label)))),
+    h('div', { class: 'list' }, LEVELS.map((l) => h('button', { class: 'row', onclick: () => { app.store({ ...app.save, skill: stated(l.m) }); void placement(app).catch(() => app.stuck()); } }, h('b', {}, l.label)))),
     h('p', { class: 'soft' }, 'Danach kommen zehn Aufgaben. Sie werden schwerer oder leichter, bis sie passen.'));
   app.show('start', el);
 }
@@ -95,9 +107,13 @@ async function placement(app: App): Promise<void> {
     const it = placing(app.save, bank, app.rng, i);
     if (!it) break;
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
-    const t = await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i)); });
+    await ask(d, it, (attempt) => {
+      if (!open()) return;
+      app.store(solved(app.save, it, attempt, Date.now()));
+      marks[i] = attempt.right && !attempt.helped ? 'gut' : 'fehler';
+      d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i));
+    });
     if (!open()) return;
-    app.store(solved(app.save, it, t, Date.now()));
   }
   app.store(did(place(app.save), 'round', Date.now()));
   const s = app.save, about = String(shown(s.rating).value), first = STATIONS.find((x) => x.id === s.entry)!;

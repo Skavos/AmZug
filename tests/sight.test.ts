@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { after, answers, HAS, lesson, move, open, ready, settle, type Page } from './browser.ts';
+import { after, answers, HAS, lesson, mistake, mistakeRound, move, open, ready, settle, type Page } from './browser.ts';
 
 /**
  * CRAP and SEEV, measured in a real browser on every page: what is seen first, what lies near the thumb, whether equal
@@ -53,18 +53,23 @@ describe.runIf(HAS)('Blick und Ordnung', () => {
       await p.evaluate(() => (window as any).app.do({ do: 'game', foe: 'emil', kind: 'rated' })); await calm(p); list.push(await look(p, 'choose'));
       await after(p); await p.waitForTimeout(700); list.push(await look(p, 'after')); await settle(p);
       await p.evaluate(() => (window as any).app.openings()); await p.locator('.row').filter({ hasText: 'Italienisch' }).first().tap(); await calm(p); list.push(await look(p, 'opening'));
-      if (full) { await p.locator('.go').tap(); await lesson(p); await p.waitForTimeout(1500); list.push(await look(p, 'learnt')); }
-      await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'round' }); });
+      if (full) { await p.locator('.go').tap(); await p.waitForSelector('.desk'); await lesson(p); await p.waitForSelector('.end .result'); await calm(p); list.push(await look(p, 'learnt')); }
+      await p.evaluate(() => (window as any).app.home()); await mistakeRound(p);
       const state = async (name: string): Promise<void> => {
         await calm(p); const l = await look(p, name); list.push(l);
         if (full) board.push(await p.evaluate((state) => { const b = (q: string): Box => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }; return { state, box: b('.board'), say: b('.say h2'), signal: document.querySelector<HTMLElement>('.desk')!.dataset.aspect! }; }, name));
       };
-      await ready(p); await state('task');
-      const a = await answers(p); await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); await state('wrong');
+      await state('task');
+      await move(p, mistake); await p.waitForSelector('[data-is=nochmal]'); await state('wrong');
       await p.locator('[data-is=loesung]').tap(); await p.waitForSelector('[data-is=weiter]'); await state('solution');
       if (full) {
         await p.locator('[data-is=weiter]').tap(); await ready(p); await p.locator('[data-is=tipp]').tap(); await state('hint');
-        for (let i = 0; i < 6; i++) { const b = await answers(p); if (b.need === 1) { await move(p, b.right); break; } await move(p, b.wrong); await p.waitForSelector('[data-is=loesung]'); await p.locator('[data-is=loesung]').tap(); await p.waitForSelector('[data-is=weiter]'); await p.locator('[data-is=weiter]').tap(); await ready(p); }
+        // Solve the actual task, including multi-move solutions. A one-move task may never come.
+        const b = await answers(p);
+        for (let step = 0; step < b.need; step++) {
+          await p.waitForFunction(() => Boolean((window as any).desk.board.onMove));
+          await move(p, step ? await p.evaluate((k) => (window as any).quiz.line[2 * k], step) : b.right);
+        }
         await p.waitForSelector('[data-is=weiter]'); await state('right');
       }
       await p.context().close();

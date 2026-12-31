@@ -14,10 +14,14 @@ Schachtraining fürs Handy: kurze Runden mit Aufgaben auf der eigenen Stufe, Par
 
 ## Entwickeln
 
+Für die Logiktests muss Stockfish installiert sein. Der Standardpfad ist `/usr/games/stockfish`. Einen anderen Pfad setzt man mit `STOCKFISH=/pfad/zur/datei`. In der App auf dem Handy ist Stockfish schon enthalten.
+
+Für die Browserprüfungen gibt es zwei Möglichkeiten. Mit einem vorhandenen Chromium genügt `CHROMIUM=/pfad/zum/browser`. Alternativ nach `npm ci` wie auf GitHub `npm install --no-save playwright@1.63.0` und `npx playwright install chromium` ausführen. Fehlt beides, meldet der lokale Lauf die übersprungenen Browserprüfungen.
+
 ```bash
 npm ci
 npm run dev
-npm test         # etwa fünf Minuten
+npm test         # auf langsamen Rechnern die Gruppen wie in docs/PRUEFUNG.md trennen
 npm run build
 ```
 
@@ -33,8 +37,6 @@ Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
 | `audit.ts`, `advice.ts` | Lösungen und Rat mit einer tieferen Suche nachprüfen |
 | `walk.mjs` | im Browser durch die App gehen |
 | `icons.mjs` | Symbole zeichnen |
-
-Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen, eine andere Fassung geht mit `STOCKFISH=/pfad`.
 
 ## Dokumentation
 

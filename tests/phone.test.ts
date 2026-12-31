@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answers, HAS, SLOW, lesson, move, open, ready, settle, tap, type Page } from './browser.ts';
+import { answers, HAS, SLOW, lesson, mistake, mistakeRound, move, open, ready, settle, tap, type Page } from './browser.ts';
 
 /** What makes a good game for the phone: starts at once, forgives every interruption, works with one thumb. */
 const say = (p: Page): Promise<string> => p.evaluate(() => [...document.querySelectorAll('.say h2, .say p')].filter((x) => !(x as HTMLElement).hidden).map((x) => x.textContent).join(' | '));
@@ -17,6 +17,72 @@ describe.runIf(HAS)('Am Handy', () => {
   afterAll(() => s?.close());
   const on = async (f: (p: Page) => Promise<void>, size = {}): Promise<void> => { const p = await s.page(size), bad: string[] = []; p.on('pageerror', (e) => bad.push(e.message)); p.on('dialog', (d) => { bad.push(`Fenster: ${d.message()}`); void d.dismiss(); }); try { await f(p); expect(bad).toEqual([]); } finally { await p.context().close(); } };
 
+  it('bei einem zweiten Matt stimmen Zug und Erklärung, auch vor Weiter bleibt der Versuch gespeichert', () => on(async (p) => {
+    await p.evaluate(async () => {
+      const bank = await (window as any).app.bank();
+      bank.pick = () => bank.get('1x9wxax'); // Both Sc7 and Sd6 mate, only Sc7 is in the file.
+    });
+    await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
+    await move(p, 'b5d6'); await p.waitForSelector('[data-is=weiter]');
+    expect(await say(p)).toContain('Sd6 setzt matt');
+    expect(await say(p)).not.toContain('Sc7');
+    await p.getByLabel('Schließen').tap(); await p.reload(); await p.waitForSelector('main');
+    const s = await p.evaluate(() => (window as any).app.save);
+    expect(s.tasks).toBe(1); expect(s.seen['1x9wxax']).toBeTypeOf('number');
+  }));
+  it('bei einem anderen guten Zug bleibt die fremde Fortsetzung aus', () => on(async (p) => {
+    await p.evaluate(async () => {
+      const { app, part } = window as any, bank = await app.bank(), { engines } = await part('src/ui/engines.ts');
+      // Both Italian and Spanish are playable. Only the Italian is in this example.
+      bank.pick = () => ({ id: 'choices', kind: 'chance', level: 900, motif: null, need: 2,
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+        line: ['b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', 'd2d4'] });
+      engines.lines = async (fen: string) => [{ uci: fen.includes(' w ') ? 'f1b5' : 'a7a6', cp: 0 }];
+    });
+    await p.getByText('Ich spiele ab und zu').tap(); await ready(p); await move(p, 'f1b5');
+    await p.waitForSelector('[data-is=weiter]');
+    expect(await say(p)).toBe('Richtig | Lb5');
+    expect(await p.locator('[data-is=mehr]').count()).toBe(0);
+  }));
+  it('das gezeigte Beispiel zählt nicht gleich danach als neue Aufgabe', () => on(async (p) => {
+    const ids = await p.evaluate(async () => {
+      const { app, part } = window as any, { prepare } = await part('src/ui/round.ts');
+      const { Bank } = await part('src/core/bank.ts'), t = (await app.bank()).get('1x9wxax');
+      // The first task fits both the demo and the round, the others only the round.
+      const bank = new Bank(Array.from({ length: 10 }, (_, i) => ({ ...t, id: String(i), level: i ? 760 : 665 })));
+      app.bank = async () => bank;
+      app.rng = () => 0.99;
+      const r = await prepare(app, ['double']);
+      return [r.show.task.id, ...r.items.map((x: any) => x.task.id)];
+    });
+    expect(ids).toHaveLength(9);
+    expect(new Set(ids).size).toBe(9);
+  }));
+  it('wenn die Aufgaben beim ersten Start fehlen, kann man es noch einmal versuchen', () => on(async (p) => {
+    await p.route('**/aufgaben.tsv', (route) => route.abort(), { times: 1 });
+    await p.getByText('Ich spiele ab und zu').tap();
+    await p.getByText('Da fehlt etwas').waitFor({ timeout: 5000 });
+    await p.getByText('Zurück', { exact: true }).tap();
+    await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
+    expect(await p.evaluate(() => (window as any).app.save.tasks)).toBe(0);
+  }));
+  it('wenn die Prüfung ausfällt, gilt der Zug nicht als Fehler und lässt sich erneut prüfen', () => on(async (p) => {
+    await p.evaluate(async () => {
+      const { app, part } = window as any, bank = await app.bank(), { engines } = await part('src/ui/engines.ts');
+      bank.pick = () => bank.get('1x9wxax');
+      const lines = engines.lines;
+      engines.lines = async () => { engines.lines = lines; throw new Error('offline'); };
+    });
+    await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
+    await move(p, 'b5a3'); await p.waitForSelector('[data-is=nochmal]');
+    expect(await say(p)).toContain('Zug nicht geprüft');
+    expect(await p.evaluate(() => (window as any).app.save.tasks)).toBe(0);
+    await p.locator('[data-is=nochmal]').tap(); await p.waitForSelector('[data-is=loesung]');
+    expect(await p.evaluate(() => (window as any).app.save.tasks)).toBe(1);
+    await p.locator('[data-is=nochmal]').tap(); await ready(p); await move(p, 'b5c7');
+    await p.locator('[data-is=weiter]').tap(); await ready(p);
+    expect(await p.evaluate(() => (window as any).app.save.tasks)).toBe(1);
+  }));
   it('beim ersten Start sind es zwei Tipps bis zum ersten Zug, ohne Anmeldung und ohne Anleitung', () => on(async (p) => {
     expect(await p.locator('input, a, dialog').count()).toBe(0);
     const t = Date.now(); await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
@@ -32,11 +98,10 @@ describe.runIf(HAS)('Am Handy', () => {
     }
   }));
   it('ein falscher Zug wird sofort beantwortet, ein richtiger auch', () => on(async (p) => {
-    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p);
-    const a = await answers(p); await move(p, a.wrong); const t = Date.now(); await p.waitForSelector('[data-is=nochmal]'); expect(Date.now() - t).toBeLessThan(2500 * SLOW);
+    await settle(p); await mistakeRound(p); await move(p, mistake); const t = Date.now(); await p.waitForSelector('[data-is=nochmal]'); expect(Date.now() - t).toBeLessThan(2500 * SLOW);
     expect((await say(p)).split(' | ')[1]!.length).toBeGreaterThan(10);
     await p.locator('[data-is=nochmal]').tap(); await ready(p);
-    if (a.need === 1) { const u = Date.now(); await move(p, a.right); await p.waitForSelector('[data-is=weiter]'); expect(Date.now() - u).toBeLessThan(700 * SLOW); }
+    const u = Date.now(); await move(p, 'b5c7'); await p.waitForSelector('[data-is=weiter]'); expect(Date.now() - u).toBeLessThan(700 * SLOW);
   }));
   it('eine Partie übersteht das Schließen der App, Zug für Zug', () => on(async (p) => {
     await settle(p); await live(p, START); await mine(p); await move(p, 'e2e4'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 2); await mine(p);
@@ -76,8 +141,7 @@ describe.runIf(HAS)('Am Handy', () => {
     await move(p, 'd2d3'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 4); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug \| Hier war Sf3 geplant\.$/);
   }));
   it('läuft die Lösung, steht der Satz über den eigenen Fehler nicht mehr da', () => on(async (p) => {
-    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p);
-    const a = await answers(p); await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); await p.locator('[data-is=loesung]').tap();
+    await settle(p); await mistakeRound(p); await move(p, mistake); await p.waitForSelector('[data-is=nochmal]'); await p.locator('[data-is=loesung]').tap();
     expect(await p.locator('.say').innerText()).toMatch(/^Die Lösung/); expect(await p.locator('.say').innerText()).not.toMatch(/Noch nicht|Da geht mehr/);
   }));
   it('wer vom Start aus sofort weitertippt, landet nicht wieder auf dem Start, und die Zurück-Geste geht danach noch', () => on(async (p) => {
@@ -211,10 +275,10 @@ describe.runIf(HAS)('Am Handy', () => {
       for (const b of await p.locator('.keys button, .go').all()) { await b.scrollIntoViewIfNeeded(); const q = (await b.boundingBox())!; expect(q.y + q.height, name).toBeLessThanOrEqual(893); }
     };
     await check('start'); for (const f of ['standing', 'settings', 'openings', 'line', 'studies']) { await p.evaluate((f) => (window as any).app[f](), f); await check(f); }
-    await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p); const a = await answers(p); await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); await check('falsch');
+    await mistakeRound(p); await move(p, mistake); await p.waitForSelector('[data-is=nochmal]'); await check('falsch');
   }));
   it('wer weniger Bewegung will, sieht keine', () => on(async (p) => {
-    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p); const a = await answers(p); await move(p, a.wrong);
+    await settle(p); await mistakeRound(p); await move(p, mistake);
     const n = await p.evaluate(() => document.getAnimations().length); await p.waitForSelector('[data-is=nochmal]'); expect(n + await p.evaluate(() => document.getAnimations().length)).toBe(0);
   }, { calm: true }));
   it('eine Sicherung kommt als Datei oder als Text zurück, eine falsche ändert nichts, und alles lässt sich zurücknehmen', () => on(async (p) => {

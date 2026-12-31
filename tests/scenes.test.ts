@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { Chess as Other } from 'chess.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { moves, read } from '../src/core/chess.ts';
@@ -38,7 +38,7 @@ describe('Kurzpartien', () => {
     expect(share(50, 50)).toBe(0.5); expect(share(80, 100)).toBeGreaterThan(0.7); expect(share(80, 20)).toBe(0); expect(share(20, 100)).toBe(1);
   });
 });
-describe.runIf(existsSync('/usr/games/stockfish'))('Kurzpartien vor dem Motor', () => {
+describe('Kurzpartien vor dem Motor', () => {
   const sf = [0, 1, 2].map(() => new Stock());
   afterAll(() => sf.forEach((x) => x.quit()));
   it('stehen so, wie die App sagt', async () => {

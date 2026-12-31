@@ -19,7 +19,18 @@ export const FORGOTTEN = 45;
 export class Bank {
   readonly all: Task[];
   private readonly by: Map<string, Task>;
-  constructor(tasks: readonly Task[]) { this.all = [...tasks].sort((a, b) => a.level - b.level); this.by = new Map(this.all.map((t) => [t.id, t])); }
+  private readonly groups: number[][] = [];
+  constructor(tasks: readonly Task[]) {
+    this.all = [...tasks].sort((a, b) => a.level - b.level);
+    this.by = new Map(this.all.map((t) => [t.id, t]));
+    const groups = new Map<string, number[]>();
+    this.all.forEach((t, i) => {
+      const key = `${t.motif}${t.kind}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(i);
+    });
+    this.groups = [...groups.values()];
+  }
   static read(text: string): Bank { return new Bank(text.trim().split('\n').map(unpack)); }
   get(id: string): Task | undefined { return this.by.get(id); }
 
@@ -37,7 +48,24 @@ export class Bank {
         if (!x) range.set(key, x = { low: levelFor(s, t.motif, Math.min(0.995, w.target + width), t.kind), high: levelFor(s, t.motif, Math.max(0.005, w.target - width), t.kind), weight: need(s, t.motif) * COMMON[t.motif ?? 'none'], n: 0 });
         return x;
       };
-      const fit = this.all.filter((t) => { const x = of(t); return t.level >= x.low && t.level <= x.high && (seen[t.id] === undefined || (old && w.day !== undefined && w.day - seen[t.id]! >= FORGOTTEN)) && !(w.only && !w.only.includes(t.motif!)); });
+      // Each motif and kind has its own level window. Search only that slice, in the same order as the full scan.
+      const indices: number[] = [];
+      for (const group of this.groups) {
+        const first = this.all[group[0]!]!;
+        if (w.only && !w.only.includes(first.motif!)) continue;
+        const { low, high } = of(first);
+        let l = 0, h = group.length;
+        while (l < h) {
+          const mid = (l + h) >>> 1;
+          if (this.all[group[mid]!]!.level < low) l = mid + 1; else h = mid;
+        }
+        for (let i = l; i < group.length; i++) {
+          const index = group[i]!, t = this.all[index]!;
+          if (t.level > high) break;
+          if (seen[t.id] === undefined || (old && w.day !== undefined && w.day - seen[t.id]! >= FORGOTTEN)) indices.push(index);
+        }
+      }
+      const fit = indices.sort((a, b) => a - b).map((i) => this.all[i]!);
       for (const strict of [true, false]) {
         const list = strict ? fit.filter((t) => !(w.kind && t.kind !== w.kind) && !w.not?.includes(t.motif) && !(w.measured && !t.measured)) : fit;
         for (const x of range.values()) x.n = 0;

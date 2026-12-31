@@ -68,6 +68,11 @@ describe('Runden', () => {
   let s = start(p, 950, r);
   const rounds: Item[][] = [], now = (d: number): number => MON + d * DAY;
   for (let d = 0; d < 40; d++) { const x = makeRound(s, big, now(d), r); rounds.push(x); for (const it of x) s = solved(s, it, { right: r() < 0.7, helped: false, seconds: 12 }, now(d)); }
+  it('kein Platz in der Runde verrät, ob eine Falle kommt', () => {
+    const b = bank(), player = { ...fresh(), skill: newSkill(1250, 120) }, random = rng(5);
+    const patterns = Array.from({ length: 24 }, () => makeRound(player, b, MON, random).map((x) => x.k === 'task' && x.task.kind));
+    for (let i = 0; i < ROUND; i++) expect(new Set(patterns.map((row) => row[i]))).toEqual(new Set(['chance', 'trap']));
+  });
   it('haben immer acht Aufgaben, nie eine doppelt', () => { for (const x of rounds) { expect(x).toHaveLength(ROUND); expect(new Set(x.map((i) => i.id)).size).toBe(ROUND); } });
   it('bestehen mindestens zur Hälfte aus Neuem, Neues kommt nie ein zweites Mal als neu', () => {
     const all = rounds.flat().filter((i) => !i.back).map((i) => i.id);

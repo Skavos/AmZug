@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
 import { after, fenOf, keyOf, parseSan, read, START, uciOf, type Chess, type NormalMove } from '../src/core/chess.ts';
 import { fits, OPENINGS } from '../src/core/openings.ts';
 import { nodeAt, readLine } from '../src/core/repertoire.ts';
@@ -65,7 +64,7 @@ describe('Eröffnungen: die Gründe stimmen', () => {
 });
 
 // The native engine is only there on the machine where the data is made. The result is the same for everybody.
-describe.runIf(existsSync('/usr/games/stockfish'))('Eröffnungen vor dem Motor', () => {
+describe('Eröffnungen vor dem Motor', () => {
   const sf = [0, 1, 2].map(() => new Stock());
   afterAll(() => sf.forEach((x) => x.quit()));
   // Every position once, shared between three engines.
