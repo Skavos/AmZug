@@ -1,5 +1,10 @@
 # Konzept
 
+## Der erste Einstieg und Unterbrechungen
+Die Einstufung merkt sich die erste Bewertung je Aufgabe zusammen mit der Schätzung. Wer zwischendurch schließt, kann ab der nächsten offenen Aufgabe weitermachen. Die neue Stellung kann eine andere sein. Nach der zehnten Bewertung führt „Zum Ergebnis“ direkt zur Schätzung. Ein ausdrücklicher Neustart lässt gesehene Aufgaben und Wiederholungen bestehen. Frühere Sicherungen enthalten keine verlässliche Liste der Einstufungsversuche.
+
+In normalen Runden bleibt jeder bewertete Versuch gespeichert. Die genaue Reihenfolge der offenen Aufgaben wird beim nächsten Start neu gewählt. Bei einer beendeten Partie wird das Ergebnis vor der Analyse gespeichert. Eine unterbrochene Auswertung kann dadurch beim erneuten Öffnen abgeschlossen werden.
+
 ## Der Kreislauf
 Jeder Schritt ist gezieltes Üben (deliberate practice): **ein klares Ziel, ein eigener Versuch, sofort eine Antwort mit Grund, noch einmal, dann gleich anwenden.**
 
@@ -54,7 +59,7 @@ Das Wichtigste an der App. Regeln, nach denen sie kommt:
 - **Nur wenn etwas war:** „Gut gesehen“ gibt es in Partien nur, wenn man einen groben Fehler des Gegners ausnutzt. „Halt“ nur bei eigenen groben Fehlern. Sonst läuft die Partie ohne Unterbrechung.
 - **Geprüft:** Jeder Satz und jede Linie ist aus dem Brett berechnet und mit einer zweiten Schachbibliothek nachgesehen.
 - **Als Klang:** Jede auf Anhieb gelöste Aufgabe ist ein Ton. Am Ende der Runde erklingt, was zusammenkam. Zwei tiefe, leise Glocken heißen „Nimm dir Zeit“.
-- **Als Fortschritt:** Nach einer Runde für Schwachstellen wachsen die Balken der Motive, in denen man besser geworden ist. Nur die, bei denen das stimmt.
+- **Als Fortschritt:** Nach einer Runde können bis zu zwei Balken zeigen, wie sich die geschätzte Lösungschance bei einer neuen Chance auf der eigenen Stufe verändert hat. Dafür braucht es einen neuen selbstständigen Treffer im Motiv und eine sichtbare Zunahme. Die Änderung in Prozentpunkten ist eine Modellschätzung. Ob die Idee in einer Partie gelingt, bleibt offen.
 
 ## Wie es steht und wie lange nachdenken
 Nur in Übungs- und Kurzpartien, nie in Wertungspartien:

@@ -9,7 +9,14 @@ npm test -- --exclude 'tests/{sight,phone,offline}.test.ts'
 npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-file-parallelism
 ```
 
-**Gegenproben vom 31. Dezember 2026**
+## Ergänzende Prüfungen vom 31. Dezember 2026
+
+- In Chromium nachgestellt und mit Regressionstests abgesichert: Die erste Bewertung blieb nach Neuladen erhalten, die Einstufung begann aber von vorn. Eine verzögert geladene Kurzpartie konnte eine inzwischen gestartete Wertungspartie ersetzen. Außerdem geprüft: Aufgabe einer Partie und Neuladen vor dem Ende der Auswertung, unvollständige Sicherung und beschädigte Teile der Historie.
+- Firefox am Rechner mit Touch-Eingaben und Smartphone-Maßen: Einstufung nach der ersten und nach der zehnten Bewertung fortgesetzt. Übungs- und Wertungspartien aus vorbereiteten Stellungen mit Matt und Aufgabe beendet. Update vom Produktionsbuild c2e171e auf die überarbeitete Fassung lokal nachgestellt. Während der Aufgabe wartete das Update, auf der Startseite wechselte der Build. Der gespeicherte Text blieb identisch und die Einstufung startete danach offline. Kein Test auf einem echten Android-Gerät.
+- `node tools/rounds.ts` mit Node 24. Je 800 neue Angebote ohne Wiederholungen bei fester Aufgabenstärke 650, 1000, 1400 und 1800 enthielten 43, 250, 272 und 260 Fallen. Der Zufall bevorzugt Fallen an etwa einem Drittel der Plätze, die verfügbare Auswahl begrenzt den tatsächlichen Anteil.
+- Zehn künstliche Profile mit je sechs Zufallsstarts und 28 Runden. Unter 2226 nach der früheren Regel ausgewählten Balken waren zwölf trotz gleicher gerundeter Werte positiv und vier ohne neuen selbstständigen Treffer im Motiv. Die Fälle können sich überschneiden. Der neue Filter schließt beide aus. Bei zufälliger Tippnutzung in der Hälfte der Aufgaben unterschätzt das Modell die vorgegebene Fähigkeit deutlich. Das ist ein Stresstest, kein typisches Verhalten. Simulationen prüfen die Logik unter gesetzten Annahmen, keinen Lernerfolg.
+
+**Weitere Gegenproben vom 31. Dezember 2026**
 
 - Aufgabe `1x9wxax` in Firefox und Chromium. Sowohl Sc7 als auch Sd6 setzen matt. Vorher stand nach Sd6 die Erklärung für Sc7 da. Bei einem anderen guten Zug darf auch die gespeicherte Fortsetzung nicht auf dem veränderten Brett laufen.
 - Bereits bewertete Versuche beim Schließen vor „Weiter“ erhalten. Nach einem Ausfall der Zugprüfung denselben Zug erneut prüfen, ohne einen Fehler oder eine zweite Aufgabe zu zählen. Ausfall der Aufgabendatei beim ersten Start mit anschließendem neuen Versuch prüfen.

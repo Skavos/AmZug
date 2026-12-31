@@ -6,14 +6,14 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
-| Rückblick und Aufgaben vor bloßem Spielen | Üben brachte in großen Auswertungen je Stunde deutlich mehr als Partien. |
+| Rückblick und Aufgaben vor bloßem Spielen | Gezieltes Üben hing pro Stunde mit stärkerer Verbesserung zusammen. Die Beobachtungsdaten belegen keine Ursache. |
 | Jeder Satz wird aus dem Brett berechnet, sonst steht nur der Zug da | Nutzer: Die Rückmeldung ist das Wichtigste und muss stimmen. |
 | Empfohlen wird ein Zug knapp über der eigenen Stufe | Der erste Zug des Motors ist oft einer, den nur ein Großmeister findet. |
 | Chancen und Fallen gemischt, vorher nicht zu unterscheiden | In einer Partie sagt auch niemand, dass gerade etwas geht. Feste Plätze oder eine feste Anzahl verraten zu viel. Darum wird für jede neue Aufgabe einzeln ausgelost, ob die Suche eine Falle bevorzugt. |
 | Persönliches Transfertraining innerhalb der normalen Runde | Eine bekannte Lösung kann aus dem Gedächtnis kommen. Eine andere Stellung mit demselben Motiv prüft, ob der Spieler die Idee erneut nutzen kann. Die Verbindung erscheint erst am Rundenende. |
 | Geprüfte Stellungen aus der lokalen Sammlung | Eine frei veränderte Stellung kann die Lösung und den Grund verändern. Für die Gegenaufgabe muss ausdrücklich das Motiv der Widerlegung passen. Bei fehlender Aufgabe wartet die App. |
 | Runde „Schwachstellen“ nennt das Motiv | Nutzer. Jede vierte Aufgabe ist trotzdem etwas anderes. |
-| Etwa 75 von 100 Aufgaben gelingen, wählbar 85 oder 65 | Das hält beim Üben. |
+| Etwa 75 von 100 Aufgaben gelingen, wählbar 85 oder 65 | Arbeitshypothese aus anderen Lernbereichen. Ein optimaler Wert für Schach ist unbekannt. |
 | Belohnen statt bestrafen, mit sichtbarem Können | Nutzer hat gefragt, die Studien sprechen dafür: Belohntes hält länger, Preise nehmen Lust. |
 | Gegner mit menschlichen Fehlern (Maia) statt gewürfelten | Man übt, was in echten Partien vorkommt. |
 | Übungspartie passt sich an, Wertungspartie nie | Sonst wäre Fortschritt nicht zu sehen. |
@@ -42,7 +42,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 |---|---|
 | Dieselben Aufgaben mehrmals durchlösen („Woodpecker“) | nur Nutzungsdaten eines Anbieters, kein guter Beleg |
 | Absichtlich stärkere Gegner | in einer Auswertung sogar mit weniger Zuwachs verbunden |
-| Abzeichen, Ranglisten, Münzen, Serien | nehmen auf Dauer Lust. Strecke mit festen Gegnern reicht. |
+| Abzeichen, Ranglisten, Münzen, Serien | Für diese App genügt die Strecke mit festen Gegnern. Die Wirkung von Belohnungen hängt vom Kontext ab. |
 | Etiketten für jeden Zug der Partie | lenken auf Kleinigkeiten. Höchstens drei Stellen je Partie. |
 | Lange Eröffnungsfolgen auswendig | Partien hängen auf dieser Stufe selten daran, Gegner weichen früh ab |
 | Leiste wie bei chess.com, die sich nach jedem Zug bewegt | verrät Fehler des Gegners und zieht den Blick vom Brett |
@@ -52,9 +52,17 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Fragen zum Ankreuzen | wirken schwächer als selbst ziehen |
 | Einschätzen, ob jemand nach Niederlagen schlechter spielt („Tilt“) | zwei große Auswertungen widersprechen sich |
 
+## Abwägungen vom 31. Dezember 2026
+
+- **Einstufung fortsetzen.** Nach einer Unterbrechung müssen bereits bewertete Aufgaben und die daraus gewonnene Schätzung zusammenpassen. Eine kürzere Einstufung wäre bequemer, würde aber gerade bei Fehleinschätzungen weniger Informationen liefern. Zunächst bleibt es bei zehn.
+- **Rundenende.** Eine gute Runde ist kein Nachweis nachhaltigen Lernens. Die Schätzung nutzt wie die Aufgabenauswahl die Unsicherheit. Ohne einen neuen eigenen Treffer im Motiv oder bei gleich gerundeten Werten entfällt die Anzeige. Eine schwerere nächste Runde wird nicht versprochen, da auch fällige Aufgaben kommen.
+- **Einfache Verteidigung vor mehr Masse.** Auf niedrigen Stufen fehlen passende Fallen. Keine Mindestquote erzwingen, solange diese nur mit zu schweren Aufgaben erreichbar wäre. Sinnvoller Kandidat für einen Versuch sind geprüfte Stellungspaare mit verschiedenen Plänen.
+- **Spielstile und Datenquellen.** Abwechslung durch Eröffnungen und Stellungen vor der Übungspartie wahrt die Vergleichbarkeit. Ein täglicher Online-Abruf würde eine Netzfreigabe erfordern. Falls eigene externe Partien wichtig werden, zuerst einen freiwilligen lokalen PGN-Import prüfen. Beide Erweiterungen bleiben offen.
+
 ## Fehler, die nicht wiederkommen dürfen
 
 - **Andere gute Züge:** Nach einem zweiten Matt erklärte die App den gespeicherten Zug. Jetzt gelten Erklärung und Markierung dem gespielten Zug. Die gespeicherte Fortsetzung entfällt, wenn sie zu einer anderen Stellung gehört.
+- **Verspätete Antworten.** Ein früher gestarteter Abruf darf nach Seitenwechsel weder eine Wertungspartie ersetzen noch eine Fehlermeldung über eine neue Seite legen. Abgeschlossene Partien müssen auch beim Neuladen während der Auswertung genau einmal zählen.
 - **Abgebrochene Aufgaben:** Ein bewerteter Versuch ging vor „Weiter“ verloren. Jetzt zählt die erste Bewertung sofort und genau einmal. Fällt die Prüfung aus, lässt sich der Zug ohne Nachteil erneut prüfen.
 - **Falscher Rat:** In einer von 240 Stellungen riet die App zu einem Zug, der die Dame verliert. Der Motor hatte Reste früherer Suchen im Speicher. Jede Suche beginnt leer, jeder Rat und jeder Halt wird aus der Sicht des Gegners gegengeprüft.
 - **Zu schwache Gegner:** Ein Gegner mit 950 spielte wie Leute mit etwa 550, weil nur gegeneinander gemessen wurde und nicht an echten Leuten.
