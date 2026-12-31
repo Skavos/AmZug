@@ -17,6 +17,66 @@ describe.runIf(HAS)('Am Handy', () => {
   afterAll(() => s?.close());
   const on = async (f: (p: Page) => Promise<void>, size = {}): Promise<void> => { const p = await s.page(size), bad: string[] = []; p.on('pageerror', (e) => bad.push(e.message)); p.on('dialog', (d) => { bad.push(`Fenster: ${d.message()}`); void d.dismiss(); }); try { await f(p); expect(bad).toEqual([]); } finally { await p.context().close(); } };
 
+  it('eine aufgegebene Partie bleibt beim Neuladen während der Auswertung genau einmal gewertet', () => on(async p => {
+    await settle(p); await live(p, START, { rated: true }); await mine(p);
+    await p.locator('[data-is=mehr]').tap();
+    await p.locator('[data-is=auf]').tap();
+    await p.waitForFunction(() => (window as any).app.save.live?.pending?.end === 'resign');
+    await p.reload(); await p.waitForSelector('.home');
+    await p.getByText('Zum Ergebnis', { exact: true }).tap();
+    await p.waitForSelector('.end');
+    const s = await p.evaluate(() => (window as any).app.save);
+    expect(s.live).toBeNull();
+    expect(s.games).toHaveLength(5);
+    expect(s.games.at(-1)).toMatchObject({ rated: true, end: 'resign', score: 0 });
+    expect(s.games.at(-1)).not.toHaveProperty('pending');
+    expect(s.rating.n).toBe(10);
+  }));
+
+  it('eine Sicherung nur mit Formatkennung ersetzt keinen Spielstand', () => on(async p => {
+    await settle(p);
+    const before = await p.evaluate(() => localStorage.getItem('amzug'));
+    await p.evaluate(() => (window as any).app.settings());
+    await p.getByText('Einfügen').tap();
+    await p.locator('textarea').fill(JSON.stringify({ format: 'amzug-spielstand' }));
+    await p.getByText('Laden', { exact: true }).tap();
+    expect(await p.locator('main').innerText()).toContain('unvollständig');
+    expect(await p.evaluate(() => localStorage.getItem('amzug'))).toBe(before);
+  }));
+
+  it('eine begonnene Einstufung geht nach dem Schließen beim nächsten Versuch weiter', () => on(async p => {
+    await p.evaluate(async () => { const bank = await (window as any).app.bank(); bank.pick = () => bank.get('1x9wxax'); });
+    await p.getByText('Ich kenne die Regeln').tap(); await ready(p);
+    await p.locator('[data-is=tipp]').tap(); await move(p, 'b5d6'); await p.waitForSelector('[data-is=weiter]');
+    const state = () => p.evaluate(() => (window as any).app.save);
+    const before = await state();
+    await p.reload(); await p.waitForSelector('main');
+    expect(await p.locator('main').innerText()).toContain('Einstufung fortsetzen');
+    await p.getByText('Einstufung fortsetzen').tap(); await ready(p);
+    expect(await p.locator('.wagons').getAttribute('aria-label')).toBe('Aufgabe 2 von 10');
+    expect(await p.locator('.wagons .fehler').count()).toBe(1);
+    expect(await state()).toEqual(before);
+  }));
+
+  it('eine verspätete Kurzpartie überschreibt keine begonnene Wertungspartie', () => on(async p => {
+    await settle(p);
+    await p.evaluate(async () => {
+      const w = window as any, a = w.app, scenes = await a.scenes();
+      a.scenes = () => new Promise(resolve => { w.release = () => resolve(scenes); });
+      a.do({ do: 'game', kind: 'short', foe: 'karin' });
+    });
+    await p.locator('.go').tap();
+    await p.getByText('Wertungspartie', { exact: true }).tap();
+    await p.waitForSelector('.desk');
+    const live = await p.evaluate(async () => {
+      const w = window as any;
+      w.release(); await Promise.resolve();
+      return w.app.save.live;
+    });
+    expect(live.rated).toBe(true);
+    expect(live.short).toBeUndefined();
+  }));
+
   it('bei einem zweiten Matt stimmen Zug und Erklärung, auch vor Weiter bleibt der Versuch gespeichert', () => on(async (p) => {
     await p.evaluate(async () => {
       const bank = await (window as any).app.bank();

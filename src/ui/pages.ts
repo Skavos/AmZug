@@ -135,7 +135,20 @@ export function settings(app: App): HTMLElement {
   const s = (): Save => app.save, again = (): void => app.settings();
   const pick = (label: string, value: boolean, set: (v: boolean) => void): HTMLElement => h('button', { class: 'switch', role: 'switch', 'aria-checked': String(value), onclick: () => { set(!value); again(); } }, h('b', {}, label), h('i', {}));
   const field = h('textarea', { 'aria-label': 'Sicherung', spellcheck: 'false', autocapitalize: 'off' }), note = h('p', { role: 'status' });
-  const load = (text: string): void => { const x = read(text); if (!x) { note.textContent = 'Das ist keine Sicherung von Am Zug.'; return; } const old = app.save; app.store(x); note.replaceChildren('Geladen. ', plain('Rückgängig', () => { app.store(old); again(); })); };
+  const load = (text: string): void => {
+    if (!note.isConnected) return;
+    const x = read(text);
+    if (!x) { note.textContent = 'Das ist keine Sicherung von Am Zug.'; return; }
+    // Local recovery can salvage fragments. Import must never replace a good save with an empty shell.
+    const raw = JSON.parse(text);
+    if (!('placed' in raw) || !raw.skill || !raw.rating || !raw.cards || (raw.live && !x.live)) {
+      note.textContent = 'Die Sicherung ist unvollständig. Deine Daten bleiben erhalten.';
+      return;
+    }
+    const old = app.save;
+    app.store(x);
+    note.replaceChildren('Geladen. ', plain('Rückgängig', () => { app.store(old); again(); }));
+  };
   // The way back from Nextcloud: fetch the file there, choose it here.
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'Datei mit der Sicherung', onchange: () => { void file.files?.[0]?.text().then(load, () => { note.textContent = 'Die Datei lässt sich nicht lesen.'; }); file.value = ''; } });
   const paste = h('div', { hidden: true }, field, h('div', { class: 'two' }, alt('Datei wählen', () => file.click()), alt('Laden', () => load(field.value))), file);

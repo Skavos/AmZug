@@ -31,7 +31,7 @@ export const metIn = (m: Met): string => `Dieser Anfang kam in ${m.times === 1 ?
 export function offer(s: Save, x: Step): { detail: string; minutes: number; start: string } {
   switch (x.do) {
     case 'place': return { detail: '10 Aufgaben', minutes: 5, start: 'Los' };
-    case 'resume': return { detail: `Gegen ${foeName(s.live?.foe ?? '')}`, minutes: s.live?.short ? 3 : 10, start: 'Partie fortsetzen' };
+    case 'resume': return s.live?.pending ? { detail: 'Partie beendet', minutes: 1, start: 'Zum Ergebnis' } : { detail: `Gegen ${foeName(s.live?.foe ?? '')}`, minutes: s.live?.short ? 3 : 10, start: 'Partie fortsetzen' };
     case 'look': return { detail: `Partie gegen ${foeName(s.games.at(-1)?.foe ?? '')}`, minutes: 3, start: 'Rückblick ansehen' };
     case 'round': return { detail: '8 Aufgaben', minutes: 5, start: 'Runde starten' };
     case 'focus': return { detail: x.motifs.map((m) => NAME[m]).join(' und '), minutes: 5, start: 'Schwachstellen üben' };
@@ -53,7 +53,7 @@ export function reason(s: Save, x: Step, now: number): string {
   const g = s.games.at(-1);
   switch (x.do) {
     case 'place': return 'Danach passen Aufgaben und Gegner zu dir.';
-    case 'resume': return `Deine Partie gegen ${foeName(s.live?.foe ?? '')} läuft noch.`;
+    case 'resume': return s.live?.pending ? 'Deine Partie ist beendet.' : `Deine Partie gegen ${foeName(s.live?.foe ?? '')} läuft noch.`;
     case 'look': return g?.stops?.some((y) => y.turning) ? 'Hier kippte deine letzte Partie.' : many(g?.stops?.length ?? 1, 'Eine Stelle aus deiner letzten Partie.', 'Stellen aus deiner letzten Partie.');
     case 'round': {
       const back = coming(s, now), own = back.filter((id) => id[0] === 'm').length;

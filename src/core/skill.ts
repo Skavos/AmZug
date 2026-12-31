@@ -47,3 +47,13 @@ export function levelFor(s: Skill, k: Motif | null, p: number, kind?: Item['kind
 }
 /** After a break the app is less sure. It does not assume anything was forgotten. */
 export const rest = (s: Skill, days: number): Skill => ({ ...s, all: { ...s.all, v: Math.min(WIDEST ** 2, s.all.v + PER_DAY ** 2 * Math.max(0, days)) } });
+
+/** Change in the estimate for a chance at the same reference level, in whole percentage points.
+ * The general estimate also moves unrelated motifs. Require a new unassisted success in this one. */
+export function increased(before: Skill, now: Skill, motif: Motif, level: number): { was: number; is: number } | null {
+  if ((now.by[motif]?.right ?? 0) <= (before.by[motif]?.right ?? 0)) return null;
+  if (strengthIn(now, motif) - strengthIn(before, motif) <= 8) return null;
+  const estimate = (s: Skill): number => Math.round(100 * chance(s, { level, motif, kind: 'chance' }));
+  const was = estimate(before), is = estimate(now);
+  return is > was ? { was, is } : null;
+}

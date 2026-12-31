@@ -2,7 +2,7 @@ import { STATIONS } from '../core/foes.ts';
 import { dayOf } from '../core/memory.ts';
 import { shown } from '../core/rating.ts';
 import { did, example, quizOf, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, stated, type Item } from '../core/plan.ts';
-import { strengthIn } from '../core/skill.ts';
+import { increased } from '../core/skill.ts';
 import { NAME, type Motif } from '../core/why.ts';
 import type { App } from './app.ts';
 import { ask, demo } from './ask.ts';
@@ -34,7 +34,10 @@ export function prepare(app: App, motifs?: readonly Motif[]): Promise<Ready> {
 }
 /** Eight tasks, then the missed ones once more. With motifs it is about those weak points. */
 export async function round(app: App, motifs?: readonly Motif[]): Promise<void> {
-  const { show, items } = await prepare(app, motifs);
+  const current = app.current();
+  const prepared = await prepare(app, motifs).catch((error: unknown) => { if (current()) throw error; return null; });
+  if (!prepared || !current()) return;
+  const { show, items } = prepared;
   ready = null; newTune();
   if (show) app.store({ ...app.save, seen: { ...app.save.seen, [show.task.id]: dayOf(Date.now()) } });
   if (!items.length) { app.home(); return; }
@@ -70,12 +73,13 @@ export async function round(app: App, motifs?: readonly Motif[]): Promise<void> 
 function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['skill'], focus: boolean, alternatives: Set<Item>): void {
   const s = app.save, good = marks.filter((x) => x === 'gut').length, today = dayOf(Date.now());
   const motifs = [...new Set(items.flatMap((i) => (i.k === 'task' && !i.back && i.task.motif ? [i.task.motif] : [])))];
-  const up = motifs.map((m) => ({ m, by: strengthIn(s.skill, m) - strengthIn(before, m) })).filter((x) => x.by > 8).sort((a, b) => b.by - a.by).slice(0, 2);
+  const up = motifs.flatMap(m => {
+    const change = increased(before, s.skill, m, s.rating.m);
+    return change ? [{ m, ...change }] : [];
+  }).sort((a, b) => (b.is - b.was) - (a.is - a.was)).slice(0, 2);
   const again = items.filter((_, i) => marks[i] === 'fehler').map((i) => s.cards[i.id]?.slip.due).filter((x): x is number => x !== undefined && x > today);
   const soon = again.length ? Math.min(...again) - today : 0;
-  const lines = [
-    again.length ? `${again.length === 1 ? 'Eine Aufgabe kommt' : `${again.length} Aufgaben kommen`} ${soon === 1 ? 'morgen' : `in ${soon} Tagen`} wieder.` : good === items.length ? 'Alles auf Anhieb. Die nächste Runde wird etwas schwerer.' : '',
-  ].filter(Boolean);
+  const reminder = again.length ? `${again.length === 1 ? 'Eine Aufgabe kommt' : `${again.length} Aufgaben kommen`} ${soon === 1 ? 'morgen' : `in ${soon} Tagen`} wieder.` : '';
   // The connection is only shown after the round, never as a hint or a claim of mastery.
   const link = items.find((it, i) => it.k === 'task' && it.transfer && marks[i] === 'gut' && !alternatives.has(it));
   const source = link?.k === 'task' && link.transfer ? s.cards[link.transfer]?.own : null;
@@ -87,14 +91,13 @@ function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['
   if (link?.k === 'task') won.sort((a, b) => Number(b === link.task) - Number(a === link.task));
   const on = won.length ? { start: 'Gleich damit spielen', detail: `${SHORT} Züge ab einer gelösten Aufgabe`, minutes: 4, run: () => void playOn(app, won) } : null;
   end(app,
-    h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), ...lines.map((l) => h('p', {}, l))),
-    applied ?? (up.length ? h('section', {}, h('h2', {}, 'Besser geworden'), h('div', { class: 'bars' }, up.map((x) => grown(NAME[x.m as Motif], strengthIn(before, x.m), strengthIn(s.skill, x.m), s.rating.m)))) : null),
+    h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), reminder ? h('p', {}, reminder) : null),
+    applied ?? (up.length ? h('section', {}, h('h2', {}, 'Geschätzte Lösungschance'), h('p', { class: 'soft' }, 'Bei Aufgaben auf deiner Stufe, in Prozentpunkten.'), h('div', { class: 'bars' }, up.map(x => grown(NAME[x.m], x.was, x.is)))) : null),
     ...(on && !s.live && (focus || (x.do === 'game' && x.kind === 'short')) ? [on] : []));
 }
 /** How often somebody of this strength solves a task on the player's level, before and now. */
-function grown(name: string, was: number, now: number, level: number): HTMLElement {
-  const pc = (x: number): number => Math.round(100 / (1 + 10 ** ((level - x) / 400)));
-  return h('div', { class: 'bar-row grown', role: 'img', 'aria-label': `${name}: vorher ${pc(was)}, jetzt ${pc(now)} von 100` }, h('b', {}, name), h('i', { style: `--a:${pc(was)}%;--b:${pc(now)}%` }), h('span', {}, `+${Math.max(1, pc(now) - pc(was))}`));
+function grown(name: string, was: number, now: number): HTMLElement {
+  return h('div', { class: 'bar-row grown', role: 'img', 'aria-label': `${name}: vorher ${was}, jetzt ${now} von 100` }, h('b', {}, name), h('i', { style: `--a:${was}%;--b:${now}%` }), h('span', {}, `+${now - was}`));
 }
 /** The foot of every ending: what comes next, or enough for now. */
 interface Other { start: string; detail: string; minutes: number; run: () => void }
@@ -105,26 +108,48 @@ export function end(app: App, ...all: (HTMLElement | Other | null)[]): void {
 
 /** First start: one question, ten tasks, then a place on the line. */
 export function welcome(app: App): void {
+  const n = app.save.placement?.length ?? 0;
+  let starting = false;
+  const start = (m?: number): void => {
+    if (starting) return;
+    starting = true;
+    if (m !== undefined) app.store({ ...app.save, placement: [], skill: stated(m) });
+    void placement(app).catch(() => app.stuck());
+  };
+  if (n && n <= PLACING) {
+    app.show('start', h('main', { class: 'welcome' }, h('h1', {}, 'Am Zug'),
+      h('p', {}, `${n} von ${PLACING} Aufgaben der Einstufung bearbeitet.`),
+      h('div', { class: 'keys' }, go(n === PLACING ? 'Zum Ergebnis' : 'Einstufung fortsetzen', () => start()),
+        plain('Neu beginnen', () => { app.store({ ...app.save, placement: [] }); welcome(app); }))));
+    return;
+  }
   const el = h('main', { class: 'welcome' }, h('h1', {}, 'Am Zug'), h('p', { class: 'lead' }, 'Aufgaben und Gegner, die zu deiner Stärke passen.'), h('h2', {}, 'Wie gut spielst du?'),
-    h('div', { class: 'list' }, LEVELS.map((l) => h('button', { class: 'row', onclick: () => { app.store({ ...app.save, skill: stated(l.m) }); void placement(app).catch(() => app.stuck()); } }, h('b', {}, l.label)))),
+    h('div', { class: 'list' }, LEVELS.map((l) => h('button', { class: 'row', onclick: () => start(l.m) }, h('b', {}, l.label)))),
     h('p', { class: 'soft' }, 'Danach kommen zehn Aufgaben. Sie werden schwerer oder leichter, bis sie passen.'));
   app.show('start', el);
 }
 async function placement(app: App): Promise<void> {
-  const bank = await app.bank(), d = new Desk('white'), marks: Wagon[] = Array.from({ length: PLACING }, () => 'offen'), open = app.board(d.el, 'Einstufung', d.top);
-  for (let i = 0; i < PLACING; i++) {
+  const previous = app.save.placement ?? [];
+  if (previous.length === PLACING) { complete(app); return; }
+  const bank = await app.bank(), d = new Desk('white'), open = app.board(d.el, 'Einstufung', d.top);
+  const marks: Wagon[] = Array.from({ length: PLACING }, (_, i) => i >= previous.length ? 'offen' : previous[i] ? 'gut' : 'fehler');
+  for (let i = previous.length; i < PLACING; i++) {
     const it = placing(app.save, bank, app.rng, i);
-    if (!it) break;
+    if (!it) { app.stuck(); return; }
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
     await ask(d, it, (attempt) => {
       if (!open()) return;
-      app.store(solved(app.save, it, attempt, Date.now()));
-      marks[i] = attempt.right && !attempt.helped ? 'gut' : 'fehler';
+      const good = attempt.right && !attempt.helped;
+      app.store({ ...solved(app.save, it, attempt, Date.now()), placement: [...(app.save.placement ?? []), good] });
+      marks[i] = good ? 'gut' : 'fehler';
       d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i));
     });
     if (!open()) return;
   }
+  complete(app);
+}
+function complete(app: App): void {
   app.store(did(place(app.save), 'round', Date.now()));
   const s = app.save, about = String(shown(s.rating).value), first = STATIONS.find((x) => x.id === s.entry)!;
-  end(app, h('section', { class: 'result' }, h('p', {}, 'Deine Spielstärke ist etwa'), flaps(about, '1000'), h('p', {}, `Deine Strecke beginnt bei ${first.name}. Jede gewonnene Wertungspartie bringt dich eine Station weiter.`), h('p', { class: 'soft' }, 'Die Zahl ist eine erste Schätzung. Nach ein paar Partien stimmt sie genauer.')));
+  end(app, h('section', { class: 'result' }, h('p', {}, 'Deine Spielstärke ist etwa'), flaps(about, '1000'), h('p', {}, `Deine Strecke beginnt bei ${first.name}. Besiege einen Gegner in einer Wertungspartie, dann gehört dir seine Station.`), h('p', { class: 'soft' }, 'Die Zahl ist eine erste Schätzung. Nach ein paar Partien stimmt sie genauer.')));
 }

@@ -5,7 +5,7 @@ import { DUE_MOST, due, foeFor, LEVELS, makeRound, place, PLACING, ROUND, solved
 import { expected } from '../src/core/rating.ts';
 import { rng } from '../src/core/rng.ts';
 import { fresh, read, type Save } from '../src/core/save.ts';
-import { chance, newSkill, strengthIn } from '../src/core/skill.ts';
+import { chance, increased, newSkill, strengthIn } from '../src/core/skill.ts';
 import { bank, DAY, MON, type Person } from './helpers.ts';
 import { big, days, PEOPLE, start } from './people.ts';
 
@@ -124,4 +124,26 @@ describe('Spielstand', () => {
     const s = read(JSON.stringify({ format: 'amzug-spielstand', placed: 'x', rating: { m: 'a' }, cards: { 'm:1': { slip: 3 } }, games: [1, null], live: 7, days: 'x', ease: 'hart', entry: 'niemand' }))!;
     expect({ ...s, skill: 0 }).toEqual({ ...fresh(), skill: 0 });
   });
+});
+
+describe('Schätzung nach der Runde', () => {
+  const withFork = (m: number, right: number) => ({ ...newSkill(m, 30), by: { fork: { m: 0, v: 3000, n: 7, right } } });
+  it('kein Zuwachs durch andere Motive oder unveränderte gerundete Werte', () => {
+    expect(increased(withFork(900, 2), withFork(1050, 2), 'fork', 900)).toBeNull();
+    expect(increased(withFork(2050, 2), withFork(2070, 3), 'fork', 600)).toBeNull();
+    const higher = increased(withFork(900, 2), withFork(1050, 3), 'fork', 900);
+    expect(higher?.was).toBe(50);
+    expect(higher?.is).toBeGreaterThan(50);
+  });
+});
+
+it('liest gültige Teile neben defekten Motiven, Tageswerten und Einträgen', () => {
+  const skill = { ...newSkill(1150), by: { fork: null, pin: { m: 40, v: 50, right: 3, n: 6 } }, traps: { v: -1, m: 0 } };
+  const s = read(JSON.stringify({ ...place(fresh()), skill, days: [null, { d: 12, r: 1110 }], done: [null, { d: 12, k: 'game' }], placement: [true] }))!;
+  expect(s.skill.by).toEqual({ pin: skill.by.pin });
+  expect(s.skill.traps).toBeUndefined();
+  expect(s.skill.all).toEqual(skill.all);
+  expect(s.days).toEqual([{ d: 12, r: 1110 }]);
+  expect(s.done).toEqual([{ d: 12, k: 'game' }]);
+  expect(s.placement).toBeUndefined();
 });

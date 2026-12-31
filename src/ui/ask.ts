@@ -71,7 +71,9 @@ export async function ask(d: Desk, it: Item, heard: (attempt: Try) => void = () 
     const pos = d.board.position!, uci: string = got;
     d.board.glow([]);
     d.board.go(uci); sound(pos.board.occupied.has(sqOf(uci.slice(2, 4))) ? 'schlag' : 'zug');
-    let j = await check(it, pos, uci, step);
+    // Keep fast book moves instant. A longer engine comparison needs visible feedback.
+    const checking = setTimeout(() => d.say('Zug wird geprüft'), 450);
+    let j = await check(it, pos, uci, step).finally(() => clearTimeout(checking));
     while (!j) {
       // A failed search is not a chess mistake. Retry the same move without giving a hint.
       d.say('Zug nicht geprüft', 'Die Prüfung ist ausgefallen. Dein Zug zählt noch nicht.');
