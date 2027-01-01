@@ -1,8 +1,9 @@
 import type { Chess } from 'chessops/chess';
-import { after, say } from './chess.ts';
+import { after } from './chess.ts';
 import type { Engines, Line } from './engines.ts';
 import { judge, merit, reproach, slip, suited, type Advice, type Verdict } from './judge.ts';
 import { stands } from './scenes.ts';
+import { does } from './tell.ts';
 import type { Said } from './why.ts';
 
 /**
@@ -24,7 +25,7 @@ export async function halt(h: readonly Chess[], uci: string, strength: number, e
   if (!said.text && !worse) return fine;
   const a = await suited(h, strength, e, v.best);
   if (a.good.includes(uci) || (a.safe < SAFE && !worse)) return fine;
-  const gain = merit(pos, a.line), text = said.text || `Nach ${say(after(pos, uci), v.reply.uci)} stehst du ${stands(v.after)}.`;
+  const gain = merit(pos, a.line), text = said.text || `${does(after(pos, uci), v.reply.uci, false)} Danach stehst du ${stands(v.after)}.`;
   // The same rule as in the look back: nobody at this level sees it, and nothing can be said about it.
   return { loss: v.loss, after: v.after, line, stop: { said, text, reply: v.reply.uci, verdict: v, advice: a, gain, teach: !!said.text || (!!gain.text && a.findable >= 0.08) } };
 }

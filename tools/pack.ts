@@ -31,7 +31,7 @@ for (const t of all) {
   if (seen.has(key)) { no('doppelt'); continue; }
   seen.add(key);
   // Without a sentence to explain it, a task teaches nothing.
-  const said = t.kind === 'chance' ? explain(pos, t.line.slice(1)) : blame(fails(pos, t.line[1]!, t.line.slice(2)), 'x');
+  const said = t.kind === 'chance' ? explain(pos, t.line.slice(1)) : blame(fails(pos, t.line[1]!, t.line.slice(2)));
   if (!said.text) { no('ohne Satz'); continue; }
   const level = t.kind === 'trap' ? levelOfTrap(t.level) : Math.max(300, inGames(t.rating!)), shelf = `${none(said.motif)}:${t.need}:${Math.floor(level / BAND)}`, n = full.get(shelf) ?? 0;
   if (t.rating && n >= each(level)) { no('genug davon'); continue; }

@@ -1,5 +1,5 @@
 import { HABIT, longest, sum, usual, type Tally } from '../core/aim.ts';
-import { after, ending, fenOf, keyOf, other, parseSan, read, say, START, uciOf, type Chess, type NormalMove, type Role } from '../core/chess.ts';
+import { after, ending, fenOf, keyOf, other, parseSan, read, START, uciOf, type Chess, type NormalMove, type Role } from '../core/chess.ts';
 import type { Line } from '../core/engines.ts';
 import { HARD, pace, risk } from '../core/care.ts';
 import { answer, stationById } from '../core/foes.ts';
@@ -14,10 +14,13 @@ import { nodeById, placeOf, readLine, sayNode } from '../core/repertoire.ts';
 import { rng } from '../core/rng.ts';
 import { kindOf, type Game, type Kind, type Live } from '../core/save.ts';
 import { brief, course, pickScene, pieces, SHORT, stands } from '../core/scenes.ts';
+import { refutation } from '../core/steps.ts';
+import { CALLED, entry, story } from '../core/story.ts';
 import type { Task } from '../core/tasks.ts';
+import { tell } from '../core/tell.ts';
 import { explain, several } from '../core/why.ts';
 import type { App } from './app.ts';
-import { bar, face, flaps, go, ICON, plain, stop, wagons, wait } from './bits.ts';
+import { alt, bar, face, flaps, go, ICON, plain, stop, wagons, wait } from './bits.ts';
 import { sqOf } from './board.ts';
 import { curve } from './charts.ts';
 import { Desk } from './desk.ts';
@@ -48,11 +51,11 @@ export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): vo
     h('section', { class: 'who' }, face(id), h('div', {}, h('h2', {}, x.name), h('p', {}, x.note))),
     s0.aim ? h('section', { class: 'aim' }, h('h2', {}, 'Dein Vorsatz'), h('p', {}, HABIT[s0.aim.cause].plan), h('p', { class: 'soft' }, `Gegen deinen häufigsten Fehler: ${HABIT[s0.aim.cause].name}.`)) : null,
     h('div', { class: 'list' },
-      kind('short', `${SHORT} Züge aus der Mitte einer Partie. ${x.name} spielt mit Stärke ${own}, ${own < s0.rating.m - 40 ? 'etwas schwächer als du' : 'passend zu dir'}.`, 4),
-      kind('practice', `Eine ganze Partie mit ${colour(mine)}, auch gegen Stärke ${own}. ${known ? `Geübte Eröffnung: ${known.opening.name}. ` : ''}Bei groben Fehlern sagt die App „Halt“, dann kannst du den Zug zurücknehmen.`, 15),
-      kind('rated', `Mit ${colour(side)} gegen die feste Stärke ${x.strength}, ohne Hilfe. Zählt für Spielstärke und Strecke.`, 15)),
+      kind('short', `${SHORT} Züge aus der Mitte einer Partie. Stärke ${own}, ${own < s0.rating.m - 40 ? 'etwas schwächer als du' : 'passend zu dir'}.`, 4),
+      kind('practice', `${colour(mine)}, Stärke ${own}${known ? `, ${known.opening.name}` : ''}. Bei groben Fehlern sagt die App „Halt“, dann kannst du den Zug zurücknehmen.`, 15),
+      kind('rated', `${colour(side)}, Stärke ${x.strength}, ohne Hilfe. Zählt für Spielstärke und Strecke.`, 15)),
     // Until it has been seen a few times.
-    s0.games.filter((g) => g.hard).length < 3 ? h('p', { class: 'soft' }, 'In Kurz- und Übungspartien zeigt die Leiste am Rand, wie du stehst. Bei „Nimm dir Zeit“ überlege ruhig eine halbe Minute, sonst reichen meist ein paar Sekunden.') : null,
+    s0.games.filter((g) => g.hard).length < 3 ? h('p', { class: 'soft' }, 'Die Leiste am Rand zeigt, wie du stehst. Bei „Nimm dir Zeit“ überlege ruhig eine halbe Minute.') : null,
     h('div', { class: 'keys' }, s0.live ? [h('p', {}, `Deine Partie gegen ${foeName(s0.live.foe)} läuft noch.`), go('Partie fortsetzen', () => app.do({ do: 'resume' }))] : go('Los', () => begin(rec), `${GAME[rec]}, etwa ${rec === 'short' ? 4 : 15} Min.`))));
 }
 
@@ -96,7 +99,7 @@ export const playable = (tasks: readonly Task[]): Task[] => tasks.filter((t) => 
 const PATIENCE = 1600;
 /** Plays the running game to its end. Every move is stored, so nothing is lost when the app closes. */
 export async function play(app: App): Promise<void> {
-  const l0 = app.save.live!, foe = stationById(l0.foe)!, d = new Desk(l0.side, !l0.rated), hist: Chess[] = positions(l0);
+  const l0 = app.save.live!, foe = stationById(l0.foe)!, d = new Desk(l0.side, { gauge: !l0.rated, play: true, count: true }), hist: Chess[] = positions(l0);
   const seen = hist.map(keyOf), look = new Map<number, Promise<Line | null>>();
   const open = app.board(d.el, foe.name, d.top, () => app.home());
   d.top.querySelector('h1')!.before(face(foe.id));
@@ -127,15 +130,16 @@ export async function play(app: App): Promise<void> {
   d.stand(level);
   const put = (uci: string, seconds?: number): void => {
     const x = live();
-    hist.push(after(hist.at(-1)!, uci)); seen.push(keyOf(hist.at(-1)!));
+    hist.push(after(hist.at(-1)!, uci)); seen.push(keyOf(hist.at(-1)!)); d.count(hist.at(-1)!);
     app.store({ ...app.save, live: { ...x, moves: [...x.moves, uci], times: seconds === undefined ? x.times : [...x.times, Math.round(seconds * 10) / 10] } }); label();
   };
-  /** The last move of the opponent and what the pieces on the board say. At the very start the plan stands there instead. */
-  const words = (n: number): string => (n > 1 ? [`${foe.name}: ${say(hist[n - 1]!, live().moves[n - 1]!)}.`, pieces(hist[n]!, l0.side)].join(' ').trim() : app.save.aim && !l0.short ? `Dein Vorsatz: ${HABIT[app.save.aim.cause].plan}` : n ? `${foe.name}: ${say(hist[n - 1]!, live().moves[n - 1]!)}.` : '');
+  const last = (n: number): string => `${foe.name}: ${tell(hist[n - 1]!, live().moves[n - 1]!)}.`;
+  /** The last move of the opponent. At the very start the plan stands there instead. Who has more is seen beside the board. */
+  const words = (n: number): string => (n > 1 ? last(n) : app.save.aim && !l0.short ? `Dein Vorsatz: ${HABIT[app.save.aim.cause].plan}` : n ? last(n) : '');
   /** The first time it says why, later what to do with the time. */
-  const careful = (n: number): string => `${foe.name}: ${say(hist[n - 1]!, live().moves[n - 1]!)}. ${app.save.games.some((g) => g.hard?.length) || live().hard?.[0] !== n ? `Was macht ${foe.name} nach deinem Zug?` : 'An solchen Stellen macht fast jeder Zweite einen groben Fehler.'}`;
+  const careful = (n: number): string => `${last(n)} ${app.save.games.some((g) => g.hard?.length) || live().hard?.[0] !== n ? `Was macht ${foe.name} nach deinem Zug?` : 'An solchen Stellen macht fast jeder Zweite einen groben Fehler.'}`;
   label();
-  d.board.set(hist.at(-1)!); d.board.track(live().moves.at(-1) ?? null);
+  d.board.set(hist.at(-1)!); d.board.trace(live().moves.at(-1) ?? null); d.count(hist.at(-1)!);
   const past = hist.length - (hist.at(-1)!.turn === l0.side ? 2 : 1);
   if (!l0.rated && past > 0) void holds(hist[past]!, later).then((x) => { if (hist.length - 1 <= past + 1) stand(x.points); }, () => undefined);
   const lesson = l0.short?.scene.startsWith('o:') ? OPENINGS.find((o) => o.id === l0.short!.scene.slice(2)) : undefined, first = hist[0]!.turn === l0.side ? 0 : 1;
@@ -181,16 +185,17 @@ export async function play(app: App): Promise<void> {
     // Something taken back after Halt is worth the time as well.
     const slow = !l0.rated && n > 0 && (live().hard?.includes(n) || rescue.n === n);
     if (start && n === first) d.say(start.head, `${start.text} ${colour(l0.side)} ist am Zug.`);
-    else d.say(pos.isCheck() ? 'Schach' : slow ? 'Nimm dir Zeit' : 'Du bist am Zug', plan ? `In deiner Eröffnung kommt hier ${plan}.` : slow ? careful(n) : words(n), slow && !pos.isCheck() ? 'zeit' : 'ruhe');
+    else d.say(pos.isCheck() ? 'Schach' : slow ? 'Nimm dir Zeit' : 'Du bist am Zug', plan ? `In deiner Eröffnung kommt hier: ${plan}.` : slow ? careful(n) : words(n), slow && !pos.isCheck() ? 'zeit' : 'ruhe');
     // Heard once at each place, not again after taking something back.
     if (slow && !rung.has(n)) { rung.add(n); if (rescue.n !== n) sound('zeit'); }
     plan = '';
+    d.past = { hist, moves: live().moves, foe: foe.name };
     const t = performance.now(), x = await d.move({ is: 'mehr', label: 'Beenden', kind: 'plain' });
     if (!open()) return;
-    if ('key' in x) { over = await leave(d, foe.name, async () => { const e = await eye(n); return n > 50 && e !== null && Math.abs(points(e) - 50) < 9; }); if (!open()) return; d.board.track(live().moves.at(-1) ?? null); continue; }
+    if ('key' in x) { over = await leave(d, foe.name, async () => { const e = await eye(n); return n > 50 && e !== null && Math.abs(points(e) - 50) < 9; }); if (!open()) return; d.board.trace(live().moves.at(-1) ?? null); continue; }
     const uci = x.uci, seconds = (performance.now() - t) / 1000, hit = pos.board.occupied.has(sqOf(uci.slice(2, 4)));
     let kept = false, line: string[] | null = null;
-    d.board.go(uci); sound(hit ? 'schlag' : 'zug'); d.put([], () => undefined);
+    d.board.go(uci); d.count(d.board.position!); sound(hit ? 'schlag' : 'zug'); d.put([], () => undefined);
     if (!l0.rated) {
       d.say(' ');
       const seenIt = await halt(hist, uci, app.save.rating.m, engines, await eye(n) ?? undefined).catch(() => null), stopIt = seenIt?.stop;
@@ -204,15 +209,19 @@ export async function play(app: App): Promise<void> {
         if (stopIt.teach) app.store(keep(app.save, ownOf(hist, uci, live().moves.at(-1) ?? null, { better: stopIt.advice.uci, good: stopIt.advice.good, findable: stopIt.advice.findable }, stopIt.said, stopIt.gain, app.save, foe.id, Date.now()), Date.now()));
         let k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'zeigen', label: 'Antwort zeigen', kind: 'alt' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' });
         if (!open()) return;
-        if (k === 'zeigen') { d.board.go(stopIt.reply, 'rot'); d.board.mark(marks(stopIt.said.about ?? [], d.board.position!, other(l0.side)), 'rot'); sound('schlag'); d.say('Halt', stopIt.text, 'halt'); k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' }); if (!open()) return; }
+        if (k === 'zeigen') {
+          const w = refutation(pos, uci, seenIt!.line.slice(1), stopIt.verdict.reply?.mate ?? null), trade = w.loot ? { loot: w.loot, mine: false } : null;
+          d.walk(w.steps.map((s, i) => ({ ...s, head: 'Halt', trade, ...(i % 2 ? { light: 'rot' as const } : {}), ...(i === 1 && !w.sure ? { text: stopIt.text } : {}) })), 1, 'halt'); sound('schlag');
+          k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' }); if (!open()) return;
+        }
         if (k === 'zurueck') {
           if (rescue.n !== n) { rescue.n = n; rescue.costs = stopIt.said.costs ?? null; app.store({ ...app.save, live: { ...live(), halts: [...(live().halts ?? []), { n, cause: stopIt.said.cause ?? 'other' }] } }); }
-          d.stand(level); d.board.set(pos); d.board.track(live().moves.at(-1) ?? null); continue;
+          d.stand(level); d.clear(); d.board.back(pos); d.board.trace(live().moves.at(-1) ?? null); d.count(pos); continue;
         }
         // Played all the same: then it is among the moves and counts there.
         if (rescue.n === n) app.store({ ...app.save, live: { ...live(), halts: live().halts!.slice(0, -1) } });
         rescue.n = -1;
-        level = seenIt!.after; d.board.set(after(pos, uci)); d.board.track(uci);
+        level = seenIt!.after; d.clear(); d.board.back(after(pos, uci)); d.board.trace(uci); d.count(after(pos, uci));
       }
     }
     // Only kept when the move played instead gives nothing serious away either.
@@ -221,7 +230,7 @@ export async function play(app: App): Promise<void> {
     if (!open()) return;
     if (used && line) {
       const why = explain(pos, line);
-      if (why.text) { praise = true; d.board.good(uci); d.board.mark(marks(why.about!, d.board.position!, l0.side)); d.say('Gut gesehen', why.text, 'frei'); sound('halb'); }
+      if (why.text) { praise = true; d.board.good(uci); d.board.mark(marks(why.about, d.board.position!, l0.side)); d.say('Gut gesehen', why.text, 'frei'); sound('halb'); }
     }
     const known = !l0.rated && !bookOf(app.save, live())?.missed;
     put(uci, seconds); void eye(n + 1);
@@ -249,16 +258,16 @@ async function close(app: App, d: Desk, hist: Chess[], look: Map<number, Promise
   d.put([], () => undefined);
   if (over.end !== 'short') await wait(900);
   if (!open()) return;
-  let accuracy: { loss: number; moves: number } | null = null, line: number[] | undefined, stops: Game['stops'], tally: Tally | undefined;
+  let accuracy: { loss: number; moves: number } | null = null, line: number[] | undefined, stops: Game['stops'], tally: Tally | undefined, signs: Game['signs'];
   if (hist.length > 8) try {
     const have = await Promise.all(hist.map((_, i) => look.get(i) ?? Promise.resolve(undefined)));
     if (!open()) return;
     d.say(word, 'Deine Züge werden geprüft.', over.score === 1 ? 'frei' : 'ruhe');
     const values = await evaluate(hist, engines, have), rv = await review(l, app.save.rating.m, engines, values);
-    accuracy = rv.accuracy; line = rv.curve; tally = rv.tally; stops = stopsOf(app.save, hist, l, rv, now);
+    accuracy = rv.accuracy; line = rv.curve; tally = rv.tally; signs = rv.signs; stops = stopsOf(app.save, hist, l, rv, now);
   } catch { /* Without the engine there is no look back, the result counts all the same. */ }
   if (!open() || app.save.live?.pending !== l.pending) return;
-  app.store(finished(app.save, { ...over, accuracy, ...(line ? { curve: line } : {}), ...(stops ? { stops } : {}), ...(tally ? { tally } : {}) }, now));
+  app.store(finished(app.save, { ...over, accuracy, ...(line ? { curve: line } : {}), ...(stops ? { stops } : {}), ...(tally ? { tally } : {}), ...(signs ? { signs } : {}) }, now));
   told(app, old);
 }
 
@@ -296,8 +305,19 @@ export function told(app: App, old: App['save']): void {
     summary(old, g),
     g.curve ? h('section', {}, h('h2', {}, 'Verlauf'), curve(g)) : null,
   ];
-  if (g.stops?.length) app.show('ergebnis', h('main', { class: 'end' }, ...kids, h('div', { class: 'keys' }, go('Rückblick', () => void again(app), `${g.stops.length === 1 ? 'Eine Stelle, an der' : `${g.stops.length} Stellen, an denen`} es besser ging`), plain('Genug für jetzt', () => app.home()))));
-  else end(app, ...kids, h('p', {}, g.moves.length > 16 ? 'Diesmal gibt es nichts nachzuspielen.' : ''));
+  const look = g.moves.length > 1 ? alt('Partie ansehen', () => watch(app, g, () => told(app, old))) : null;
+  if (g.stops?.length) app.show('ergebnis', h('main', { class: 'end' }, ...kids, h('div', { class: 'keys' }, go('Rückblick', () => void again(app), `${g.stops.length === 1 ? 'Eine Stelle, an der' : `${g.stops.length} Stellen, an denen`} es besser ging`), look, plain('Genug für jetzt', () => app.home()))));
+  else end(app, ...kids, h('p', {}, g.moves.length > 16 ? 'Diesmal gibt es nichts nachzuspielen.' : ''), look);
+}
+
+/** A finished game to look through, move by move. Signs stand only where something happened. */
+export function watch(app: App, g: Game, up: () => void): void {
+  const d = new Desk(g.side, { gauge: g.curve !== undefined, count: true }), name = foeName(g.foe);
+  app.board(d.el, `Gegen ${name}`, d.top, up); d.el.classList.add('watch');
+  d.top.lastElementChild!.replaceChildren(h('span', { class: 'soft' }, g.end === 'short' ? GAME.short : result(g.score)));
+  const list = story(g, name).map((b) => ({ ...b, head: `Zug ${b.n}${b.sign ? `: ${CALLED[b.sign]}` : ''}`, mark: b.sign ?? null })), at = Math.min(entry(g), list.length - 1);
+  if (at < 0) { up(); return; }
+  d.board.set(list[at]!.to); d.walk(list, at);
 }
 
 /** The places of the last game that are worth it, to be solved and not only read. */
@@ -315,5 +335,6 @@ export async function again(app: App): Promise<void> {
       const n = from.ply, { start, moves: m, side, foe, strength } = g;
       app.store({ ...app.save, live: { start, moves: m.slice(0, n), side, times: g.times.slice(0, Math.floor(n / 2)), foe, strength, rated: false, seed: Math.floor(app.rng() * 2 ** 31), helped: 0 } });
       void play(app);
-    } }, h('b', {}, `Ab Zug ${number(from.ply)} noch einmal spielen`), h('span', {}, 'Als Übungspartie, mit deinem besseren Zug.'))) : null);
+    } }, h('b', {}, `Ab Zug ${number(from.ply)} noch einmal spielen`), h('span', {}, 'Als Übungspartie, mit deinem besseren Zug.'))) : null,
+    alt('Partie ansehen', () => watch(app, app.save.games.at(-1)!, () => app.home())));
 }

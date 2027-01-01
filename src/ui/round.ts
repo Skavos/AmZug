@@ -8,9 +8,10 @@ import type { App } from './app.ts';
 import { ask, demo } from './ask.ts';
 import { flaps, go, plain, wagons, wait, type Wagon } from './bits.ts';
 import { Desk } from './desk.ts';
-import { h } from './dom.ts';
+import { h, svg } from './dom.ts';
 import { SHORT } from '../core/scenes.ts';
 import { playable, playOn } from './game.ts';
+import { MOTIF } from './signs.ts';
 import { addNote, newTune, playTune } from './sound.ts';
 import { because, foeName, offer } from './words.ts';
 
@@ -94,18 +95,18 @@ function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['
   const on = won.length ? { start: 'Gleich damit spielen', detail: `${SHORT} Züge ab einer gelösten Aufgabe`, minutes: 4, run: () => void playOn(app, won) } : null;
   end(app,
     h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), reminder ? h('p', {}, reminder) : null),
-    applied ?? (up.length ? h('section', {}, h('h2', {}, 'Geschätzte Lösungschance'), h('p', { class: 'soft' }, 'Bei Aufgaben auf deiner Stufe, in Prozentpunkten.'), h('div', { class: 'bars' }, up.map(x => grown(NAME[x.m], x.was, x.is)))) : null),
+    applied ?? (up.length ? h('section', {}, h('h2', {}, 'Das löst du jetzt öfter'), h('div', { class: 'bars' }, up.map(x => grown(x.m, x.was, x.is))), h('p', { class: 'soft' }, 'Geschätzt: so viele von 100 Aufgaben auf deiner Stufe. Grün ist neu.')) : null),
     ...(on && !s.live && (focus || (x.do === 'game' && x.kind === 'short')) ? [on] : []));
 }
 /** How often somebody of this strength solves a task on the player's level, before and now. */
-function grown(name: string, was: number, now: number): HTMLElement {
-  return h('div', { class: 'bar-row grown', role: 'img', 'aria-label': `${name}: vorher ${was}, jetzt ${now} von 100` }, h('b', {}, name), h('i', { style: `--a:${was}%;--b:${now}%` }), h('span', {}, `+${now - was}`));
+function grown(m: Motif, was: number, now: number): HTMLElement {
+  return h('div', { class: 'bar-row grown', role: 'img', 'aria-label': `${NAME[m]}: vorher ${was}, jetzt ${now} von 100` }, svg(MOTIF[m], 'motif'), h('b', {}, NAME[m]), h('i', { style: `--a:${was}%;--b:${now}%` }), h('span', {}, String(now)));
 }
 /** The foot of every ending: what comes next, or enough for now. */
 interface Other { start: string; detail: string; minutes: number; run: () => void }
 export function end(app: App, ...all: (HTMLElement | Other | null)[]): void {
-  const x = next(app.save, Date.now()), own = all.find((y): y is Other => y !== null && 'run' in y), o = own ?? offer(app.save, x), sub = own ? `${own.detail}, etwa ${own.minutes} Min.` : because(app.save, x, Date.now()), top = all.filter((y): y is HTMLElement => y instanceof HTMLElement);
-  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => { if (own) own.run(); else app.do(x); }, sub), plain('Genug für jetzt', () => app.home()))));
+  const x = next(app.save, Date.now()), own = all.find((y): y is Other => y !== null && 'run' in y), o = own ?? offer(app.save, x), sub = own ? `${own.detail}, etwa ${own.minutes} Min.` : because(app.save, x, Date.now()), nodes = all.filter((y): y is HTMLElement => y instanceof HTMLElement), side = nodes.find((y) => y.matches('.alt')) ?? null, top = nodes.filter((y) => y !== side);
+  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => { if (own) own.run(); else app.do(x); }, sub), side, plain('Genug für jetzt', () => app.home()))));
 }
 
 /** First start: one question, ten tasks, then a place on the line. */

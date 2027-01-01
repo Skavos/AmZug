@@ -154,10 +154,10 @@ describe('Nimm dir Zeit', () => {
   it('kein grober Fehler, nach dem man schlechter steht, geht ohne Halt durch', async () => {
     // From games of people. For the first two the app knows no certain reason, in the last two most stronger people go wrong as well.
     for (const [fen, uci, said] of [
-      ['r7/pp1B1R1p/1kn5/4p1pq/6Q1/2P5/PP6/1R1K4 b - - 5 23', 'h5g4', /^Nach Lxg4 stehst du schlechter\.$/],
-      ['rnb1kr2/ppb3pp/2p5/4p3/2B5/1PPN2P1/P5PP/R1B2RK1 b q - 0 16', 'c8d7', /^Nach Txf8\+ stehst du schlechter\.$/],
-      ['8/1p3Rpp/2p5/k7/n7/2r3P1/P3B1PP/7K w - - 0 35', 'f7b7', /^Tc1 führt in 2 Zügen zum Matt\./],
-      ['r1bk3r/pp1n2pp/1b2pP2/8/1P6/P5P1/1B2KPBP/3R3R b - - 0 17', 'g7f6', /^Mit Lxf6 greift der Läufer/],
+      ['r7/pp1B1R1p/1kn5/4p1pq/6Q1/2P5/PP6/1R1K4 b - - 5 23', 'h5g4', /^Der Läufer schlägt deine Dame auf g4\. Danach stehst du schlechter\.$/],
+      ['rnb1kr2/ppb3pp/2p5/4p3/2B5/1PPN2P1/P5PP/R1B2RK1 b q - 0 16', 'c8d7', /^Der Turm schlägt deinen Turm auf f8\. Danach stehst du schlechter\.$/],
+      ['8/1p3Rpp/2p5/k7/n7/2r3P1/P3B1PP/7K w - - 0 35', 'f7b7', /^Noch ein Zug, dann bist du matt\.$/],
+      ['r1bk3r/pp1n2pp/1b2pP2/8/1P6/P5P1/1B2KPBP/3R3R b - - 0 17', 'g7f6', /^Der Läufer greift deinen König und de/],
     ] as const) { const x = await halt([readFen(fen)], uci, 1000, e); expect(x.after, fen).toBeLessThanOrEqual(WORSE); expect(x.stop?.text, fen).toMatch(said); }
   });
   it('bleibt es ausgeglichen und lässt sich kein Grund nennen, geht die Partie weiter', async () => {

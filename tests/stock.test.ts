@@ -29,7 +29,7 @@ describe('Der Nachschub', () => {
     const r = rng(3), some = all.filter(() => r() < 0.12); expect(some.length).toBeGreaterThan(6000);
     for (const t of some) {
       let pos = read(t.fen); const at = [pos]; for (const m of t.line) { expect(moves(pos), `${t.id} ${t.fen} ${m}`).toContain(m); pos = after(pos, m); at.push(pos); }
-      const said = t.kind === 'chance' ? explain(at[1]!, t.line.slice(1)) : blame(fails(at[1]!, t.line[1]!, t.line.slice(2)), 'x');
+      const said = t.kind === 'chance' ? explain(at[1]!, t.line.slice(1)) : blame(fails(at[1]!, t.line[1]!, t.line.slice(2)));
       expect(said.text, `${t.id} ${fenOf(at[1]!)} ${t.line.join(' ')}`).toMatch(/\.$/); if (t.kind === 'trap') { expect(t.safe!.length, t.id).toBeGreaterThan(0); expect(t.safe, t.id).not.toContain(t.line[1]); for (const m of t.safe!) expect(moves(at[1]!), t.id).toContain(m); }
     }
   });

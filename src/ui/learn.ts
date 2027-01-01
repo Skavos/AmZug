@@ -1,4 +1,4 @@
-import { after, ending, fenOf, keyOf, parseSan, read, say, START, uciOf, type Chess, type NormalMove } from '../core/chess.ts';
+import { after, ending, fenOf, keyOf, parseSan, read, START, uciOf, type Chess, type NormalMove } from '../core/chess.ts';
 import { CHAPTERS, lessonById, type Place } from '../core/basics.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
@@ -7,6 +7,7 @@ import { based, basicFor, did, ended, known, learned, mixOf, next, openingLesson
 import { OPENINGS } from '../core/openings.ts';
 import { readLine } from '../core/repertoire.ts';
 import { SHORT } from '../core/scenes.ts';
+import { tell } from '../core/tell.ts';
 import type { App } from './app.ts';
 import { alt, flaps, go, plain, track, wagons, wait, type Wagon } from './bits.ts';
 import { sqOf } from './board.ts';
@@ -33,7 +34,7 @@ export async function opening(app: App, id: string, line?: number): Promise<void
   const last = Math.max(...nodes.keys()), knew = new Map<string, boolean>(), before = new Set(l.nodes.filter((n) => app.save.cards[`o:${n.id}`]).map((n) => n.id));
   for (const turn of l.fresh ? [1, 2] : [2]) {
     let pos = read(START);
-    d.board.track(null); d.board.set(pos);
+    d.clear(); d.board.set(pos);
     label(turn === 1 ? 'Mit Hilfe' : 'Aus dem Kopf');
     if (turn === 1 || !l.fresh) { d.say(o.name, turn === 1 ? (l.met ? metIn(l.met) : o.plan[0]) : 'Spiel die Züge aus dem Kopf.'); await d.press({ is: 'los', label: 'Los', kind: 'go' }); if (!open()) return; }
     else { d.say('Noch einmal', 'Jetzt ohne Hilfe.'); await wait(900); }
@@ -43,19 +44,19 @@ export async function opening(app: App, id: string, line?: number): Promise<void
       if (!n) { await wait(i ? 450 : 250); if (!open()) return; const m = uciFrom(pos, s.san); d.board.go(m); sound('zug'); pos = after(pos, m); continue; }
       const m = n.move, show = turn === 1 && !before.has(n.id);
       let miss = 0;
-      if (show) { d.board.glow([sqOf(m.slice(0, 2)), sqOf(m.slice(2, 4))]); d.say(say(pos, m), n.why); } else d.say(toMove(o.side));
+      if (show) { d.board.glow([sqOf(m.slice(0, 2)), sqOf(m.slice(2, 4))]); d.say(tell(pos, m), n.why, 'ruhe', o.side); } else d.say(toMove(o.side), '', 'ruhe', o.side);
       for (;;) {
         const x = await d.move(...(show ? [] : [{ is: 'zeig', label: 'Zug zeigen', kind: 'plain' } as const]));
         if (!open()) return;
         if ('uci' in x && x.uci === m) break;
         miss++;
         if ('uci' in x) d.board.shake(sqOf(x.uci.slice(0, 2)));
-        if (!show) { d.board.glow([sqOf(m.slice(0, 2)), sqOf(m.slice(2, 4))]); d.say(say(pos, m), n.why); }
+        if (!show) { d.board.glow([sqOf(m.slice(0, 2)), sqOf(m.slice(2, 4))]); d.say(tell(pos, m), n.why, 'ruhe', o.side); }
       }
       d.board.glow([]);
       const was = pos;
-      d.board.go(m, turn === 2 && !miss ? 'gruen' : 'hell'); sound('zug'); pos = after(pos, m);
-      if (!show) { d.say(say(was, m), n.why, miss ? 'ruhe' : 'frei'); if (!miss) sound('halb'); await wait(miss ? 500 : 900); if (!open()) return; }
+      d.board.go(m); if (turn === 2 && !miss) d.board.good(m); sound('zug'); pos = after(pos, m);
+      if (!show) { d.say(tell(was, m), n.why, miss ? 'ruhe' : 'frei', miss ? o.side : 'gut'); if (!miss) sound('halb'); await wait(miss ? 500 : 900); if (!open()) return; }
       if (turn === 2) knew.set(n.id, miss === 0);
     }
   }
@@ -81,7 +82,7 @@ async function series(d: Desk, items: readonly (Item & { k: 'basic' })[], open: 
   const marks: Wagon[] = items.map(() => 'offen'), label = (x: Node): void => d.top.lastElementChild!.replaceChildren(x);
   for (const [i, it] of items.entries()) {
     marks[i] = 'jetzt'; label(wagons(marks));
-    await ask(d, it, (good) => { marks[i] = good ? 'gut' : 'fehler'; if (good) addNote(); label(wagons(marks, undefined, i)); });
+    await ask(d, it, (attempt) => { const good = attempt.right && !attempt.helped; marks[i] = good ? 'gut' : 'fehler'; if (good) addNote(); label(wagons(marks, undefined, i)); });
     if (!open()) return null;
   }
   return marks;
@@ -121,7 +122,7 @@ export async function mixed(app: App, id: string): Promise<void> {
 /** An endgame against perfect defence. First on one's own, the rules come when they are needed. */
 export async function endgame(app: App, id: string): Promise<void> {
   const e = ENDINGS.find((x) => x.id === id)!, n = app.save.endings[id]?.done ?? 0, start = read(e.starts[n % e.starts.length]!), side = start.turn, goal = e.goal === 'win' ? 'Gewinne diese Stellung.' : 'Halte remis.';
-  const d = new Desk(side), open = app.board(d.el, e.name, d.top, () => app.endings()), hist = [start], seen = [keyOf(start)];
+  const d = new Desk(side, { play: true }), open = app.board(d.el, e.name, d.top, () => app.endings()), hist = [start], seen = [keyOf(start)];
   d.top.lastElementChild!.replaceChildren(h('span', { class: 'soft' }, e.goal === 'win' ? 'Ziel: Sieg' : 'Ziel: Remis'));
   d.board.set(start);
   let slips = 0, own = 0, tip = 0, text = goal;
@@ -146,7 +147,7 @@ export async function endgame(app: App, id: string): Promise<void> {
       d.say('Halt', `${why} ${e.rules[Math.min(slips - 1, e.rules.length - 1)]}`, 'halt'); sound('halt');
       await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' });
       if (!open()) return;
-      d.board.track(null); d.board.set(pos);
+      d.clear(); d.board.back(pos);
       continue;
     }
     own++; text = '';
@@ -181,23 +182,24 @@ export async function classic(app: App, id: string): Promise<void> {
     const m = uciFrom(pos, san);
     if (i < c.from || pos.turn !== c.side) { await wait(i < c.from ? 330 : 600); if (!open()) return; d.board.go(m); sound(pos.board.occupied.has(sqOf(m.slice(2, 4))) ? 'schlag' : 'zug'); pos = after(pos, m); continue; }
     of++;
-    d.say('Dein Zug', `Was spielt ${me}?`);
+    d.say(toMove(c.side), `Was spielt ${me}?`, 'ruhe', c.side);
     const x = await d.move({ is: 'zeig', label: 'Zug zeigen', kind: 'plain' });
     if (!open()) return;
     const next = after(pos, m);
-    if ('uci' in x && x.uci === m) { found++; d.board.go(m); sound('frei'); }
+    if ('uci' in x && x.uci === m) { found++; d.board.go(m); d.board.good(m); sound('frei'); }
     else {
       let good = false;
-      if ('uci' in x) { d.board.go(x.uci); sound('zug'); d.say(' '); good = await judge(pos, x.uci, engines).then((v) => v.loss < GOOD, () => false); if (!open()) return; await wait(350); d.board.track(null); d.board.set(pos); await wait(200); }
+      if ('uci' in x) { d.board.go(x.uci); sound('zug'); d.say(' '); good = await judge(pos, x.uci, engines).then((v) => v.loss < GOOD, () => false); if (!open()) return; await wait(350); d.clear(); d.board.back(pos); await wait(200); }
       if (good) found++;
       d.board.go(m, 'gruen'); sound('zug');
-      d.say(`${me} spielt ${say(pos, m)}`, 'uci' in x ? (good ? 'Dein Zug ist genauso gut.' : 'Dein Zug ist schwächer.') : '', good ? 'frei' : 'ruhe');
+      d.say(tell(pos, m), `Das spielt ${me}.${'uci' in x ? (good ? ' Dein Zug ist genauso gut.' : ' Dein Zug ist schwächer.') : ''}`, good ? 'frei' : 'ruhe', good ? 'gut' : c.side);
       if (!next.isEnd()) { await d.press({ is: 'weiter', label: 'Weiter', kind: 'go' }); if (!open()) return; }
       pos = next;
       continue;
     }
+    const was = pos;
     pos = next;
-    d.say(`${say(posBefore(sans, i), m)} gefunden`, '', 'frei');
+    d.say(tell(was, m), `Das spielt auch ${me}.`, 'frei', 'gut');
     await wait(900);
     if (!open()) return;
   }
@@ -209,7 +211,6 @@ export async function classic(app: App, id: string): Promise<void> {
   if (!open()) return;
   end(app, h('section', { class: 'result' }, flaps(`${found} von ${of}`, '', 'word'), h('p', {}, 'Zügen gefunden')));
 }
-const posBefore = (sans: string[], n: number): Chess => sans.slice(0, n).reduce((p, s) => after(p, uciFrom(p, s)), read(START));
 
 /**
  * The learned lines from memory, again and again from the first move. The opponent chooses the line, so every time the
@@ -222,28 +223,28 @@ export async function drill(app: App, id?: string): Promise<void> {
   while (queue.length) {
     const it = queue.shift()!, { opening: o, line, nodes } = it.x, at = new Map(nodes.map((n) => [n.path.length, n])), last = Math.max(...at.keys()), start = read(START);
     marks[it.i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks, `Linie ${it.i + 1} von ${list.length}`));
-    d.board.track(null); d.board.glow([]);
+    d.clear();
     if (o.side === d.board.side && d.board.position) { d.board.back(start); await wait(320); } else { d.turn(o.side); d.board.set(start); }
-    d.say(toMove('white'), it.n ? 'Diese Linie noch einmal.' : `Du hast ${colour(o.side)}.`); d.put([], () => undefined);
+    d.say(toMove('white'), it.n ? 'Diese Linie noch einmal.' : `Du hast ${colour(o.side)}.`, 'ruhe', 'white'); d.put([], () => undefined);
     let pos = start, slips = 0;
     for (const [i, s] of readLine(o.lines[line]!.moves).entries()) {
       if (i > last) break;
       const n = at.get(i);
       if (!n) { await wait(i ? 380 : 450); if (!open()) return; const m = uciFrom(pos, s.san); d.board.go(m); sound('zug'); pos = after(pos, m); continue; }
       let miss = 0;
-      if (i) d.say('Was kommt jetzt?');
+      if (i) d.say('Was kommt jetzt?', '', 'ruhe', o.side);
       for (;;) {
         const y = await d.move({ is: 'zeig', label: 'Zug zeigen', kind: 'plain' });
         if (!open()) return;
         if ('uci' in y && y.uci === n.move) break;
         miss++;
         if ('uci' in y) d.board.shake(sqOf(y.uci.slice(0, 2)));
-        d.board.glow([sqOf(n.move.slice(0, 2)), sqOf(n.move.slice(2, 4))]); d.say(say(pos, n.move), n.why);
+        d.board.glow([sqOf(n.move.slice(0, 2)), sqOf(n.move.slice(2, 4))]); d.say(tell(pos, n.move), n.why, 'ruhe', o.side);
       }
       d.board.glow([]);
       const was = pos;
-      d.board.go(n.move, miss ? 'hell' : 'gruen'); sound(miss ? 'zug' : 'halb'); pos = after(pos, n.move);
-      d.say(say(was, n.move), n.why, miss ? 'ruhe' : 'frei'); d.put([], () => undefined);
+      d.board.go(n.move); if (!miss) d.board.good(n.move); sound(miss ? 'zug' : 'halb'); pos = after(pos, n.move);
+      d.say(tell(was, n.move), n.why, miss ? 'ruhe' : 'frei', miss ? o.side : 'gut'); d.put([], () => undefined);
       if (miss) slips++;
       if (!first.has(n.id)) { first.set(n.id, !miss); app.store(recalled(app.save, n, !miss, Date.now())); }
       await wait(i === last ? 700 : 420); if (!open()) return;

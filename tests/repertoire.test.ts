@@ -36,7 +36,7 @@ describe('Eröffnungen wählen', () => {
     expect(due({ ...moved, play: s.play }, later).length).toBe(cards);
   });
   it('der erste Zug ist je nach Wahl ein anderer, auch in der Lektion', () => {
-    for (const [id, san] of [['italienisch', 'e4'], ['london', 'd4'], ['offen', 'e5'], ['caro', 'c6']] as const) for (const [i] of OPENINGS.find((o) => o.id === id)!.lines.entries()) expect(sayNode(lineNodes(at(1000), OPENINGS.find((o) => o.id === id)!, i)[0]!)).toBe(san);
+    for (const [id, said] of [['italienisch', 'Bauer nach e4'], ['london', 'Bauer nach d4'], ['offen', 'Bauer nach e5'], ['caro', 'Bauer nach c6']] as const) for (const [i] of OPENINGS.find((o) => o.id === id)!.lines.entries()) expect(sayNode(lineNodes(at(1000), OPENINGS.find((o) => o.id === id)!, i)[0]!)).toBe(said);
   });
   it('jede Linie lässt sich jederzeit üben, auch wenn alles gelernt ist, und ist überall dieselbe', () => {
     const s = taught(at(1080), 'caro', 2, MON), l = openingLesson(s, 'caro', 2)!;

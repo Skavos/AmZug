@@ -1,4 +1,5 @@
-import { after, keyOf, parseSan, read, say, START, uciOf, type Chess, type NormalMove } from './chess.ts';
+import { after, keyOf, parseSan, read, START, uciOf, type Chess, type NormalMove } from './chess.ts';
+import { tell } from './tell.ts';
 import { OPENINGS, type Opening, type Play } from './openings.ts';
 
 export interface Step { san: string; why?: string }
@@ -39,7 +40,7 @@ for (const opening of OPENINGS) for (const l of opening.lines) {
 }
 /** The position in which the move is due, and the move as it is written. */
 export const placeOf = (n: Node): Chess => n.path.reduce((p, m) => after(p, m), read(START));
-export const sayNode = (n: Node): string => say(placeOf(n), n.move);
+export const sayNode = (n: Node): string => tell(placeOf(n), n.move);
 const BY = new Map(NODES.map((n) => [n.id, n]));
 export const nodeById = (id: string): Node | undefined => BY.get(id);
 /** The move the player learns in a position, after the choice of openings. */

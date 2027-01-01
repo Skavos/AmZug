@@ -3,6 +3,7 @@ import { number } from '../core/review.ts';
 import { need } from '../core/bank.ts';
 import { NAME, type Motif } from '../core/why.ts';
 import { h, svg } from './dom.ts';
+import { MOTIF } from './signs.ts';
 
 const W = 360;
 /** How the game went, seen from the player. Above the middle is good. Marked are the places of the look back. */
@@ -29,5 +30,5 @@ export function motifs(s: Save): { m: Motif; at: number; n: number; right: numbe
 /** One row for each motif, the best at the top. Every row starts a round for it. */
 export function motifBars(s: Save, to: (m: Motif) => void): HTMLElement {
   const list = motifs(s).sort((a, b) => b.at - a.at), lo = Math.min(...list.map((x) => x.at)) - 60, hi = Math.max(...list.map((x) => x.at));
-  return h('div', { class: 'bars' }, list.map((x) => h('button', { class: 'bar-row', onclick: () => to(x.m), 'aria-label': `${NAME[x.m]}, ${Math.round(x.at / 10) * 10}. Üben` }, h('b', {}, NAME[x.m]), h('i', { style: `--w:${Math.round(((x.at - lo) / (hi - lo || 1)) * 100)}%` }), h('span', {}, String(Math.round(x.at / 10) * 10)))));
+  return h('div', { class: 'bars' }, list.map((x) => h('button', { class: 'bar-row', onclick: () => to(x.m), 'aria-label': `${NAME[x.m]}, ${Math.round(x.at / 10) * 10}. Üben` }, svg(MOTIF[x.m], 'motif'), h('b', {}, NAME[x.m]), h('i', { style: `--w:${Math.round(((x.at - lo) / (hi - lo || 1)) * 100)}%` }), h('span', {}, String(Math.round(x.at / 10) * 10)))));
 }

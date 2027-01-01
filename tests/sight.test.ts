@@ -23,7 +23,7 @@ const look = (p: Page, name: string): Promise<Look> => p.evaluate((name) => {
   const all = [...document.querySelectorAll('main *')].filter(seen), own = (e: Element): string => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent!.trim()).join(' ').trim();
   const texts = all.filter((e) => own(e) && !e.closest('svg')).map((e) => {
     const s = getComputedStyle(e), a = lum(rgba(s.color)), b = lum(ground(e)), r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect();
-    return { ...box(e), x: q.x, w: q.width, text: own(e), size: parseFloat(s.fontSize), ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), right: ['right', 'center'].includes(s.textAlign) || Boolean(e.closest('.go, .alt, .plain, .flaps, .tile, .info, .halt, .three, .departures small')) };
+    return { ...box(e), x: q.x, w: q.width, text: own(e), size: parseFloat(s.fontSize), ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), right: ['right', 'center'].includes(s.textAlign) || Boolean(e.closest('.go, .alt, .plain, .flaps, .tile, .info, .halt, .three, .departures small, .walk, .trade')) };
   });
   const taps = all.filter((e) => e.matches('button:not(:disabled), a, summary, textarea')).map((e) => ({ ...box(e), text: (e.getAttribute('aria-label') ?? e.textContent ?? '').trim(), board: Boolean(e.closest('.board')) }));
   return {
@@ -92,7 +92,10 @@ describe.runIf(HAS)('Blick und Ordnung', () => {
     for (const l of seen) { const z = [...new Set(l.texts.filter((t) => !/^[a-h1-8]$/.test(t.text)).map((t) => t.size))].sort((a, b) => b - a); expect(z.length, `${l.name}: ${z}`).toBeLessThanOrEqual(6); expect(z[0]! / z.at(-1)!, l.name).toBeGreaterThanOrEqual(1.35); }
   });
   // ---- Repetition ----
-  it('Wiederholung: Hauptaktionen sehen überall gleich aus und sind überall gleich breit', () => { expect(new Set(every().flatMap((l) => l.colours)).size).toBe(1); expect(new Set(seen.flatMap((l) => l.go.map((g) => Math.round(g.w)))).size).toBe(1); });
+  it('Wiederholung: Hauptaktionen sehen überall gleich aus und sind überall gleich breit', () => { expect(new Set(every().flatMap((l) => l.colours)).size).toBe(1); 
+    // Alone it fills the row, beside a second button it always has the same share of it.
+    const wide = (two: boolean): Set<number> => new Set(seen.filter((l) => l.taps.some((t) => l.go.some((g) => g.text !== t.text && Math.abs(g.y - t.y) < 4)) === two).flatMap((l) => l.go.map((g) => Math.round(g.w))));
+    expect(wide(false).size).toBe(1); expect(wide(true).size).toBe(1); for (const g of at('wrong').go) expect(g.w).toBeGreaterThan(at('wrong').taps.find((t) => t.text === 'Lösung zeigen')!.w); });
   it('Wiederholung: Brett und Meldung bleiben in jedem Zustand an derselben Stelle', () => { const f = board[0]!; for (const b of board) { expect(b.box, b.state).toEqual(f.box); expect(b.say.y, b.state).toBe(f.say.y); } });
   it('Wiederholung: Das Signal steht nur bei Fehlern auf Rot und nur nach einem guten Zug auf Grün', () => { expect(Object.fromEntries(board.map((b) => [b.state, b.signal]))).toEqual({ task: 'ruhe', wrong: 'halt', solution: 'ruhe', hint: 'ruhe', right: 'frei' }); });
   // ---- Alignment ----

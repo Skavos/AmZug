@@ -1,7 +1,9 @@
 import { after, makeSquare, moveOf, other, uciOf, type Chess, type Color, type Role, type Square } from '../core/chess.ts';
 import type { Mark } from '../core/marks.ts';
-import { h, still } from './dom.ts';
+import type { Sign } from '../core/steps.ts';
+import { h, still, svg } from './dom.ts';
 import { pieceSvg } from './pieces.ts';
+import { SIGN } from './signs.ts';
 import { touch } from './sound.ts';
 
 export type Light = 'hell' | 'rot' | 'gruen';
@@ -10,7 +12,7 @@ const NAMES: Record<Role, string> = { pawn: 'Bauer', knight: 'Springer', bishop:
 export const SLIDE = 170;
 
 /**
- * The board as part of the control panel: every square a tile, a move a track with lamps from tile to tile.
+ * The board as part of the control panel: every square a tile, and the tiles of the last move are lit.
  * Tap the piece, then the square, or drag. Nothing else on it can be touched.
  */
 export class Board {
@@ -18,6 +20,7 @@ export class Board {
   private readonly tiles: HTMLElement[] = [];
   private readonly layer = document.createElementNS(NS, 'svg');
   private readonly men = new Map<Square, HTMLElement>();
+  private badge: HTMLElement | null = null;
   private pos: Chess | null = null;
   private from: Square | null = null;
   private drag: { id: number; el: HTMLElement; x: number; y: number; moved: boolean; was: boolean } | null = null;
@@ -94,25 +97,23 @@ export class Board {
     const list = (c: Color): string => [...this.pos!.board[c]].map((sq) => `${NAMES[this.pos!.board.getRole(sq)!]} ${makeSquare(sq)}`).join(', ');
     this.el.setAttribute('aria-label', `Schachbrett. Weiß: ${list('white')}. Schwarz: ${list('black')}.`);
   }
-  /** Lights a move as a track. A knight's track has a bend. */
-  track(uci: string | null, light: Light = 'hell', keep = false): void {
-    if (!keep) this.layer.replaceChildren();
-    if (!uci) return;
-    const a = this.at(sqOf(uci.slice(0, 2))), b = this.at(sqOf(uci.slice(2, 4))), p = (q: { x: number; y: number }): string => `${q.x * 100 + 50} ${q.y * 100 + 50}`;
-    const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y), bend = dx + dy === 3 && dx && dy ? (dx > dy ? { x: b.x, y: a.y } : { x: a.x, y: b.y }) : null;
-    const d = bend ? `M${p(a)}Q${p(bend)} ${p(b)}` : `M${p(a)}L${p(b)}`;
-    for (const c of ['bed', `lamps ${light}`]) { const l = document.createElementNS(NS, 'path'); l.setAttribute('d', d); l.setAttribute('class', c); this.layer.append(l); }
-    for (const [q, r] of [[a, 11], [b, 17]] as const) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', String(q.x * 100 + 50)); c.setAttribute('cy', String(q.y * 100 + 50)); c.setAttribute('r', String(r)); c.setAttribute('class', `stop ${light}`); this.layer.append(c); }
+  /** Lights the two tiles of a move, where it came from and where it stands. Everything drawn for an earlier one goes. */
+  trace(uci: string | null, light: Light = 'hell'): void {
+    this.layer.replaceChildren(); this.badge?.remove(); this.badge = null;
+    const two = uci ? [sqOf(uci.slice(0, 2)), sqOf(uci.slice(2, 4))] : [];
+    this.tiles.forEach((t, sq) => { if (two.includes(sq)) t.dataset.lit = sq === two[1] ? `${light} to` : light; else delete t.dataset.lit; });
   }
-  /** The found move: the track turns green and a ring runs out from where it ends. */
-  good(uci: string): void {
-    this.track(uci, 'gruen');
-    if (still.matches) return;
-    const b = this.at(sqOf(uci.slice(2, 4))), c = document.createElementNS(NS, 'circle');
-    for (const [k, v] of Object.entries({ cx: b.x * 100 + 50, cy: b.y * 100 + 50, r: 58, class: 'gruen ring' })) c.setAttribute(k, String(v));
-    this.layer.append(c); setTimeout(() => c.remove(), 420);
+  /** A small sign at the corner of the square a move ends on: found, a serious mistake, strong, inaccurate. */
+  sign(uci: string, is: Sign): void {
+    const { x, y } = this.at(sqOf(uci.slice(2, 4))), el = svg(SIGN[is], `badge ${is}`);
+    el.style.left = `${(x + 1) * 12.5}%`; el.style.top = `${y * 12.5}%`;
+    // At the edge of the screen it stays inside.
+    if (x === 7) el.classList.add('edge');
+    this.badge?.remove(); this.badge = el; this.el.append(el);
   }
-  /** Shows what a sentence is about: thin lines to what is hit, a ring around it. Added to the track of the move. */
+  /** The found move. */
+  good(uci: string): void { this.trace(uci, 'gruen'); this.sign(uci, 'gut'); }
+  /** Shows what a sentence is about: thin lines to what is hit, a ring around it. */
   mark(list: readonly Mark[], light: Light = 'gruen'): void {
     const seen = new Set<Square>();
     list.forEach(({ from, at }, i) => {
@@ -205,7 +206,7 @@ export class Board {
     setTimeout(() => addEventListener('pointerdown', function off(e) { if (!box.contains(e.target as Node)) { box.remove(); removeEventListener('pointerdown', off, true); } }, true));
   }
   /** Plays a move from the shown position and lights it. */
-  go(uci: string, light: Light = 'hell'): Chess { const next = after(this.pos!, uci); this.set(next, uci); this.track(uci, light); return next; }
+  go(uci: string, light: Light = 'hell'): Chess { const next = after(this.pos!, uci); this.set(next, uci); this.trace(uci, light); return next; }
 }
 /** A small board to look at, for what comes next. It is a picture, not a page of its own. */
 export function mini(pos: Chess, side: Color): HTMLElement {

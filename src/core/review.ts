@@ -1,9 +1,10 @@
 import type { Chess } from 'chessops/chess';
-import { after, ending, fenOf, read, say, type Color } from './chess.ts';
+import { after, ending, fenOf, read, type Color } from './chess.ts';
 import type { Engines, Line } from './engines.ts';
 import { LOOK, merit, points, reproach, slip, suited } from './judge.ts';
 import type { Cause, Tally } from './aim.ts';
 import { SAME } from './scenes.ts';
+import type { Sign } from './steps.ts';
 import type { Motif } from './why.ts';
 
 /** A finished or running game. Everything the app keeps of it. */
@@ -29,6 +30,9 @@ export interface Moment {
   to: number;
   why: string;
   gain: string;
+  /** The better line, and how the mistake was used, each from its first move. */
+  line: string[];
+  reply: string[];
   motif: Motif | null;
   findable: number;
   /** Played much faster than the player's other moves. */
@@ -44,6 +48,8 @@ export interface Review {
   accuracy: { loss: number; moves: number };
   /** What the game showed besides its result. */
   tally: Tally;
+  /** Moves worth a sign, by the number of the half move. Few on purpose: a sign at every move would say nothing. */
+  signs: { n: number; is: Sign }[];
 }
 
 /** What the engine thinks of every position. Usually already there when the game ends, because it was collected on the way. */
@@ -65,6 +71,7 @@ export async function review(p: Play & { halts?: { n: number; cause: Cause }[] }
   const lossAt = (i: number): number => (v[i] && p.moves[i] === v[i]!.uci ? 0 : Math.max(0, curve[i]! - curve[i + 1]!));
   const limit = slip(strength), open = mine.filter((i) => curve[i]! > 8 && curve[i]! < 95), usual = median(p.times) ?? 0;
   const tally: Tally = { own: open.length, slips: {}, given: 0, taken: 0, clean: 0 };
+  const signs: Review['signs'] = [], near: { n: number; w: number }[] = [];
   let run = 0;
   for (const i of open) {
     // What the opponent gave away with the move before, as long as it still mattered.
@@ -72,7 +79,8 @@ export async function review(p: Play & { halts?: { n: number; cause: Cause }[] }
     // A mistake that Halt stopped was made all the same, though it is no longer among the moves.
     const stopped = p.halts?.find((x) => x.n === i);
     if (stopped) tally.slips[stopped.cause] = (tally.slips[stopped.cause] ?? 0) + 1;
-    if (gift >= limit) { tally.given++; if (!stopped && !slipped && lost <= gift / 2) tally.taken++; }
+    if (gift >= limit) { tally.given++; signs.push({ n: i - 1, is: 'fehler' }); if (!stopped && !slipped && lost <= gift / 2) { tally.taken++; signs.push({ n: i, is: 'stark' }); } }
+    if (slipped) signs.push({ n: i, is: 'fehler' }); else if (lost >= limit / 2) near.push({ n: i, w: lost });
     if (slipped) {
       const cause: Cause = gift >= limit && curve[i + 1]! >= curve[i - 1]! - SAME ? 'missed' : reproach(h[i]!, p.moves[i]!, v[i + 1] ?? null).cause ?? 'other';
       tally.slips[cause] = (tally.slips[cause] ?? 0) + 1;
@@ -90,10 +98,11 @@ export async function review(p: Play & { halts?: { n: number; cause: Cause }[] }
     // Nobody at this level sees it, and nothing can be said about it: showing it teaches nothing.
     if (a.good.includes(p.moves[i]!) || (a.findable < 0.08 && !why.text) || (!why.text && !gain.text)) continue;
     const t = p.times[mine.indexOf(i)];
-    found.push({ ply: i, played: p.moves[i]!, better: a.uci, good: a.good, loss: lossAt(i), from: curve[i]!, to: curve[i + 1]!, why: why.text, gain: gain.text, motif: gain.motif ?? why.motif, findable: a.findable, hasty: t !== undefined && t < 3 && usual > 5, turning: i === turning, w: w * (0.35 + Math.min(1, a.findable * 1.5)) });
+    found.push({ ply: i, played: p.moves[i]!, better: a.uci, good: a.good, loss: lossAt(i), from: curve[i]!, to: curve[i + 1]!, why: why.text, gain: gain.text, line: [...a.line.pv], reply: [...(v[i + 1]?.pv ?? [])], motif: gain.motif ?? why.motif, findable: a.findable, hasty: t !== undefined && t < 3 && usual > 5, turning: i === turning, w: w * (0.35 + Math.min(1, a.findable * 1.5)) });
   }
   const moments = found.sort((a, b) => b.w - a.w).slice(0, MOST).sort((a, b) => a.ply - b.ply).map(({ w: _, ...m }) => m);
-  return { curve, moments, tally, accuracy: { loss: open.length ? open.reduce((s, i) => s + Math.min(50, lossAt(i)), 0) / open.length : 0, moves: open.length } };
+  signs.push(...near.sort((a, b) => b.w - a.w).slice(0, MOST).map(({ n }) => ({ n, is: 'ungenau' as const })));
+  return { curve, moments, tally, signs: signs.sort((a, b) => a.n - b.n), accuracy: { loss: open.length ? open.reduce((s, i) => s + Math.min(50, lossAt(i)), 0) / open.length : 0, moves: open.length } };
 }
 export function median(xs: readonly number[]): number | null {
   if (!xs.length) return null;
@@ -102,4 +111,3 @@ export function median(xs: readonly number[]): number | null {
 }
 /** The number of a move as chess players count, such as `12.` or `12…` without the dots. */
 export const number = (ply: number): number => Math.floor(ply / 2) + 1;
-export const spoken = (h: readonly Chess[], ply: number, uci: string): string => say(h[ply]!, uci);

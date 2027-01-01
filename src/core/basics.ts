@@ -2,10 +2,11 @@ import { attacks } from 'chessops/attacks';
 import type { Board } from 'chessops/board';
 import type { Role, Square } from 'chessops/types';
 import type { Chess } from 'chessops/chess';
-import { after, makeSquare, moveOf, other, say, type Color } from './chess.ts';
+import { after, makeSquare, moveOf, other, type Color } from './chess.ts';
 import { attackers, between, capturesOn, exchange, loose, passed, VALUE } from './facts.ts';
 import { marks, type Mark } from './marks.ts';
-import { achieves, type Claim, DEIN, DEINEN, DER, EINEN, explain, list, type Motif, plain, up } from './why.ts';
+import { deed } from './tell.ts';
+import { achieves, type Claim, DEIN, DEINEN, DER, EINEN, explain, list, type Motif, up } from './why.ts';
 
 /**
  * The basics: small lessons in chapters. Every lesson is one idea that can be checked on the board. `see` looks whether a
@@ -39,10 +40,10 @@ const squares = (n: number): string => (n === 1 ? 'ein Feld' : `${NUMBER[n] ?? n
 const it = (r: Role): string => (r === 'queen' ? 'sie' : 'er');
 
 /** Everything a lesson needs to know about a move. */
-interface Look { pos: Chess; next: Chess; b: Board; from: Square; to: Square; role: Role; us: Color; them: Color; took: Role | null; move: string }
+interface Look { pos: Chess; next: Chess; b: Board; from: Square; to: Square; role: Role; us: Color; them: Color; took: Role | null }
 function look(pos: Chess, uci: string): Look {
   const { from, to } = moveOf(pos, uci), next = after(pos, uci), role = pos.board.getRole(from)!, taken = pos.board.get(to);
-  return { pos, next, b: next.board, from, to, role, us: pos.turn, them: other(pos.turn), took: taken && taken.color !== pos.turn ? taken.role : null, move: plain(say(pos, uci)) };
+  return { pos, next, b: next.board, from, to, role, us: pos.turn, them: other(pos.turn), took: taken && taken.color !== pos.turn ? taken.role : null };
 }
 /** The idea only counts when the piece can stay there. */
 const stays = (x: Look): boolean => exchange(x.next, x.to) === 0;
@@ -60,7 +61,7 @@ export const CHAPTERS: Chapter[] = [
     { id: 'wert', name: 'Was eine Figur wert ist', from: 400, rules: ['Ein Bauer zählt 1, Springer und Läufer 3, ein Turm 5, die Dame 9.', 'Zähl vor jedem Schlagen: Was bekommst du, was gibst du her?'],
       see: idea((x) => {
         if (!x.took || x.role === 'king' || x.role === 'pawn' || VALUE[x.took] - VALUE[x.role] < 2 || !capturesOn(x.next, x.to).length) return null;
-        return { text: `${x.move} gibt ${EINEN[x.role]} für ${EINEN[x.took]}. Das sind ${VALUE[x.role]} Punkte für ${VALUE[x.took]}.`, marks: [{ at: x.to }] };
+        return { text: `Du gibst ${EINEN[x.role]} für ${EINEN[x.took]}. Das sind ${VALUE[x.role]} Punkte für ${VALUE[x.took]}.`, marks: [{ at: x.to }] };
       }) },
     { id: 'gedeckt', name: 'Genug gedeckt?', from: 400, rules: ['Zähl, wie oft eine Figur angegriffen und wie oft sie gedeckt ist.', 'Sind es mehr Angreifer als Verteidiger, fehlt eine Deckung.', 'Weggehen oder den Angreifer schlagen hilft auch.'],
       see: idea((x) => {
@@ -69,7 +70,7 @@ export const CHAPTERS: Chapter[] = [
         const sq = loose(before, x.us).find((s) => s !== x.from && s !== x.to && exchange(x.next, s) === 0 && attacks(x.b.get(x.to)!, x.to, x.b.occupied).has(s) && !attacks(x.pos.board.get(x.from)!, x.from, x.pos.board.occupied).has(s));
         if (sq === undefined || loose(x.next, x.us).length) return null;
         const r = x.b.getRole(sq)!, a = attackers(x.b, sq, x.them).size(), d = attackers(x.b, sq, x.us).size();
-        return a ? { text: `${x.move} deckt ${DEINEN[r]} auf ${makeSquare(sq)}. ${up(it(r))} ist jetzt ${times(a)} angegriffen und ${times(d)} gedeckt.`, marks: [{ from: x.to, at: sq }] } : null;
+        return a ? { text: `${up(DEIN[x.role])} deckt ${DEINEN[r]} auf ${makeSquare(sq)}. ${up(DER[r])} ist jetzt ${times(a)} angegriffen und ${times(d)} gedeckt.`, marks: [{ from: x.to, at: sq }] } : null;
       }) },
     { id: 'ungedeckt', name: 'Ungedeckte Figuren schlagen', from: 400, rules: ['Sieh nach jedem Zug nach, welche Figur des Gegners niemand deckt.', 'Was niemand deckt, kannst du schlagen, ohne etwas herzugeben.', 'Oft ist es die Figur, die gerade gezogen hat, oder eine, die sie vorher gedeckt hat.'], see: trick('free', (c) => c.role !== 'pawn') },
     { id: 'spiel', name: 'Alle Figuren ins Spiel', from: 400, rules: ['Zuerst Springer und Läufer, dann die Rochade, dann die Türme.', 'Zieh am Anfang keine Figur zweimal, solange andere noch zu Hause stehen.', 'Die Dame wartet. Früh draußen wird sie nur angegriffen.'],
@@ -77,7 +78,7 @@ export const CHAPTERS: Chapter[] = [
         const home = (s: Square, r: Role): boolean => rank(s, x.us) === 0 && (r === 'knight' ? [1, 6] : [2, 5]).includes(file(s));
         if (x.pos.fullmoves > 12 || x.took || (x.role !== 'knight' && x.role !== 'bishop') || !home(x.from, x.role) || home(x.to, x.role) || !stays(x)) return null;
         const left = (['knight', 'bishop'] as const).reduce((n, r) => n + [...x.b[r].intersect(x.b[x.us])].filter((s) => home(s, r)).length, 0);
-        return { text: `${x.move} bringt ${DEINEN[x.role]} ins Spiel. ${left === 0 ? 'Jetzt sind alle Springer und Läufer draußen.' : left === 1 ? 'Von Springern und Läufern steht noch einer zu Hause.' : `Von Springern und Läufern stehen noch ${NUMBER[left]} zu Hause.`}`, marks: [{ at: x.to }] };
+        return { text: `${up(DEIN[x.role])} kommt ins Spiel. ${left === 0 ? 'Jetzt sind alle Springer und Läufer draußen.' : left === 1 ? 'Von Springern und Läufern steht noch einer zu Hause.' : `Von Springern und Läufern stehen noch ${NUMBER[left]} zu Hause.`}`, marks: [{ at: x.to }] };
       }) },
   ] },
   { id: 'motive', name: 'Motive', about: 'Muster, mit denen man Figuren gewinnt.', lessons: [
@@ -98,7 +99,7 @@ export const CHAPTERS: Chapter[] = [
       }) },
     { id: 'schaffen', name: 'Einen Freibauern schaffen', from: 700, rules: ['Wo du mehr Bauern hast als der Gegner, kann ein Freibauer entstehen.', 'Der Bauer ohne Gegenüber geht zuerst vor.', 'Oft hilft ein Tausch: Danach ist die Linie frei.'],
       see: idea((x) => (x.role !== 'pawn' || rank(x.to, x.us) > 6 || isPassed(x.pos.board, x.from, x.us) || !isPassed(x.b, x.to, x.us) || !stays(x) ? null
-        : { text: `Nach ${x.move} ist der Bauer auf ${makeSquare(x.to)} ein Freibauer. Vor ihm steht kein gegnerischer Bauer mehr, auch nicht daneben.`, marks: [{ from: x.to, at: x.to + ahead(x.us) * (7 - rank(x.to, x.us)) }] })) },
+        : { text: `Dein Bauer auf ${makeSquare(x.to)} ist jetzt ein Freibauer. Vor ihm steht kein gegnerischer Bauer mehr, auch nicht daneben.`, marks: [{ from: x.to, at: x.to + ahead(x.us) * (7 - rank(x.to, x.us)) }] })) },
     { id: 'aufhalten', name: 'Einen Freibauern aufhalten', from: 700, rules: ['Stell eine Figur direkt vor den Freibauern.', 'Am besten einen Springer: Er wirkt auch von dort nach allen Seiten.', 'Dame und Turm sind zum Bewachen eines Bauern zu schade.'],
       see: idea((x) => {
         const p = x.to + ahead(x.us);
@@ -113,7 +114,7 @@ export const CHAPTERS: Chapter[] = [
         const p = pawns(x.b, x.them).filter((s) => hit.has(s) && !was.has(s) && isAlone(x.b, s, x.them)).sort((a, b) => attackers(x.b, b, x.us).size() - attackers(x.b, a, x.us).size())[0];
         if (p === undefined) return null;
         const n = attackers(x.b, p, x.us).size();
-        return { text: `Der Bauer auf ${makeSquare(p)} hat keinen Nachbarn, der ihn decken könnte. ${n === 1 ? `${x.move} greift ihn an.` : `Mit ${x.move} greifst du ihn ${times(n)} an.`}`, marks: [{ from: x.to, at: p }] };
+        return { text: `Der Bauer auf ${makeSquare(p)} hat keinen Nachbarn, der ihn decken könnte. ${n === 1 ? `${up(DEIN[x.role])} greift ihn an.` : `Du greifst ihn jetzt ${times(n)} an.`}`, marks: [{ from: x.to, at: p }] };
       }) },
     { id: 'kette', name: 'Die Bauernkette angreifen', from: 1000, rules: ['In einer Kette deckt ein Bauer schräg den nächsten.', 'Greif den hintersten Bauern an. Ihn deckt kein anderer Bauer.', 'Fällt er, verlieren die vorderen ihren Halt.'],
       see: idea((x) => {
@@ -122,7 +123,7 @@ export const CHAPTERS: Chapter[] = [
           const by = (s: Square): Square[] => pawns(x.b, x.them).filter((p) => attacks({ role: 'pawn', color: x.them }, p, x.b.occupied).has(s));
           const front = [...attacks({ role: 'pawn', color: x.them }, q, x.b.occupied).intersect(x.b.pawn).intersect(x.b[x.them])].find((s) => by(s).length === 1);
           if (by(q).length || front === undefined) continue;
-          return { text: `${x.move} greift den Bauern auf ${makeSquare(q)} an. Er ist der einzige Bauer, der den auf ${makeSquare(front)} deckt.`, marks: [{ from: x.to, at: q }, { at: front }] };
+          return { text: `${up(DEIN[x.role])} greift den Bauern auf ${makeSquare(q)} an. Kein anderer Bauer deckt den Bauern auf ${makeSquare(front)}.`, marks: [{ from: x.to, at: q }, { at: front }] };
         }
         return null;
       }) },
@@ -185,7 +186,7 @@ export const CHAPTERS: Chapter[] = [
         const free = (b: Board): Square[] => [-1, 0, 1].map((d) => king + ahead(x.us) + d).filter((s) => Math.abs(file(s) - file(king)) <= 1 && !b[x.us].has(s) && attackers(b, s, x.them).isEmpty());
         if (free(x.pos.board).length || !x.b.rooksAndQueens().intersects(x.b[x.them])) return null;
         const f = free(x.b)[0];
-        return f === undefined ? null : { text: `Nach ${x.move} hat der König das Feld ${makeSquare(f)}. Vorher kam er von der Grundreihe nicht weg.`, marks: [{ from: king, at: f }] };
+        return f === undefined ? null : { text: `Jetzt hat dein König das Feld ${makeSquare(f)}. Vorher kam er von der Grundreihe nicht weg.`, marks: [{ from: king, at: f }] };
       }) },
     { id: 'mitte', name: 'Der König in der Mitte', from: 800, rules: ['Solange der König nicht rochiert hat, sind offene Linien in der Mitte gefährlich für ihn.', 'Stell Türme und Dame auf die Linie, auf der er steht.', 'Tausch Bauern in der Mitte, damit die Linien aufgehen.'],
       see: idea((x) => {
@@ -198,13 +199,13 @@ export const CHAPTERS: Chapter[] = [
         const king = x.b.kingOf(x.them)!; if (x.took || x.role === 'pawn' || x.role === 'king' || rank(king, x.them) > 1 || [3, 4].includes(file(king)) || !stays(x)) return null;
         const ring = attacks({ role: 'king', color: x.them }, king, x.b.occupied).with(king), aim = (b: Board): Square[] => [...b[x.us].diff(b.pawn).diff(b.king)].filter((s) => attacks(b.get(s)!, s, b.occupied).intersects(ring));
         const a = aim(x.pos.board).length, now = aim(x.b);
-        return now.length < 3 || now.length <= a || !now.includes(x.to) ? null : { text: `Nach ${x.move} zielen ${NUMBER[now.length]} deiner Figuren auf Felder am König. Vorher ${a === 1 ? 'war es eine' : `waren es ${a ? NUMBER[a] : 'null'}`}.`, marks: now.map((s) => ({ from: s, at: [...attacks(x.b.get(s)!, s, x.b.occupied).intersect(ring)].sort((p, q) => +(q === king) - +(p === king))[0]! })) };
+        return now.length < 3 || now.length <= a || !now.includes(x.to) ? null : { text: `Jetzt zielen ${NUMBER[now.length]} deiner Figuren auf Felder am König. Vorher ${a === 1 ? 'war es eine' : `waren es ${a ? NUMBER[a] : 'null'}`}.`, marks: now.map((s) => ({ from: s, at: [...attacks(x.b.get(s)!, s, x.b.occupied).intersect(ring)].sort((p, q) => +(q === king) - +(p === king))[0]! })) };
       }) },
     { id: 'helfer', name: 'Matt mit der Dame und einem Helfer', from: 400, rules: ['Die Dame geht direkt neben den König.', 'Eine zweite Figur deckt sie, dann kann der König sie nicht schlagen.', 'Such zuerst das Feld, auf das zwei deiner Figuren zielen.'],
       see: idea((x) => {
         if (x.role !== 'queen' || !x.next.isCheckmate()) return null;
         const king = x.b.kingOf(x.them)!, by = attackers(x.b, x.to, x.us).first();
-        return by === undefined || !attacks({ role: 'king', color: x.them }, king, x.b.occupied).has(x.to) ? null : { text: `${x.move} setzt matt. Der König kann die Dame nicht schlagen, weil ${DEIN[x.b.getRole(by)!]} auf ${makeSquare(by)} sie deckt.`, marks: [{ from: by, at: x.to }] };
+        return by === undefined || !attacks({ role: 'king', color: x.them }, king, x.b.occupied).has(x.to) ? null : { text: `Das ist matt. Der König kann die Dame nicht schlagen, weil ${DEIN[x.b.getRole(by)!]} auf ${makeSquare(by)} sie deckt.`, marks: [{ from: by, at: x.to }] };
       }) },
     { id: 'grundreihe', name: 'Matt auf der Grundreihe', from: 500, rules: ['Die Grundreihe ist die Reihe, auf der der König am Anfang steht.', 'Kann er wegen seiner eigenen Bauern nicht nach vorn, reicht dort ein Schach mit Turm oder Dame.', 'Achte darauf, ob noch jemand diese Reihe bewacht.'],
       see: idea((x) => {
@@ -218,7 +219,7 @@ export const CHAPTERS: Chapter[] = [
         const king = x.b.kingOf(x.them)!, ring = attacks({ role: 'king', color: x.them }, king, x.b.occupied), n = [...attackers(x.b, x.to, x.us)].find((s) => x.b.getRole(s) === 'knight');
         if (n === undefined || !ring.has(x.to)) return null;
         const f = [...ring.intersect(attacks({ role: 'knight', color: x.us }, n, x.b.occupied))].find((s) => s !== x.to && !x.b[x.them].has(s));
-        return f === undefined ? null : { text: `${x.move} setzt matt. Der Springer auf ${makeSquare(n)} deckt den Turm und nimmt dem König das Feld ${makeSquare(f)}.`, marks: [{ from: n, at: x.to }, { from: n, at: f }] };
+        return f === undefined ? null : { text: `Das ist matt. Der Springer auf ${makeSquare(n)} deckt den Turm und nimmt dem König das Feld ${makeSquare(f)}.`, marks: [{ from: n, at: x.to }, { from: n, at: f }] };
       }) },
   ] },
   { id: 'planen', name: 'Planen', about: 'Woran du vor einem Zug denken kannst.', lessons: [
@@ -227,7 +228,7 @@ export const CHAPTERS: Chapter[] = [
         const then = passed(x.pos); if (!then || !before || x.took || loose(x.next, x.us).length) return null;
         const sq = loose(then, x.us).find((s) => exchange(before, s) === 0); if (sq === undefined) return null;
         const take = capturesOn(then, sq)[0]!;
-        return { text: `Der Gegner drohte ${plain(say(then, take))}. Nach ${x.move} kann er nichts mehr einfach so schlagen.`, marks: [{ at: x.from === sq ? x.to : sq }] };
+        return { text: `Der Gegner wollte ${DEINEN[deed(then, take).took!]} auf ${makeSquare(deed(then, take).at)} schlagen. Jetzt kann er nichts mehr einfach so nehmen.`, marks: [{ at: x.from === sq ? x.to : sq }] };
       }) },
     { id: 'forcieren', name: 'Schach, Schlagen, Angreifen', from: 500, rules: ['Sieh dir vor jedem Zug zuerst alle Schachs an, dann alles, was du schlagen kannst.', 'Dann alles, was etwas angreift.', 'Auf solche Züge kann der Gegner am wenigsten frei antworten.'],
       see: (pos, line) => {

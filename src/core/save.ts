@@ -6,6 +6,7 @@ import { newRating, type Rating } from './rating.ts';
 import { newSkill, type Skill } from './skill.ts';
 import type { Play } from './openings.ts';
 import type { Play as Played } from './review.ts';
+import { SIGNS, type Sign } from './steps.ts';
 import { NAME, type Motif } from './why.ts';
 
 export const KEY = 'amzug';
@@ -13,7 +14,7 @@ export const FORMAT = 'amzug-spielstand';
 export type Ease = 'locker' | 'normal' | 'fordernd';
 
 /** A mistake from an own game, kept so it can be solved again. */
-export interface Own { fen: string; last: string | null; played: string; better: string; good: string[]; why: string; gain: string; motif: Motif | null; level: number; day: number; foe: string }
+export interface Own { fen: string; last: string | null; played: string; better: string; good: string[]; why: string; gain: string; /** The better line and the answer to the mistake, to look at move by move. Absent in older saves, and when they do not show what the sentence says. */ line?: string[]; reply?: string[]; motif: Motif | null; level: number; day: number; foe: string }
 /**
  * Something that comes back: `id` is `t:` and a task, `l:` and the trick of a missed task, `o:` and an opening move,
  * `m:` and an own mistake. `task` is the task itself, where it came from the supply and may be gone.
@@ -31,7 +32,7 @@ export type Kind = 'short' | 'practice' | 'rated';
 export const kindOf = (g: { rated: boolean; short?: Short }): Kind => (g.rated ? 'rated' : g.short ? 'short' : 'practice');
 /** What of the learned opening was played in a game: how many moves right, and the first one that was not. */
 export interface Book { right: number; missed?: { id: string; n: number } }
-export interface Game extends Played { /** The learned line the opponent went into. */ lead?: string; /** Half moves before which thinking was worth it, see `care.ts`. */ hard?: number[]; book?: Book; short?: Short; tally?: Tally; /** What was still there because a move was taken back after Halt. */ saved?: Role[]; /** Own moves that were taken back. */ back?: number; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
+export interface Game extends Played { /** The learned line the opponent went into. */ lead?: string; /** Half moves before which thinking was worth it, see `care.ts`. */ hard?: number[]; book?: Book; short?: Short; tally?: Tally; /** What was still there because a move was taken back after Halt. */ saved?: Role[]; /** Own moves that were taken back. */ back?: number; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[]; /** Moves worth a sign, by the number of the half move. */ signs?: { n: number; is: Sign }[] }
 /** A mistake taken back after Halt: the number of the half move and what kind it was. */
 export interface Stopped { n: number; cause: Cause }
 export interface Live extends Played { pending?: { end: string; score: number; at: number }; lead?: string; hard?: number[]; /** From when there were tips in games. Still read, no longer written. */ tips?: number[]; short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
@@ -86,6 +87,7 @@ export const fresh = (): Save => ({
 
 const isRecord = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const isLine = (x: unknown): x is string[] => Array.isArray(x) && x.every((m) => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(m));
 const belief = (x: unknown): boolean => isRecord(x) && num(x.m) && num(x.v) && x.v >= 0;
 function playable(g: Live): boolean {
   if (!STATIONS.some(x => x.id === g.foe) || !['white', 'black'].includes(g.side)) return false;
@@ -118,6 +120,7 @@ export function read(text: string | null): Save | null {
   if (!belief(s.skill.traps)) delete s.skill.traps;
   s.cards = keep<Card>(s.cards, (c) => isRecord(c) && isSlip(c.slip) && (c.task === undefined || typeof c.task === 'string') && (!c.own || (Array.isArray(c.own.good) && typeof c.own.fen === 'string')));
   for (const card of Object.values(s.cards)) {
+    for (const k of ['line', 'reply'] as const) if (card.own?.[k] !== undefined && !isLine(card.own[k])) delete card.own[k];
     const x = card.transfer;
     if (x !== undefined && (!card.own?.motif || !isRecord(x) || !['chance', 'trap', 'done'].includes(x.step) || !Number.isSafeInteger(x.due))) delete card.transfer;
   }
@@ -136,6 +139,7 @@ export function read(text: string | null): Save | null {
   s.reached = s.reached.filter((x) => isRecord(x) && CAUSES.includes(x.cause) && num(x.before) && num(x.after));
   s.games = s.games.map((g) => { if (!g.tally || (isRecord(g.tally) && isRecord(g.tally.slips) && num(g.tally.own) && num(g.tally.clean) && num(g.tally.given) && num(g.tally.taken))) return g; const { tally: _, ...rest } = g; return rest; });
   s.games = s.games.map((g) => { if (g.hard === undefined || (Array.isArray(g.hard) && g.hard.every(num))) return g; const { hard: _, ...rest } = g; return rest; });
+  s.games = s.games.map((g) => { if (g.signs === undefined || (Array.isArray(g.signs) && g.signs.every((x: unknown) => isRecord(x) && num(x.n) && SIGNS.includes(x.is as Sign)))) return g; const { signs: _, ...rest } = g; return rest; });
   if (isRecord(s.live) && s.live.hard !== undefined && !(Array.isArray(s.live.hard) && s.live.hard.every(num))) s.live = { ...s.live, hard: [] };
   if (isRecord(s.live) && s.live.tips !== undefined && !(Array.isArray(s.live.tips) && s.live.tips.every(num))) s.live = { ...s.live, tips: [] };
   if (!isRecord(s.live) || !Array.isArray(s.live.moves) || !Array.isArray(s.live.times) || !num(s.live.strength) || !playable(s.live)) s.live = null;
@@ -155,5 +159,5 @@ export function trim(s: Save, now: number): Save {
   const day = dayOf(now), seen = Object.entries(s.seen).filter(([, d]) => day - d < 400);
   // An own mistake that was found often enough still counts for the weak points for a while.
   const cards = Object.entries(s.cards).filter(([, c]) => !(c.own && times(c.slip) >= OWN && day - c.own.day > 60));
-  return { ...s, games: s.games.slice(-KEEP_GAMES).map((g, i, all) => { if (i >= all.length - KEEP_LOOKS || !g.curve) return g; const { curve: _, stops: __, ...rest } = g; return rest; }), done: s.done.slice(-KEEP_DONE), days: s.days.slice(-400), seen: Object.fromEntries(seen), cards: Object.fromEntries(cards) };
+  return { ...s, games: s.games.slice(-KEEP_GAMES).map((g, i, all) => { if (i >= all.length - KEEP_LOOKS || !g.curve) return g; const { curve: _, stops: __, signs: ___, ...rest } = g; return rest; }), done: s.done.slice(-KEEP_DONE), days: s.days.slice(-400), seen: Object.fromEntries(seen), cards: Object.fromEntries(cards) };
 }

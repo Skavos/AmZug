@@ -1,5 +1,5 @@
 import type { Chess } from 'chessops/chess';
-import { after, ending, fenOf, say } from './chess.ts';
+import { after, ending, fenOf } from './chess.ts';
 import type { Engines, Line } from './engines.ts';
 import { blame, explain, fails, type Said } from './why.ts';
 import { cpOf, win } from './win.ts';
@@ -62,9 +62,7 @@ export async function suited(h: readonly Chess[], strength: number, e: Engines, 
 
 /** Why this move was a mistake, in one or two sentences. Empty when nothing certain can be said. */
 export function reproach(pos: Chess, uci: string, reply: Line | null): Said {
-  if (!reply) return { motif: null, text: '', cause: 'other', costs: null };
-  const next = after(pos, uci);
-  return blame(fails(pos, uci, reply.pv, reply.mate), say(next, reply.uci));
+  return blame(reply ? fails(pos, uci, reply.pv, reply.mate) : []);
 }
 /** What a strong move achieves. */
 export const merit = (pos: Chess, l: Pick<Line, 'pv' | 'mate'>): Said => explain(pos, l.pv, l.mate);

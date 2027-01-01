@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STATIONS } from '../src/core/foes.ts';
+import { SIGNS } from '../src/core/tell.ts';
 import { MEANS, NAME } from '../src/core/why.ts';
 import { STUDIES } from '../src/ui/studies.ts';
 
@@ -27,7 +28,7 @@ const PLAIN = /\b(?:Super|Klasse|Toll|Prima|Bravo|Schade)\b|Weiter so|Leider|Oh 
 /** What texts from a machine sound like: grand words, promises, rows of three. */
 const HOLLOW = /nahtlos|mühelos|kinderleicht|entdecke|tauch\w* ein|nächste[ns]? (?:Level|Stufe)|maßgeschneidert|personalisiert|individuell|optimal|perfekt|ganzheitlich|\bReise\b|entfessel|revolution|innovativ|smart\b|intelligent|\bKI\b|künstliche|einzigartig|spannend|Herausforderung|meister(?:e|n) |Potenzial|gemeinsam|Geheimnis|mehr als nur|nicht nur|[Ee]gal ob|[Ll]ass uns|[Bb]ereit\?|Willkommen|Tipps und Tricks|effektiv|effizient|nachhaltig|Erlebnis|Fähigkeiten|Fortschritte|auf Kurs|[Kk]ein\w* [^,.]+, kein\w* [^,.]+, /i;
 /** Every button. The same word always does the same, and a new one is a decision. */
-const BUTTONS = ['8 gemischte Aufgaben', 'Antwort zeigen', 'Aufgeben', 'Beenden', 'Beispiel zeigen', 'Damit spielen', 'Datei wählen', 'Einfügen', 'Einstufung fortsetzen', 'Figur zeigen', 'Genug für jetzt', 'Gleich damit spielen', 'Jetzt du', 'Kopieren', 'Kurzpartie, 4 Min.', 'Laden', 'Lektion starten', 'Lernen', 'Nächste Lektion', 'Los', 'Lösung zeigen', 'Neu beginnen', 'Noch einmal', 'Nächste Regel', 'Partie fortsetzen', 'Regel zeigen', 'Remis anbieten', 'Rückblick', 'Rückgängig', 'Tipp', 'Trotzdem spielen', 'Weiter', 'Weiter üben', 'Weiterspielen', 'Wie es weitergeht', 'Zu Ende spielen', 'Zug zeigen', 'Zum Ergebnis', 'Zurück', 'Zurücknehmen'];
+const BUTTONS = ['8 gemischte Aufgaben', 'Antwort zeigen', 'Aufgeben', 'Beenden', 'Beispiel zeigen', 'Damit spielen', 'Datei wählen', 'Einfügen', 'Einstufung fortsetzen', 'Figur zeigen', 'Genug für jetzt', 'Gleich damit spielen', 'Jetzt du', 'Kopieren', 'Kurzpartie, 4 Min.', 'Laden', 'Lektion starten', 'Lernen', 'Nächste Lektion', 'Los', 'Lösung zeigen', 'Neu beginnen', 'Noch einmal', 'Nächste Regel', 'Partie ansehen', 'Partie fortsetzen', 'Regel zeigen', 'Remis anbieten', 'Rückblick', 'Rückgängig', 'Tipp', 'Trotzdem spielen', 'Weiter', 'Weiter üben', 'Weiterspielen', 'Zu Ende spielen', 'Zug zeigen', 'Zum Ergebnis', 'Zurück', 'Zurücknehmen'];
 /** Words of this app, and the sentence that says what is meant where they come up first. */
 const MEANT: [string, RegExp][] = [
   ['Halt', /Bei groben Fehlern sagt die App „Halt“/], ['Vorsatz', /Gegen deinen häufigsten Fehler/], ['Wertungspartie', /ohne Hilfe\. Zählt für Spielstärke/], ['Übungspartie', /dann kannst du den Zug zurücknehmen/], ['Kurzpartie', /Züge aus der Mitte einer Partie/],
@@ -38,6 +39,8 @@ describe('Texte', () => {
   it('werden überhaupt gefunden', () => { expect(texts.length).toBeGreaterThan(200); expect(texts.some((x) => x.t === 'Lösung zeigen')).toBe(true); });
   it.each(ONE_WORD)('nirgends %s, es heißt „%s“', (bad) => { expect(texts.filter((x) => bad.test(x.t) && !/^(fork|pin)$/.test(x.t)).map((x) => `${x.file}: ${x.t}`)).toEqual([]); });
   it('keine Zeichen statt Wörtern', () => { expect(texts.filter((x) => /[→…·–—≈✓]|\.\.\./.test(x.t)).map((x) => `${x.file}: ${x.t}`)).toEqual([]); });
+  // Moves are told in words or shown as pieces. The openings are written down in signs for the app, before the colon.
+  it('kein Zug in Zeichen wie Sxe6', () => { expect(texts.flatMap((x) => x.t.split(' | ').map((t) => t.replace(/^[a-hKNBRQO][\w+=-]{1,6}(?:: |$)/, '')).filter((t) => SIGNS.test(t)).map((t) => `${x.file}: ${t}`))).toEqual([]); });
   it('weder Lob noch Tadel noch Druck', () => { expect(texts.filter((x) => PLAIN.test(x.t) && x.file !== 'foes.ts').map((x) => `${x.file}: ${x.t}`)).toEqual([]); });
   it('nichts zählt Tage am Stück, erinnert oder verkauft', () => { expect(texts.filter((x) => /Serie|am Stück|in Folge|Streak|Erinnerung|täglich|Tagesziel|Punkte gesammelt|Münze|kaufen|Premium/i.test(x.t) && x.file !== 'studies.ts').map((x) => `${x.file}: ${x.t}`)).toEqual([]); });
   it('keine hohlen Wörter', () => { expect(texts.filter((x) => HOLLOW.test(x.t) && x.file !== 'studies.ts').map((x) => `${x.file}: ${x.t}`)).toEqual([]); expect(HOLLOW.test('Tauche ein in dein persönliches Schacherlebnis') && HOLLOW.test('Kein Stress, kein Druck, nur Schach')).toBe(true); });

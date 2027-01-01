@@ -2,8 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { Chess as Other, type Color as C, type PieceSymbol, type Square as Sq } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { unpack } from '../src/core/bank.ts';
-import { after, fenOf, makeSquare, read, say, type Role } from '../src/core/chess.ts';
+import { after, fenOf, makeSquare, read, type Role } from '../src/core/chess.ts';
+import { refutation, solution } from '../src/core/steps.ts';
 import { achieves, blame, explain, fails, later, warn, type Claim } from '../src/core/why.ts';
+import { replay, untrue } from './told.ts';
 
 /**
  * Everything the app says about a move is checked here with another chess library that knows nothing of ours.
@@ -15,7 +17,6 @@ const flip = (c: C): C => (c === 'w' ? 'b' : 'w'), sq = (s: number): Sq => makeS
 const go = (g: Other, uci: string): void => { g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci[4] ? { promotion: uci[4] } : {}) }); };
 const count = (g: Other, c: C): number => g.board().flat().reduce((s, x) => s + (x ? (x.color === c ? 1 : -1) * V[x.type] : 0), 0);
 const isAt = (g: Other, s: Sq, r: Role, c: C): boolean => { const p = g.get(s); return p?.type === P[r] && p.color === c; };
-const isRole = (g: Other, s: Sq, r: PieceSymbol, c: C): boolean => { const p = g.get(s); return p?.type === r && p.color === c; };
 const takes = (g: Other, s: Sq): boolean => g.moves({ verbose: true }).some((m) => m.to === s && m.captured);
 /** The same position with the other side to move. */
 const passed = (g: Other): Other | null => { const f = g.fen().split(' '); f[1] = flip(g.turn()); f[3] = '-'; try { return new Other(f.join(' ')); } catch { return null; } };
@@ -106,37 +107,24 @@ describe('Was die App über Züge sagt, stimmt', { timeout: 400_000 }, () => {
     expect(bad).toEqual([]);
   });
   it('jeder Satz passt zum Brett: Züge gibt es wirklich, Figuren stehen auf ihrem Feld und gehören dem, der genannt wird', () => {
-    const ROLE: Record<string, PieceSymbol> = { Bauer: 'p', Bauern: 'p', Springer: 'n', Läufer: 'b', Turm: 'r', Dame: 'q', König: 'k' }, LETTER: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D', K: 'K' };
-    const bad: string[] = []; let named = 0, moves = 0, bare = 0;
+    const bad: string[] = []; let pieces = 0, moves = 0, bare = 0;
     for (const t of tasks) {
-      const pos = after(read(t.fen), t.line[0]!), mine = pos.turn[0] as C, trap = t.kind === 'trap', line = t.line.slice(1);
-      const said = trap ? blame(fails(pos, line[0]!, line.slice(1)), say(after(pos, line[0]!), line[1]!)).text : explain(pos, line).text;
-      const warned = trap ? warn(fails(pos, line[0]!, line.slice(1)), say(pos, line[0]!), say(after(pos, line[0]!), line[1]!)) : '';
-      if (/^Du gewinnst/.test(said)) bare++;
-      // Every position of the line with the move that leads on, as the other library writes it.
-      const g = new Other(fenOf(pos)), steps: { san: string; was: Other; is: Other }[] = [];
-      for (const u of line) { const was = new Other(g.fen()); go(g, u); steps.push({ san: g.history().at(-1)!.replace(/[NBRQ]/g, (x) => LETTER[x]!).replace(/[+#]/g, ''), was, is: new Other(g.fen()) }); }
-      for (const text of [said, warned]) for (const sentence of text.split(/(?<=\.) /).filter(Boolean)) {
-        const sans = [...sentence.matchAll(/(?<![\wäöüß])(?:O-O(?:-O)?|[SLTDK]?[a-h]?[1-8]?x?[a-h][1-8](?:=[SLTD])?)(?![\w])/g)].filter((m) => !/(?:auf|Auf) $/.test(sentence.slice(0, m.index))).map((m) => m[0]);
-        const at = sans.map((m) => steps.findIndex((x) => x.san === m));
-        moves += sans.length;
-        if (at.includes(-1)) { bad.push(`${t.id} ${sentence}: den Zug gibt es nicht`); continue; }
-        // A move can come twice in a line, then either of them may be meant.
-          const near = (at.length ? steps.filter((x) => x.san === sans[0]) : steps.slice(0, 2)).flatMap((x) => [x.was, x.is]);
-        for (const m of sentence.matchAll(/(dein(?:en?)?|de[rn]|die) (Bauern?|Springer|Läufer|Turm|Dame|König)\b(?: auf ([a-h][1-8]))?/gi)) {
-          const own = /^dein/i.test(m[1]!) ? mine : flip(mine), role = ROLE[m[2]!]!, on = m[3] as Sq | undefined; named++;
-          if (!near.some((b) => (on ? isRole(b, on, role, own) : b.board().flat().some((x) => x?.type === role && x.color === own)))) bad.push(`${t.id} ${sentence}: ${m[0]}`);
-        }
-      }
+      const pos = after(read(t.fen), t.line[0]!), mine = pos.turn[0] as C, trap = t.kind === 'trap', line = t.line.slice(1), all = replay(fenOf(pos), line);
+      const look = (text: string, at: number): void => { const x = untrue(text, all, at, mine); pieces += x.pieces; moves += x.moves; for (const w of x.bad) bad.push(`${t.id} ${fenOf(pos)} ${line.join(' ')} Zug ${at + 1}: ${w}`); };
+      const walk = trap ? refutation(pos, line[0]!, line.slice(1)) : solution(pos, line, line.length);
+      walk.steps.forEach((s, i) => look(s.text, i));
+      if (!walk.steps[trap ? 1 : 0]!.text || (!walk.loot && !walk.motif)) bare++;
+      look((trap ? blame(fails(pos, line[0]!, line.slice(1))) : explain(pos, line)).text, trap ? 1 : 0);
+      if (trap) look(warn(pos, line).text, 0);
     }
     expect(bad.slice(0, 12)).toEqual([]);
-    expect(named).toBeGreaterThan(5000 / parts); expect(moves).toBeGreaterThan(5000 / parts);
+    expect(pieces).toBeGreaterThan(5000 / parts); expect(moves).toBeGreaterThan(5000 / parts);
     // Only a few tasks where nothing but the result can be said for certain.
     expect(bare / tasks.length).toBeLessThan(0.05);
   });
   it('jede Aufgabe hat einen Satz, ohne Reste von Platzhaltern', () => {
     for (const t of tasks) {
-      const pos = after(read(t.fen), t.line[0]!), s = t.kind === 'chance' ? explain(pos, t.line.slice(1)) : blame(fails(pos, t.line[1]!, t.line.slice(2)), 'Dxh7#');
+      const pos = after(read(t.fen), t.line[0]!), s = t.kind === 'chance' ? explain(pos, t.line.slice(1)) : blame(fails(pos, t.line[1]!, t.line.slice(2)));
       expect(s.text.length, t.id).toBeGreaterThan(8);
       expect(s.text).not.toMatch(/undefined|null|NaN| {2}/);
       expect(s.text.split(/(?<=[.!?]) /).length, s.text).toBeLessThanOrEqual(3);

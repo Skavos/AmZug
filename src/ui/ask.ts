@@ -1,11 +1,13 @@
 import type { Seen } from '../core/basics.ts';
-import { after, other, read, say, type Chess } from '../core/chess.ts';
-import { GOOD, judge, reproach } from '../core/judge.ts';
+import { after, isLegal, read, type Chess } from '../core/chess.ts';
+import { GOOD, judge } from '../core/judge.ts';
 import { marks } from '../core/marks.ts';
 import { quizOf, type Item, type Try } from '../core/plan.ts';
-import { blame, explain, fails, glance, MEANS, NAME, warn, type Claim } from '../core/why.ts';
+import { apart, refutation, single, solution, type Step, type Walk } from '../core/steps.ts';
+import { tell } from '../core/tell.ts';
+import { explain, glance, MEANS, NAME, warn } from '../core/why.ts';
 import { wait } from './bits.ts';
-import type { Desk } from './desk.ts';
+import type { Desk, Head, Shown } from './desk.ts';
 import { sqOf } from './board.ts';
 import { engines } from './engines.ts';
 import { sound } from './sound.ts';
@@ -17,27 +19,48 @@ const lineOf = (it: Item): string[] => (it.k === 'task' && it.task.kind === 'cha
 const seen = (it: Item & { k: 'basic' }, pos: Chess, uci: string): Seen | null => it.lesson.see(pos, uci === it.place.line[0] ? it.place.line : [uci], read(it.place.fen));
 const needOf = (it: Item): number => (it.k === 'task' ? it.task.need : 1);
 
-interface Judged { right: boolean; text: string; reply: string | null; still: boolean; /** What the text is about, to be drawn once the reply is on the board. */ about?: Claim[] }
+/** `line` is how the opponent answers a mistake, `still` that nothing was lost by it. */
+interface Judged { right: boolean; line: readonly string[]; mate: number | null; still: boolean }
+const RIGHT: Judged = { right: true, line: [], mate: null, still: true };
 async function check(it: Item, pos: Chess, uci: string, step: number): Promise<Judged | null> {
-  const line = lineOf(it), q = quizOf(it), wanted = it.k === 'task' && it.task.kind === 'chance' ? [line[step * 2]!] : q.good, next = after(pos, uci);
-  if (wanted.includes(uci) || next.isCheckmate()) return { right: true, text: '', reply: null, still: true };
+  const wanted = it.k === 'task' && it.task.kind === 'chance' ? [lineOf(it)[step * 2]!] : quizOf(it).good;
+  if (wanted.includes(uci) || after(pos, uci).isCheckmate()) return RIGHT;
   // The tempting move of a trap was looked at in advance.
-  if (it.k === 'task' && it.task.kind === 'trap' && uci === it.task.line[1]) { const said = blame(fails(pos, uci, it.task.line.slice(2)), say(next, it.task.line[2]!)); return { right: false, reply: it.task.line[2]!, still: false, text: said.text, ...(said.about ? { about: said.about } : {}) }; }
+  if (it.k === 'task' && it.task.kind === 'trap' && uci === it.task.line[1]) return { right: false, line: it.task.line.slice(2), mate: null, still: false };
   try {
     const v = await judge(pos, uci, engines);
-    if (v.loss < GOOD) return { right: true, text: it.k === 'opening' ? `Geht auch. In deiner Eröffnung kommt hier ${say(pos, q.show)}.` : '', reply: null, still: true };
-    const said = reproach(pos, uci, v.reply), ok = v.after >= 48;
-    return { right: false, reply: said.text ? v.reply?.uci ?? null : null, still: ok, ...(said.about ? { about: said.about } : {}), text: said.text || (ok ? 'Du verlierst nichts, aber es gibt einen stärkeren Zug.' : 'Danach steht der Gegner besser.') };
+    return v.loss < GOOD ? RIGHT : { right: false, line: v.reply?.pv ?? [], mate: v.reply?.mate ?? null, still: v.after >= 48 };
   } catch { return null; }
 }
-/** What there is to say about the solution. */
-function lesson(it: Item, pos: Chess): string {
-  if (it.k === 'opening') return it.node.why;
-  if (it.k === 'own') return [it.own.gain, `In der Partie gegen ${foeName(it.own.foe)} kam ${say(pos, it.own.played)}.${it.own.gain ? '' : ` ${it.own.why}`}`].filter(Boolean).join(' ');
-  if (it.k === 'basic') return seen(it, pos, it.place.line[0]!)?.text ?? '';
-  if (it.task.kind === 'chance') return explain(pos, it.task.line.slice(1)).text;
-  const lure = it.task.line[1]!;
-  return warn(fails(pos, lure, it.task.line.slice(2)), say(pos, lure), say(after(pos, lure), it.task.line[2]!));
+
+// ---- What there is to look at afterwards ----
+const under = (steps: readonly Step[], h: Head): Shown[] => steps.map((s) => ({ ...s, ...h }));
+/** A mistake and its answer, in the red of the opponent. */
+function wrong(w: Walk, h: Head): Shown[] { return under(w.steps, { ...h, trade: w.loot ? { loot: w.loot, mine: false } : null }).map((s, i) => (i % 2 ? { ...s, light: 'rot' } : s)); }
+const TRAP: Head = { head: 'Die Falle', mark: 'fehler' };
+/** The own mistake right after it was made. Without a certain reason only the move itself is shown. */
+function missed(pos: Chess, uci: string, j: Judged): Shown[] {
+  const w = refutation(pos, uci, j.line, j.mate), h: Head = j.still ? { head: 'Da geht mehr', mark: 'ungenau' } : { head: 'Noch nicht', mark: 'fehler' }, steps = wrong(w, h);
+  if (j.still) steps[0]!.sign = 'ungenau';
+  return w.sure ? steps : [{ ...steps[0]!, text: j.still ? 'Du verlierst nichts, aber es gibt einen stärkeren Zug.' : 'Danach steht der Gegner besser.' }];
+}
+/** The solution with its reason at every move, and where it helps the way that goes wrong behind it. */
+function shown(it: Item, start: Chess): Shown[] {
+  const q = quizOf(it), good = (text: string, drawn: Step['marks'] = []): Step => single(start, q.show, q.side, text, 'gut', drawn), fine: Head = { head: 'Die Lösung', mark: 'gut' };
+  if (it.k === 'opening') return under([good(it.node.why)], { head: tell(start, q.show), mark: 'gut' });
+  if (it.k === 'basic') { const s = seen(it, start, q.show); return under([good(s?.text ?? '', s?.marks)], fine); }
+  if (it.k === 'own') {
+    const o = it.own, was = `Gegen ${foeName(o.foe)} hast du gespielt: ${tell(start, o.played)}.`, line = o.line && isLegal(start, o.line[0] ?? '') ? solution(start, o.line) : null;
+    const h: Head = { head: o.motif && o.gain ? NAME[o.motif] : 'Die Lösung', mark: (o.gain && o.motif) || 'gut', trade: line?.loot ? { loot: line.loot, mine: true } : null };
+    const own = line ? line.steps.map((s, i) => (i ? s : { ...s, sign: 'gut' as const })) : [good(o.gain || `${was} ${o.why}`)];
+    if (!isLegal(start, o.played)) return under(own, h);
+    const back = refutation(start, o.played, o.reply ?? []), slip = wrong(back, { head: 'In der Partie', mark: 'fehler' });
+    slip[0]!.text = o.reply ? was : `${was} ${o.why}`.trim();
+    return [...under(own, h), ...apart(slip) as Shown[]];
+  }
+  if (it.task.kind === 'trap') return [...under([good(warn(start, it.task.line.slice(1)).text)], fine), ...apart(wrong(refutation(start, it.task.line[1]!, it.task.line.slice(2)), TRAP)) as Shown[]];
+  const line = it.task.line.slice(1), w = solution(start, line, it.task.need * 2 - 1);
+  return under(w.steps.map((s, i) => (s.own && i < it.task.need * 2 - 1 ? { ...s, sign: 'gut' as const } : s)), { head: w.motif ? NAME[w.motif] : 'Die Lösung', mark: w.motif ?? 'gut', trade: w.loot ? { loot: w.loot, mine: true } : null });
 }
 function hint(it: Item): string {
   if (it.k === 'own') return 'Eine Stelle aus einer deiner Partien.';
@@ -53,9 +76,9 @@ export async function ask(d: Desk, it: Item, heard: (attempt: Try) => void = () 
   // Lets tools/walk.mjs solve tasks like a person who knows the answer.
   if (import.meta.env.DEV) Object.assign(window, { quiz: { it, q, line } });
   d.turn(q.side);
-  d.board.track(null); d.board.glow([]);
+  d.clear();
   d.board.set(home);
-  d.say(toMove(q.side));
+  d.say(toMove(q.side), '', 'ruhe', q.side);
   d.put([], () => undefined);
   if (q.last) { await wait(550); d.board.go(q.last); sound('zug'); }
   const start = d.board.position!, t0 = performance.now();
@@ -69,7 +92,7 @@ export async function ask(d: Desk, it: Item, heard: (attempt: Try) => void = () 
       const x = await d.move({ is: tips ? 'zeig' : 'tipp', label: tips ? 'Figur zeigen' : 'Tipp', kind: 'plain' });
       if ('uci' in x) { got = x.uci; break; }
       if (first === null) helped = true;
-      if (!tips++) d.say(toMove(q.side), hint(it)); else { d.board.glow([sqOf((it.k === 'task' && it.task.kind === 'trap' ? q.show : line[step * 2]!).slice(0, 2))]); d.say(toMove(q.side), 'Mit dieser Figur.'); d.put([], () => undefined); const y = await d.move(); if ('uci' in y) got = y.uci; }
+      if (!tips++) d.say(toMove(q.side), hint(it), 'ruhe', q.side); else { d.board.glow([sqOf((it.k === 'task' && it.task.kind === 'trap' ? q.show : line[step * 2]!).slice(0, 2))]); d.say(toMove(q.side), 'Mit dieser Figur.', 'ruhe', q.side); d.put([], () => undefined); const y = await d.move(); if ('uci' in y) got = y.uci; }
     }
     // Waiting for the engine or retrying a failed search is not thinking time.
     if (first === null) seconds = (performance.now() - t0) / 1000;
@@ -91,95 +114,70 @@ export async function ask(d: Desk, it: Item, heard: (attempt: Try) => void = () 
       if (++step < need && !alternative) {
         // The reason belongs to the move that is on the board right now, not to the end of the line.
         const see = glance(pos, line.slice(step * 2 - 2));
-        d.board.good(uci); d.board.mark(marks(see.about!, d.board.position!, q.side)); d.say('Richtig, weiter', see.text, 'frei'); sound('halb');
-        await wait(see.about!.length ? 1100 : 500); d.board.go(line[step * 2 - 1]!); sound('zug');
+        d.board.good(uci); d.board.mark(marks(see.about, d.board.position!, q.side)); d.say('Richtig, weiter', see.text, 'frei', 'gut'); sound('halb');
+        await wait(see.about.length ? 1100 : 500); d.board.go(line[step * 2 - 1]!); sound('zug');
         continue;
       }
-      settle(true, alternative); d.board.good(uci);
-      if (it.k === 'basic') {
-        // Another good move may carry out the same idea. If not, the one that was meant is named.
-        const own = seen(it, pos, uci), show = say(pos, q.show);
-        if (own) d.board.mark(own.marks, 'gruen');
-        d.say('Richtig', own ? own.text : `Geht auch. Gemeint war ${show}.`, 'frei'); sound('frei');
-        await tail(d, alternative ? [] : line.slice(need * 2 - 1));
-        return { right: first!, helped, seconds };
-      }
-      // A different good move can leave a completely different board. Never replay the book line on it.
-      const mate = d.board.position!.isCheckmate();
-      const reason = !alternative ? lesson(it, start) : mate ? explain(pos, [uci]).text : j.text || say(pos, uci);
-      if (alternative && mate) d.board.mark(marks(glance(pos, [uci]).about!, d.board.position!, q.side));
-      else if (!alternative && it.k === 'task' && it.task.kind === 'chance') d.board.mark(marks(glance(pos, line.slice(need * 2 - 2)).about!, d.board.position!, q.side));
+      settle(true, alternative);
       // What once went wrong and now works is progress, and nobody sees it unless it is said.
       const past = !first || helped || it.k !== 'task' ? '' : it.back ? 'Beim letzten Mal ging das noch schief.' : it.like ? 'Eine ähnliche Stellung ging früher noch schief.' : '';
-      d.say('Richtig', [past, reason].filter(Boolean).join(' '), 'frei'); sound('frei');
-      await tail(d, alternative ? [] : line.slice(need * 2 - 1));
+      const { list, at } = solved(it, start, pos, uci, alternative, (step - 1) * 2);
+      if (past) list[at] = { ...list[at]!, text: `${past} ${list[at]!.text}` };
+      d.walk(list, at, 'frei'); sound('frei');
+      await d.press(ON);
       return { right: first!, helped, seconds, alternative };
     }
     settle(false); misses++;
-    if (j.reply) { await wait(420); d.board.go(j.reply, 'rot'); if (j.about) d.board.mark(marks(j.about, d.board.position!, other(q.side)), 'rot'); sound('schlag'); }
-    d.say(j.still ? 'Da geht mehr' : 'Noch nicht', j.text, 'halt'); sound('halt');
+    const list = missed(pos, uci, j);
+    if (list.length > 1) await wait(420);
+    d.walk(list, Math.min(1, list.length - 1), 'halt'); sound('halt');
     const k = await d.press(...(misses < 2 ? [{ is: 'nochmal', label: 'Noch einmal', kind: 'go' }, { is: 'loesung', label: 'Lösung zeigen', kind: 'plain' }] as const : [{ is: 'loesung', label: 'Lösung zeigen', kind: 'go' }, { is: 'nochmal', label: 'Noch einmal', kind: 'plain' }] as const));
-    d.board.track(null); d.board.set(spot(step));
-    if (k === 'nochmal') { d.say(toMove(q.side)); continue; }
-    // What was said about the own move is over as soon as the solution runs.
-    d.say('Die Lösung');
-    for (let i = step * 2; i < need * 2 - 1; i++) {
-      await wait(i === step * 2 ? 250 : 750);
-      const was = d.board.position!, now = d.board.go(line[i]!, i % 2 ? 'hell' : 'gruen'); sound('zug');
-      if (!(i % 2) && it.k === 'task' && it.task.kind === 'chance') { const see = glance(was, line.slice(i)); d.board.mark(marks(see.about!, now, q.side)); if (see.about!.length && i < need * 2 - 2) await wait(700); }
-      if (it.k === 'basic') d.board.mark(seen(it, was, line[i]!)?.marks ?? []);
-    }
-    d.say('Die Lösung', lesson(it, start));
-    await tail(d, line.slice(need * 2 - 1));
+    d.clear(); d.board.back(spot(step));
+    if (k === 'nochmal') { d.say(toMove(q.side), '', 'ruhe', q.side); continue; }
+    // What was said about the own move is over as soon as the solution starts.
+    d.say('Die Lösung', '', 'ruhe', 'gut');
+    await wait(300);
+    d.walk(shown(it, start), step * 2);
+    await d.press(ON);
     return { right: false, helped, seconds };
   }
 }
+const ON = { is: 'weiter', label: 'Weiter', kind: 'go' } as const;
+/** After a good move: what it did, and for another one than the one that was meant that one as well. */
+function solved(it: Item, start: Chess, pos: Chess, uci: string, alternative: boolean, at: number): { list: Shown[]; at: number } {
+  const q = quizOf(it), right: Head = { head: 'Richtig', mark: 'gut' }, trap = it.k === 'task' && it.task.kind === 'trap';
+  if (trap) { const [own, ...rest] = shown(it, start); return { list: [{ ...own!, ...single(start, uci, q.side, own!.text, 'gut'), ...right }, ...rest], at: 0 }; }
+  const next = after(pos, uci), mate = next.isCheckmate(), own = it.k === 'basic' ? seen(it, pos, uci) : null;
+  if (!alternative) return { list: shown(it, start).map((s) => (s.head === 'Die Lösung' || it.k === 'opening' ? { ...s, head: s.head === 'Die Lösung' ? 'Richtig' : s.head } : s)), at };
+  // A different good move can leave a completely different board. What was meant stands behind it and starts from its own.
+  const text = mate ? explain(pos, [uci]).text : own ? own.text : it.k === 'opening' ? `Geht auch. In deiner Eröffnung kommt hier: ${tell(start, q.show)}.` : `Geht auch. Gemeint war: ${tell(pos, lineOf(it)[at] ?? q.show)}.`;
+  const me: Shown = { ...single(pos, uci, q.side, text, 'gut', mate ? marks(glance(pos, [uci]).about, next, q.side) : own?.marks ?? []), ...right };
+  return { list: mate || own ? [me] : [me, ...apart(shown(it, start)) as Shown[]], at: 0 };
+}
 /** A solved example: what the motif is, then how it looks on the board. */
 export async function demo(d: Desk, it: Item & { k: 'task' }, open: () => boolean): Promise<void> {
-  const q = quizOf(it), line = lineOf(it), m = it.task.motif!;
-  d.turn(q.side); d.board.track(null); d.board.glow([]); d.board.set(read(q.fen));
+  const q = quizOf(it), m = it.task.motif!;
+  d.turn(q.side); d.clear(); d.board.set(read(q.fen));
   if (q.last) d.board.go(q.last);
   const start = d.board.position!;
-  d.say(NAME[m], MEANS[m]);
+  d.say(NAME[m], MEANS[m], 'ruhe', m);
   await d.press({ is: 'los', label: 'Beispiel zeigen', kind: 'go' });
-  let pos = start;
-  for (let i = 0; i < it.task.need * 2 - 1; i++) {
-    if (!open()) return;
-    const see = i % 2 ? null : glance(pos, line.slice(i));
-    pos = d.board.go(line[i]!, i % 2 ? 'hell' : 'gruen'); sound('zug');
-    if (see?.about!.length) d.board.mark(marks(see.about!, pos, q.side));
-    await wait(see?.about!.length ? 1500 : 900);
-  }
   if (!open()) return;
-  d.say(NAME[m], explain(start, line).text);
+  d.walk(shown(it, start), 0); sound('zug');
   await d.press({ is: 'weiter', label: 'Jetzt du', kind: 'go' });
 }
 /** The idea of a lesson on one position, before it is one's own turn. */
 export async function example(d: Desk, it: Item & { k: 'basic' }, open: () => boolean): Promise<void> {
   const q = quizOf(it), l = it.lesson, move = it.place.line[0]!, rest = l.rules.slice(1);
-  d.turn(q.side); d.board.track(null); d.board.glow([]); d.board.set(read(q.fen));
+  d.turn(q.side); d.clear(); d.board.set(read(q.fen));
   if (q.last) d.board.go(q.last);
   const start = d.board.position!, see = seen(it, start, move)!;
   d.say('Die Idee', l.rules[0]!);
   await d.press({ is: 'los', label: 'Beispiel zeigen', kind: 'go' });
   if (!open()) return;
-  const name = say(start, move);
-  d.board.go(move, 'gruen'); sound('zug');
-  await wait(350); if (!open()) return;
-  d.board.mark(see.marks);
-  d.say(name, see.text);
+  d.walk([{ ...single(start, move, q.side, see.text, 'gut', see.marks), head: tell(start, move), mark: 'gut' }], 0); sound('zug');
   await d.press({ is: 'weiter', label: 'Weiter', kind: 'go' });
   if (!open()) return;
   d.say('Darauf kommt es an', rest.join(' '));
   await d.press({ is: 'los', label: 'Jetzt du', kind: 'go' });
-}
-/** After the solution: go on, or see where it leads. */
-async function tail(d: Desk, more: string[]): Promise<void> {
-  const on = { is: 'weiter', label: 'Weiter', kind: 'go' } as const;
-  if (more.length < 2 || !d.board.position || d.board.position.isEnd()) { await d.press(on); return; }
-  if (await d.press(on, { is: 'mehr', label: 'Wie es weitergeht', kind: 'plain' }) === 'weiter') return;
-  d.put([on], () => { stop = true; });
-  let stop = false;
-  for (const m of more) { if (stop) return; try { d.board.go(m); } catch { break; } sound('zug'); await wait(800); }
-  if (!stop) await d.press(on);
 }

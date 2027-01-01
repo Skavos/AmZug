@@ -1,5 +1,6 @@
-import { read, type Chess, type Color } from './chess.ts';
+import { other, read, type Chess, type Color } from './chess.ts';
 import type { Rng } from './rng.ts';
+import { material } from './facts.ts';
 import { DEN, several } from './why.ts';
 import type { Role } from 'chessops/types';
 
@@ -28,6 +29,13 @@ export function extra(pos: Chess, side: Color): { mine: Role[]; theirs: Role[] }
   const n = (c: Color, r: Role): number => pos.board.pieces(c, r).size(), foe = side === 'white' ? 'black' : 'white', mine: Role[] = [], theirs: Role[] = [];
   for (const r of ROLES) { const d = n(side, r) - n(foe, r); for (let i = 0; i < Math.abs(d); i++) (d > 0 ? mine : theirs).push(r); }
   return { mine, theirs };
+}
+const START: [Role, number][] = [['pawn', 8], ['knight', 2], ['bishop', 2], ['rook', 2], ['queen', 1]];
+/** What is no longer on the board, and how many points the player is ahead. A pawn that became a piece was not taken. */
+export function taken(pos: Chess, side: Color): { mine: Role[]; theirs: Role[]; more: number } {
+  const gone = (c: Color): Role[] => { const n = (r: Role): number => pos.board.pieces(c, r).size(), grown = START.slice(1).reduce((s, [r, k]) => s + Math.max(0, n(r) - k), 0); return START.flatMap(([r, k]) => Array<Role>(Math.max(0, k - n(r) - (r === 'pawn' ? grown : 0))).fill(r)); };
+  const foe = other(side);
+  return { mine: gone(side), theirs: gone(foe), more: material(pos.board, side) };
 }
 /** Who has more on the board, in one sentence. Empty when it is the same. */
 export function pieces(pos: Chess, side: Color): string {

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Chess as Other, type Color as C, type Square as Sq } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { unpack } from '../src/core/bank.ts';
-import { after, fenOf, makeSquare, read, say } from '../src/core/chess.ts';
+import { after, fenOf, makeSquare, read } from '../src/core/chess.ts';
 import { marks, type Mark } from '../src/core/marks.ts';
 import { achieves, blame, explain, fails, glance, main } from '../src/core/why.ts';
 
@@ -35,7 +35,7 @@ describe('Zeichnungen auf dem Brett', () => {
         if (m.length) drawn++;
         for (const w of wrong(m, fenOf(next), pos.turn === 'white' ? 'w' : 'b')) bad.push(`${t.id}: ${w}. ${said.text}`);
       } else {
-        const slip = after(pos, t.line[1]!), said = blame(fails(pos, t.line[1]!, t.line.slice(2)), say(slip, t.line[2]!)), next = after(slip, t.line[2]!);
+        const slip = after(pos, t.line[1]!), said = blame(fails(pos, t.line[1]!, t.line.slice(2))), next = after(slip, t.line[2]!);
         for (const w of wrong(marks(said.about ?? [], next, slip.turn), fenOf(next), slip.turn === 'white' ? 'w' : 'b')) bad.push(`${t.id}: ${w}. ${said.text}`);
       }
     }

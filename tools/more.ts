@@ -121,9 +121,9 @@ if (isMainThread && import.meta.main) {
     const often = (n: number): number => net!.policy(n, h).find((c) => c.uci === x.uci)?.p ?? 0;
     if (often(1500) < 0.12 || NETS.reduce((s, n) => s + often(n), 0) / NETS.length < 0.18) return { why: 'kaum jemand spielt das' };
     const next = after(h[1]!, x.uci), a = ending(next) ? undefined : (await sf.lines(fenOf(next), 'depth 12'))[0];
-    if (!a || !blame(fails(h[1]!, x.uci, a.pv, a.mate), 'x').text || !fails(h[1]!, x.uci, a.pv, a.mate).some((c) => c.k === 'wins' || c.k === 'mate')) return { why: 'ohne sicheren Grund' };
+    if (!a || !blame(fails(h[1]!, x.uci, a.pv, a.mate)).text || !fails(h[1]!, x.uci, a.pv, a.mate).some((c) => c.k === 'wins' || c.k === 'mate')) return { why: 'ohne sicheren Grund' };
     const t = await trap(h, x.last, net!, sf); if (!t) return { why: 'keine Falle' };
-    const said = blame(fails(h[1]!, t.line[1]!, t.line.slice(2)), 'x'); if (!said.text) return { why: 'ohne Satz' };
+    const said = blame(fails(h[1]!, t.line[1]!, t.line.slice(2))); if (!said.text) return { why: 'ohne Satz' };
     return { task: { ...t, level: levelOfTrap(t.level), motif: said.motif } };
   };
   parentPort!.on('message', (x: Raw | Spot | null) => {

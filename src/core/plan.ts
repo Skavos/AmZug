@@ -11,7 +11,8 @@ import { STRONGEST, WEAKEST } from './player.ts';
 import { nodeAt, nodeById, readLine, type Node } from './repertoire.ts';
 import type { Review } from './review.ts';
 import { follow, habits, type Cause, type Tally } from './aim.ts';
-import type { Motif, Said } from './why.ts';
+import { upTo } from './steps.ts';
+import { blame, explain, fails, type Motif, type Said } from './why.ts';
 import { share, type Mood } from './scenes.ts';
 import { shuffle, type Rng } from './rng.ts';
 import { KEEP_DONE, kindOf, OWN, type Book, type Card, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
@@ -553,8 +554,10 @@ export const classicFor = (s: Save): string | null => CLASSICS.slice(0, openClas
 /** The level of an own mistake, from how many people a bit above the player find the way out. */
 export const levelFrom = (strength: number, findable: number): number => { const f = Math.max(0.03, Math.min(0.97, findable)); return Math.round(strength + 200 - 400 * Math.log10(f / (1 - f))); };
 /** An own mistake as something to solve again. `h` holds the positions up to the one in which it happened. */
-export function ownOf(h: readonly Chess[], played: string, last: string | null, a: { better: string; good: string[]; findable: number }, why: Said, gain: Said, s: Save, foe: string, now: number): Own {
-  return { fen: fenOf(h[Math.max(0, h.length - 2)]!), last: h.length > 1 ? last : null, played, better: a.better, good: a.good, why: why.text, gain: gain.text, motif: gain.motif ?? why.motif, level: levelFrom(s.rating.m, a.findable), day: dayOf(now), foe };
+export function ownOf(h: readonly Chess[], played: string, last: string | null, a: { better: string; good: string[]; findable: number; line?: readonly string[]; reply?: readonly string[] }, why: Pick<Said, 'motif' | 'text'>, gain: Pick<Said, 'motif' | 'text'>, s: Save, foe: string, now: number): Own {
+  // Only lines that show by themselves what is said about them. A mate the engine promises may lie far behind their end.
+  const pos = h.at(-1)!, line = a.line?.[0] === a.better && explain(pos, a.line).text === gain.text ? upTo(pos, a.line) : null, reply = a.reply?.length && why.text && blame(fails(pos, played, a.reply)).text === why.text ? upTo(after(pos, played), a.reply) : null;
+  return { fen: fenOf(h[Math.max(0, h.length - 2)]!), last: h.length > 1 ? last : null, played, better: a.better, good: a.good, why: why.text, gain: gain.text, ...(line ? { line } : {}), ...(reply ? { reply } : {}), motif: gain.motif ?? why.motif, level: levelFrom(s.rating.m, a.findable), day: dayOf(now), foe };
 }
 /** Keeps it for tomorrow. The same position is only kept once. */
 export function keep(s: Save, own: Own, now: number): Save {
@@ -572,13 +575,13 @@ export function moods(s: Save): Record<Mood, number> {
   const g = s.games.slice(-40).filter((x) => !x.short && x.high !== undefined), led = g.filter((x) => x.high! >= 78);
   return { gleich: 1.4, vorn: led.length >= 3 ? 0.6 + 2 * led.filter((x) => x.score < 1).length / led.length : 1, hinten: 0.8 };
 }
-export interface Finish { score: number; end: string; /** Null when the game was too short to say anything. */ accuracy: { loss: number; moves: number } | null; curve?: number[]; stops?: Game['stops']; tally?: Tally }
+export interface Finish { score: number; end: string; /** Null when the game was too short to say anything. */ accuracy: { loss: number; moves: number } | null; curve?: number[]; stops?: Game['stops']; tally?: Tally; signs?: Game['signs'] }
 /** Only games without help move the strength. Beating somebody in one of those also opens the station. */
 export function finished(s: Save, f: Finish, now: number): Save {
   const l = s.live;
   if (!l) return s;
   const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, tips: ___, pending: ____, halts = [], saved = [], short, ...play } = l, to = f.curve?.at(-1), book = bookOf(s, l);
-  const game: Game = { ...play, ...(book ? { book } : {}), day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(f.tally ? { tally: f.tally } : {}), ...(saved.length ? { saved } : {}), ...(halts.length ? { back: halts.length } : {}), ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}) };
+  const game: Game = { ...play, ...(book ? { book } : {}), day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(f.tally ? { tally: f.tally } : {}), ...(saved.length ? { saved } : {}), ...(halts.length ? { back: halts.length } : {}), ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}), ...(f.signs?.length ? { signs: f.signs } : {}) };
   let { rating, practice, days, stations } = s;
   if (l.rated) {
     rating = rate(rated(s, now), l.strength, f.score, f.accuracy ?? undefined);
