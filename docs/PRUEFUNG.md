@@ -14,13 +14,13 @@ npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-f
 - In Chromium nachgestellt und mit Regressionstests abgesichert: Die erste Bewertung blieb nach Neuladen erhalten, die Einstufung begann aber von vorn. Eine verzögert geladene Kurzpartie konnte eine inzwischen gestartete Wertungspartie ersetzen. Außerdem geprüft: Aufgabe einer Partie und Neuladen vor dem Ende der Auswertung, unvollständige Sicherung und beschädigte Teile der Historie.
 - Firefox am Rechner mit Touch-Eingaben und Smartphone-Maßen: Einstufung nach der ersten und nach der zehnten Bewertung fortgesetzt. Übungs- und Wertungspartien aus vorbereiteten Stellungen mit Matt und Aufgabe beendet. Update vom Produktionsbuild c2e171e auf die überarbeitete Fassung lokal nachgestellt. Während der Aufgabe wartete das Update, auf der Startseite wechselte der Build. Der gespeicherte Text blieb identisch und die Einstufung startete danach offline. Kein Test auf einem echten Android-Gerät.
 - `node tools/rounds.ts` mit Node 24. Je 800 neue Angebote ohne Wiederholungen bei fester Aufgabenstärke 650, 1000, 1400 und 1800 enthielten 43, 250, 272 und 260 Fallen. Der Zufall bevorzugt Fallen an etwa einem Drittel der Plätze, die verfügbare Auswahl begrenzt den tatsächlichen Anteil.
-- Zehn künstliche Profile mit je sechs Zufallsstarts und 28 Runden. Unter 2226 nach der früheren Regel ausgewählten Balken waren zwölf trotz gleicher gerundeter Werte positiv und vier ohne neuen selbstständigen Treffer im Motiv. Die Fälle können sich überschneiden. Der neue Filter schließt beide aus. Bei zufälliger Tippnutzung in der Hälfte der Aufgaben unterschätzt das Modell die vorgegebene Fähigkeit deutlich. Das ist ein Stresstest, kein typisches Verhalten. Simulationen prüfen die Logik unter gesetzten Annahmen, keinen Lernerfolg.
+- Zehn künstliche Profile mit je sechs Zufallsstarts und 28-mal acht Aufgaben. Unter 2226 nach der früheren Regel ausgewählten Balken waren zwölf trotz gleicher gerundeter Werte positiv und vier ohne neuen selbstständigen Treffer im Motiv. Die Fälle können sich überschneiden. Der neue Filter schließt beide aus. Bei zufälliger Tippnutzung in der Hälfte der Aufgaben unterschätzt das Modell die vorgegebene Fähigkeit deutlich. Das ist ein Stresstest, kein typisches Verhalten. Simulationen prüfen die Logik unter gesetzten Annahmen, keinen Lernerfolg.
 
 **Weitere Gegenproben vom 31. Dezember 2026**
 
 - Aufgabe `1x9wxax` in Firefox und Chromium. Sowohl Sc7 als auch Sd6 setzen matt. Vorher stand nach Sd6 die Erklärung für Sc7 da. Bei einem anderen guten Zug darf auch die gespeicherte Fortsetzung nicht auf dem veränderten Brett laufen.
 - Bereits bewertete Versuche beim Schließen vor „Weiter“ erhalten. Nach einem Ausfall der Zugprüfung denselben Zug erneut prüfen, ohne einen Fehler oder eine zweite Aufgabe zu zählen. Ausfall der Aufgabendatei beim ersten Start mit anschließendem neuen Versuch prüfen.
-- In acht Proberunden mit je acht neuen Aufgaben bei Stärke 1250 kamen Fallen immer an zweiter, fünfter und achter Stelle. Jetzt wird für jede neue Aufgabe einzeln ausgelost, ob die App bevorzugt eine Falle sucht (ein Drittel). Der Test prüft mit festem Zufallsstart, dass an jedem Platz beides vorkommt. Die Schwachstellenrunde schließt ihr gelöstes Beispiel bei der Auswahl der acht Aufgaben aus.
+- In acht Proben mit je acht neuen Aufgaben bei Stärke 1250 kamen Fallen immer an zweiter, fünfter und achter Stelle. Jetzt wird für jede neue Aufgabe einzeln ausgelost, ob die App bevorzugt eine Falle sucht (ein Drittel). Der Test prüft mit festem Zufallsstart, dass an jedem Platz beides vorkommt. Bei Schwachstellen ist das gelöste Beispiel nie unter den acht Aufgaben.
 - Die Suche grenzt die Schwierigkeit je Motiv und Aufgabenart vorab ein. Mit demselben Zufallsstart und denselben Vorgaben lieferten die frühere vollständige Suche und die neue Suche in 450 Vergleichen jeweils dieselbe Kennung. Dabei wechselten Spielstärke, gewünschte Schwierigkeit, Motivfilter und bereits gesehene Aufgaben.
 - Die Bildschirmprüfung wartet nach einer Eröffnung auf das Ergebnis und löst auch mehrzügige Aufgaben vollständig. Für die Fehleransicht zieht sie in `1x9wxax` den Springer nach a3. Ein beliebiger Zug außerhalb der Musterlösung konnte ebenfalls richtig sein. Die bisherigen Anforderungen an Textmenge und Hauptaktion bleiben bestehen.
 - Die tiefe Gegenprüfung im Partierückblick brach unter Last nach 60 Sekunden ab. Für bis zu 54 Suchen mit je 400.000 Knoten hat nur diese Prüfung nun 120 Sekunden Zeit. Suchtiefe, Bewertungsgrenzen und die gemessenen Antwortzeiten der App bleiben unverändert.
@@ -29,12 +29,12 @@ npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-f
 ## Persönliches Transfertraining am 31. Dezember 2026
 
 - `tests/transfer.test.ts` prüft die Reihenfolge von eigener Stellung, neuer Chance und späterer Falle. Dazu kommen andere Lösungen, Tipps, Fehler, gleichzeitig fällige Wiederholungen, gleiche Stellung mit anderer Kennung, bekannte und zu schwere Aufgaben, unvollständige Sicherungen und das Ende der Folge.
-- `tests/phone.test.ts` spielt eine vollständige Runde auf 320 × 568. Vor dem Zug bleibt das Motiv verborgen. Nach dem Lösen ist der nächste Schritt schon vor „Weiter“ gespeichert. Erst am Ende steht die Verbindung zur früheren Partie. Die Prüfung lädt die Seite neu und liest den Schritt noch einmal.
-- In Firefox am Rechner je eine Runde mit neuer Chance und neuer Falle. Bei 320 × 568 hell und 412 × 892 dunkel blieb die Hauptaktion sichtbar. Die Ausgangslage wurde für die Prüfung vorbereitet.
+- `tests/phone.test.ts` löst acht Aufgaben auf 320 × 568. Vor dem Zug bleibt das Motiv verborgen. Nach dem Lösen ist der nächste Schritt schon vor „Weiter“ gespeichert. Erst am Ende steht die Verbindung zur früheren Partie. Die Prüfung lädt die Seite neu und liest den Schritt noch einmal.
+- In Firefox am Rechner je einmal acht Aufgaben mit neuer Chance und neuer Falle. Bei 320 × 568 hell und 412 × 892 dunkel blieb die Hauptaktion sichtbar. Die Ausgangslage wurde für die Prüfung vorbereitet.
 
 **Gegenprobe zur Auswahl bei seltenen Fallen**
 
-Je Spielstärke acht simulierte Verläufe über 45 Tage mit je einer normalen Runde pro Tag. Alle zwei Tage kam eine zufällig gewählte Chance mit Motiv als eigener Fehler hinzu. Die Spielstärke blieb fest. Simulation mit `rng` und Startwerten 529 bis 536 für die Runden, 100 bis 107 für die eigenen Fehler und 200 bis 207 für die Antworten. Die Wahrscheinlichkeit einer richtigen Antwort war bei Wiederholungen 90 Prozent, sonst `chance(newSkill(stärke, 110), aufgabe)`. Nach jeder Runde wurde der Stand gespeichert und neu gelesen.
+Je Spielstärke acht simulierte Verläufe über 45 Tage mit je acht Aufgaben am Tag. Alle zwei Tage kam eine zufällig gewählte Chance mit Motiv als eigener Fehler hinzu. Die Spielstärke blieb fest. Simulation mit `rng` und Startwerten 529 bis 536 für die Auswahl, 100 bis 107 für die eigenen Fehler und 200 bis 207 für die Antworten. Die Wahrscheinlichkeit einer richtigen Antwort war bei Wiederholungen 90 Prozent, sonst `chance(newSkill(stärke, 110), aufgabe)`. Nach je acht Aufgaben wurde der Stand gespeichert und neu gelesen.
 
 | Stärke | Neue Chancen | Fallen mit enger Auswahl | Fallen mit zusätzlicher Suche |
 |---|---:|---:|---:|
@@ -42,7 +42,7 @@ Je Spielstärke acht simulierte Verläufe über 45 Tage mit je einer normalen Ru
 | 1050 | 186 | 104 | 104 |
 | 1700 | 183 | 115 | 113 |
 
-Gezählt werden nur die gezielt eingefügten Aufgaben, die Chancen in der endgültigen Fassung. Der Ablauf kann sich nach der ersten abweichenden Aufgabe verändern. Bei Stärke 650 blieb einer der acht Verläufe auch mit der zweiten Suche ohne passende Falle. Alle 1.080 Runden der endgültigen Fassung enthielten acht verschiedene Aufgaben und höchstens eine gezielte Anwendung. Die Simulation prüft die Auswahl. Sie misst keinen Lernzuwachs bei Menschen.
+Gezählt werden nur die gezielt eingefügten Aufgaben, die Chancen in der endgültigen Fassung. Der Ablauf kann sich nach der ersten abweichenden Aufgabe verändern. Bei Stärke 650 blieb einer der acht Verläufe auch mit der zweiten Suche ohne passende Falle. Alle 1.080 Zusammenstellungen der endgültigen Fassung enthielten acht verschiedene Aufgaben und höchstens eine gezielte Anwendung. Die Simulation prüft die Auswahl. Sie misst keinen Lernzuwachs bei Menschen.
 
 ## Stimmt, was die App sagt?
 | Frage | Wie geprüft | Wo |
@@ -51,7 +51,9 @@ Gezählt werden nur die gezielt eingefügten Aufgaben, die Chancen in der endgü
 | Ist der empfohlene Zug gut, und ist „Halt“ berechtigt? | Die App läuft im Browser mit ihren eigenen Motoren, Stockfish prüft danach viel tiefer | `tools/advice.ts` |
 | Sind die eigenen Eröffnungszüge gut? | Keiner gibt mehr als 6 von 100 Punkten her | `openings.test.ts` |
 | Stimmt der Grund zu jedem Eröffnungszug? | Jedes „deckt“, „greift an“, „fesselt“, „öffnet“ wird am Brett nachgesehen | `openings.test.ts` |
-| Stimmen die Sätze zu Fehlern und guten Zügen? | Jeder Satz wird aus dem Brett berechnet und an Hand gebauter Stellungen und aller Aufgaben geprüft | `why.test.ts` |
+| Stimmen die Sätze zu Fehlern und guten Zügen? | Ein Leser versteht die deutschen Sätze und vergleicht jede genannte Figur, ihr Feld, ihre Farbe und jeden Zug mit einer zweiten Schachbibliothek, an gebauten Stellungen und an allen Aufgaben | `why.test.ts`, `told.ts` |
+| Zeigt die Leiste mit den Zügen, was der Satz verspricht? | Jede Stellung folgt aus der vorigen, Zug und Antwort wechseln sich ab, und was als gewonnen dasteht, ist am Ende wirklich vom Brett | `steps.test.ts` |
+| Stimmen die geschlagenen Figuren und wer mehr hat? | Nachgezählt auf dem Brett, auch nach dem Umwandeln | `steps.test.ts` |
 | Zeigen Linien und Ringe das, was im Satz steht? | Jede Zeichnung wird mit einer zweiten Schachbibliothek nachgesehen | `marks.test.ts` |
 | Sind die Endspiele gewonnen oder zu halten? | Tiefe Suche | `content.test.ts` |
 | Stimmen die Lektionen der Grundlagen? | Jede Stellung: Stockfish sagt, dass die gemeinten Züge die besten sind, und eine zweite Schachbibliothek sieht nach, ob der Satz danach stimmt | `basics.test.ts` |
@@ -62,9 +64,9 @@ Gezählt werden nur die gezielt eingefügten Aufgaben, die Chancen in der endgü
 | Steht „Nimm dir Zeit“ an den richtigen Stellen? | Rechnung gegen das, was echte Leute dort taten, siehe unten | `guide.test.ts`, `tools/think.ts` |
 | Stimmt der Rückblick nach ganzen Partien? | 18 Partien von 700 bis 1700, danach tiefer nachgerechnet. Sechs davon laufen bei jedem Test mit | `truth.test.ts` |
 
-**Gemessen am 24. Dezember 2026** (Punkte: So viele von 100 holen Menschen im Schnitt aus einer Stellung.)
-- Aufgaben: Es sind 19.714, davon 1363 Fallen. Alle Fallen und jede zwölfte ältere Chance sind nachgerechnet: im Schnitt 0,7 von 100 Punkten unter dem besten Zug, 2 schwache Fallen flogen heraus. Von den 10.204 neuen Chancen wurden 1134 nachgerechnet: im Schnitt 0,25 Punkte darunter, höchstens 5,7, keine auffällig.
-- Vorrat: Mit drei Runden am Tag kommt etwa sieben Monate lang keine Aufgabe zweimal, danach keine vor Ablauf von 45 Tagen (simuliert über ein Jahr, Stärke 950).
+**Gemessen ab dem 24. Dezember 2026** (Punkte: So viele von 100 holen Menschen im Schnitt aus einer Stellung.)
+- Aufgaben: Es sind 19.714, davon 1363 Fallen. Alle Fallen und jede zwölfte ältere Chance sind nachgerechnet: im Schnitt 0,7 von 100 Punkten unter dem besten Zug, 2 schwache Fallen flogen heraus. Dazu kommen 92.166 im Nachschub, davon 2962 Fallen, in 273 Dateien. Beim Aussuchen hat Stockfish jede davon nachgerechnet (`tools/more.ts`). Von den 10.204 neuen Chancen wurden 1134 nachgerechnet: im Schnitt 0,25 Punkte darunter, höchstens 5,7, keine auffällig.
+- Vorrat, gerechnet am 1. Januar 2027 über ein Jahr mit 24 Aufgaben am Tag, Stärke 950: Etwa sieben Monate lang kommt keine zweimal, danach höchstens 8 von 100, und die frühestens nach 45 Tagen. 16 bis 17 von 100 sind gewollte Wiederholungen nach einem Fehler. Der Anteil der Fallen sinkt dabei von 24 auf 13 von 100. Geladen werden in dem Jahr 18 kleine Dateien, zusammen 0,9 MB.
 - Empfohlene Züge: zuletzt 320 Stellungen in der fertigen App. Der Rat liegt im Schnitt 1,1 Punkte unter dem besten Zug, fünfmal 10 bis 11, nie mehr. Das ist zum Teil gewollt, denn unter gleich guten Zügen nimmt die App den, der am leichtesten zu finden ist.
 - Halt: in diesen Stellungen 25 Mal, davon kein Mal zu Unrecht, in 480 früheren 62 Mal, ebenso.
 - **Gefunden und behoben am 27. Dezember 2026:** Hier stand, kein grober Fehler gehe ohne Halt durch. Das stimmte nicht: Geprüft war nur, ob die App den Fehler erkennt, nicht, ob sie dann auch etwas sagt. An 205 groben Fehlern aus echten Partien (Lichess, Stärke 800 bis 1200) sagte sie in 114 Fällen „Halt“. Bei 74 kannte sie keinen sicheren Grund, bei 17 liegen auch Stärkere meist daneben. Jetzt sind es 179 von 205, und von den 157, nach denen man schlechter stand, alle (vorher 97). Die übrigen 26 ließen die Partie ausgeglichen oder besser.
@@ -115,7 +117,7 @@ Die Einstufung nimmt nur Aufgaben, deren Schwierigkeit an echten Leuten gemessen
 Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so verhält, wie es die Studien nahelegen, mit simulierten Leuten über Wochen und Monate (`plan`, `career`, `weak`, `aim`, `repertoire`):
 - Die Einstufung mit zehn Aufgaben liegt meist gut 100 Punkte neben der wahren Stärke. Wer sich vorher um 600 verschätzt, wird fast so gut gefunden (165 daneben, vorher 250).
 - Etwa drei von vier neuen Aufgaben gelingen, auch wenn jemand besser wird.
-- Die Spielstärke folgt: Wer in vier Monaten 210 Punkte besser wird, sieht davon im Schnitt 130, gut acht von zehn sehen einen klaren Anstieg. Schneller ginge nur mit größeren Sprüngen nach jeder Partie.
+- Die Spielstärke folgt: Wer in vier Monaten 210 Punkte besser wird, sieht davon im Schnitt 120, knapp acht von zehn sehen einen klaren Anstieg (240 Verläufe). Schneller ginge nur mit größeren Sprüngen nach jeder Partie. Die Prüfung rechnet 60 Verläufe. Mit 24 wie vorher hing das Ergebnis vom Zufall ab: Dieselbe Rechnung lag einmal knapp über und einmal knapp unter der Grenze.
 - Fehler kommen nach einem Tag wieder, dann seltener. Nach drei Wochen Pause wartet kein Berg.
 - Die genannten Schwachstellen sind die wirklichen, und wer sie übt, wird dort schneller besser als mit gemischten Aufgaben.
 - In Übungs- und Kurzpartien holt man etwa zwei von drei Punkten, mehr als fünf Niederlagen in Folge gab es nie. Nach zwei Niederlagen wird der Gegner leichter. Die Spielstärke steigt dabei fast genauso schnell wie mit den stärkeren Gegnern vorher (131 gegen 139 Punkte in vier Monaten, 48 Verläufe, der Unterschied ist kleiner als der Zufall).
@@ -126,7 +128,7 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 ## Sieht es gut aus? (CRAP)
 `sight.test.ts` misst jede Seite in vier Fassungen: 412, 360 und 320 Pixel breit, hell und dunkel.
 - **Kontrast:** Text mindestens 7 zu 1, nichts unter 14 Pixel, höchstens sechs Schriftgrößen je Seite.
-- **Wiederholung:** Hauptaktionen gleich breit und in einer Farbe, Brett und Meldung immer an derselben Stelle.
+- **Wiederholung:** Hauptaktionen in einer Farbe, allein überall gleich breit und neben einem zweiten Knopf auch, Brett und Meldung immer an derselben Stelle.
 - **Ausrichtung:** höchstens drei linke Kanten, nichts ragt hinaus.
 - **Nähe:** Zwischen Abschnitten ist mehr Platz als darin.
 
@@ -140,5 +142,5 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 `words.test.ts`: ein Wort je Sache, eine Liste aller Knöpfe, keine Werbewörter, kein Lob, kein Tadel, kein Druck, kurze Sätze, Lesbarkeitsindex LIX unter 40, jedes eigene Wort wird dort erklärt, wo es zuerst steht, jede Studie der App steht auch in `GRUNDLAGEN.md`.
 
 ## Hält es am Handy?
-- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Eine Lektion der Grundlagen von Anfang bis Ende, weiter üben und gemischte Aufgaben. Neue Aufgaben werden geholt, bevor sie ausgehen, und bleiben ohne Netz da. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie. In Partien gibt es keinen Knopf für Hilfe, und Partien aus der Zeit mit Tipps gehen weiter.
+- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Eine Lektion der Grundlagen von Anfang bis Ende, weiter üben und gemischte Aufgaben. Neue Aufgaben werden geholt, bevor sie ausgehen, und bleiben ohne Netz da. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie. Züge blättern nach einer Aufgabe, in der laufenden und in der fertigen Partie, geschlagene Figuren. In Partien gibt es keinen Knopf für Hilfe, und Partien aus der Zeit mit Tipps gehen weiter.
 - `offline.test.ts`: die fertige App, danach ist der Server weg. Einstufung und Partie laufen trotzdem. Keine fremde Adresse wird gefragt, der erste Aufruf braucht im langsamen Mobilfunknetz unter drei Sekunden.

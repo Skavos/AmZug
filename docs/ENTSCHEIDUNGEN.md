@@ -43,6 +43,11 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Kapitel „Motive“ (Gabel, Fesselung, Spieß, Abzug, Verteidiger schlagen, Figur fangen, Opfer), dazu ungedeckte Figuren und Umwandeln | Nutzer: drei Lektionen im Kapitel sind zu wenig. Die Motive kamen in den Aufgaben vor, wurden aber nirgends erklärt. |
 | „Weiter üben“ nach einer Lektion und „8 gemischte Aufgaben“ je Kapitel | Nutzer: Übungsaufgaben zu den Lektionen. Gemischt, weil einem in der Partie auch niemand sagt, welche Idee gerade passt. |
 | Neue und geschaffte Lektionen wechseln sich ab | Sonst füllten Wiederholungen nach wenigen Wochen jeden Platz, und die hinteren Kapitel kämen nie. |
+| Züge stehen in Worten da („Der Springer schlägt den Läufer auf e6“), nie als Sxe6 | Nutzer: „Teilweise verstehe ich die Erklärung nicht.“ Gefragt, woran es lag: an den Kürzeln. |
+| Nach einer Aufgabe steht das Motiv als kleine Zeichnung da, daneben die gewonnene Figur, darunter die Züge zum Durchblättern | Nutzer, aus drei Entwürfen gewählt. Das Signal steht seitdem nur noch, wo jemand antwortet: in Partien und Endspielen. |
+| Die Züge laufen nicht von selbst weiter | Nutzer: blättern ja, von selbst weiter nein. |
+| Geschlagene Figuren am Brettrand und zurückblättern in der laufenden Partie, auch ohne Hilfe | Nutzer. Beides zeigt nur, was ohnehin auf dem Brett steht oder schon gespielt wurde. |
+| „Partie ansehen“ mit Zeichen nur an wichtigen Stellen: grobe Fehler, starke Antworten darauf, höchstens drei ungenaue Züge | Nutzer, angelehnt an den Rückblick bei Chess.com. Dort hat jeder Zug ein Zeichen, das lenkt auf Kleinigkeiten (siehe unten). |
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen, und nie ein alter Stand über einem neuen. |
 
 ## Verworfen, nicht wieder vorschlagen
@@ -54,7 +59,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Aufgaben auf dem Handy selbst erzeugen | Nutzer hat gefragt. Wie schwer eine neue Stellung für Menschen ist, lässt sich nur schätzen, die Schätzung lag früher um etwa 430 Punkte daneben. Fallen aus echten Partien werden vorher auf dem Rechner geprüft. |
 | Absichtlich stärkere Gegner | in einer Auswertung sogar mit weniger Zuwachs verbunden |
 | Abzeichen, Ranglisten, Münzen, Serien | Für diese App genügt die Strecke mit festen Gegnern. Die Wirkung von Belohnungen hängt vom Kontext ab. |
-| Etiketten für jeden Zug der Partie | lenken auf Kleinigkeiten. Höchstens drei Stellen je Partie. |
+| Etiketten für jeden Zug der Partie | lenken auf Kleinigkeiten. Der Rückblick hat höchstens drei Stellen, „Partie ansehen“ zeigt Zeichen nur dort, wo wirklich etwas war. |
 | Lange Eröffnungslinien auswendig | Partien hängen auf dieser Stufe selten daran, Gegner weichen früh ab |
 | Leiste wie bei chess.com, die sich nach jedem Zug bewegt | verrät Fehler des Gegners und zieht den Blick vom Brett |
 | Empfohlene Bedenkzeit in Sekunden oder eine Uhr in der Übungspartie | Die eigene Messung gibt keine genaue Zahl her, und eine Uhr macht Druck. |
@@ -66,13 +71,16 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 ## Abwägungen vom 31. Dezember 2026
 
 - **Einstufung fortsetzen.** Nach einer Unterbrechung müssen bereits bewertete Aufgaben und die daraus gewonnene Schätzung zusammenpassen. Eine kürzere Einstufung wäre bequemer, würde aber gerade bei Fehleinschätzungen weniger Informationen liefern. Zunächst bleibt es bei zehn.
-- **Rundenende.** Eine gute Runde ist kein Nachweis nachhaltigen Lernens. Die Schätzung nutzt wie die Aufgabenauswahl die Unsicherheit. Ohne einen neuen eigenen Treffer im Motiv oder bei gleich gerundeten Werten entfällt die Anzeige. Eine schwerere nächste Runde wird nicht versprochen, da auch fällige Aufgaben kommen.
+- **Ende der acht Aufgaben.** Acht gute Aufgaben sind kein Nachweis nachhaltigen Lernens. Die Schätzung nutzt wie die Aufgabenauswahl die Unsicherheit. Ohne einen neuen eigenen Treffer im Motiv oder bei gleich gerundeten Werten entfällt die Anzeige. Dass es danach schwerer wird, verspricht die App nicht, da auch fällige Aufgaben kommen.
 - **Einfache Verteidigung vor mehr Masse.** Auf niedrigen Stufen fehlen passende Fallen. Keine Mindestquote erzwingen, solange diese nur mit zu schweren Aufgaben erreichbar wäre. Sinnvoller Kandidat für einen Versuch sind geprüfte Stellungspaare mit verschiedenen Plänen.
 - **Spielstile und Datenquellen.** Abwechslung durch Eröffnungen und Stellungen vor der Übungspartie wahrt die Vergleichbarkeit. Ein täglicher Online-Abruf würde eine Netzfreigabe erfordern. Falls eigene externe Partien wichtig werden, zuerst einen freiwilligen lokalen PGN-Import prüfen. Beide Erweiterungen bleiben offen.
 
 ## Fehler, die nicht wiederkommen dürfen
 
 - **Andere gute Züge:** Nach einem zweiten Matt erklärte die App den gespeicherten Zug. Jetzt gelten Erklärung und Markierung dem gespielten Zug. Die gespeicherte Fortsetzung entfällt, wenn sie zu einer anderen Stellung gehört.
+- **Falscher Name für den gemeinten Zug:** Wer bei einer Aufgabe mit mehreren Zügen gleich am Anfang anders und gut zog, las „Gemeint war“ mit dem letzten Zug der Lösung statt mit dem ersten.
+- **Lektionen zählten alles als gelöst:** Seit ein Versuch mehr als richtig oder falsch meldet, galt dort auch ein Fehler als auf Anhieb gelöst. Gefunden hat es die Prüfung, die eine Stellung absichtlich falsch löst.
+- **Zug ohne das, was er bringt:** Die Züge hörten auf, bevor die Figur vom Brett war, von der der Satz sprach. Jetzt reicht die Leiste immer so weit, dass man es sieht (Test).
 - **Verspätete Antworten.** Ein früher gestarteter Abruf darf nach Seitenwechsel weder eine Wertungspartie ersetzen noch eine Fehlermeldung über eine neue Seite legen. Abgeschlossene Partien müssen auch beim Neuladen während der Auswertung genau einmal zählen.
 - **Abgebrochene Aufgaben:** Ein bewerteter Versuch ging vor „Weiter“ verloren. Jetzt zählt die erste Bewertung sofort und genau einmal. Fällt die Prüfung aus, lässt sich der Zug ohne Nachteil erneut prüfen.
 - **Falscher Rat:** In einer von 240 Stellungen riet die App zu einem Zug, der die Dame verliert. Der Motor hatte Reste früherer Suchen im Speicher. Jede Suche beginnt leer, jeder Rat und jeder Halt wird aus der Sicht des Gegners gegengeprüft.

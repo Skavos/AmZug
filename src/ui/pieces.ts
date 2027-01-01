@@ -23,6 +23,7 @@ const BY: Record<string, Role> = { S: 'knight', L: 'bishop', T: 'rook', D: 'quee
 /**
  * A text with its moves the way the board shows them: `Sf3` gets the drawing of the knight in place of the letter, so
  * nobody has to know that S is the knight and L the bishop. The letter stays in the text for reading aloud and copying.
+ * New sentences name their moves in words (`tell.ts`). Only reasons saved with older games still have them like this.
  */
 export function drawn(text: string): (Node | string)[] {
   return text.split(/\b([SLTDK])(?=[a-h]?[1-8]?x?[a-h][1-8](?![a-z]))|(?<==)([SLTD])\b/).flatMap((x, i): (Node | string)[] => (!x ? [] : i % 3 === 0 ? [x] : [h('span', { class: 'fig' }, h('span', { class: 'letter' }, x), svg(pieceSvg(BY[x]!, false)))]));

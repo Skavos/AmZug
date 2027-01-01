@@ -15,11 +15,17 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, 
 | Blau gefülltes Schild mit weißer Linie | die eine Hauptaktion der Seite | |
 | Kleines Blau | hier geht es weiter: empfohlene Zeile, nächste Station, laufende Aufgabe | nie als Schmuck |
 | Helles Feld auf dem Brett | letzter Zug und gewählte Figur | |
+| Grünes oder rotes Feld auf dem Brett | woher und wohin ein Zug ging, über den gerade gesprochen wird: gut oder ein Fehler | nie vor dem Zug |
 | Umrandeter Knopf | gleichwertige Wahl daneben | |
 | Unterstrichener Text | Ausweg oder Hilfe | |
-| Rotes Gleis, roter Arm waagerecht | so geht dein Zug schief | nie für Zahlen oder Ergebnisse |
-| Grünes Gleis, Arm gehoben | ein guter Zug | |
-| Graublaue Figur im Text | die Art der Figur in einem Zug, sie steht für beide Farben | nie weiß oder schwarz, das sähe nach einer bestimmten Seite aus |
+| Signal mit rotem Arm waagerecht, mit Arm gehoben | Halt, freie Fahrt | nur, wo jemand antwortet: in Partien und Endspielen |
+| Runde Plakette an der Ecke eines Zuges: Haken, Kreuz, Ausrufezeichen, Fragezeichen | guter Zug, grober Fehler, starker Zug, ungenau | nie vor dem Zug. In einer ganzen Partie nur an den wichtigen Stellen, sonst hat ein Zug kein Zeichen |
+| Kleine Zeichnung neben der Überschrift, gefüllter Punkt und Ring | das Motiv: Der Punkt bist du, der Ring ist der Gegner, die Linie ein Angriff | nie vor dem Zug, außer bei Schwachstellen und in den Grundlagen |
+| „gewinnt“ oder „kostet“ mit Figuren daneben | was dabei vom Brett geht, in den echten Farben | nur wenn die Züge in der Leiste es auch zeigen |
+| Leiste unter der Meldung: Figur und Zielfeld, rechts und links ein Pfeil | Züge zum Antippen, jeder mit seinem eigenen Satz. Eine Lücke heißt: Hier beginnt eine andere Zugfolge | läuft nie von selbst |
+| Zwei Pfeile neben „Beenden“ | frühere Züge der laufenden Partie ansehen | |
+| Kleine Figuren über und unter dem Brett, daneben etwa „+3“ | was geschlagen ist, und wer mehr hat (Bauer 1, Springer und Läufer 3, Turm 5, Dame 9) | nur in Partien |
+| Graublaue Figur im Text | die Art der Figur in einem Kürzel wie Sf3. Das steht nur noch in Erklärungen, die vor Januar 2027 gespeichert wurden | nie weiß oder schwarz, das sähe nach einer bestimmten Seite aus |
 | Dünne Linie mit Ring am Ende | darum geht es im Satz darunter: Diese Figur wirkt auf jene | nie vor dem Zug, das wäre verraten |
 | Kleines Brett im blauen Schild | genau diese Stellung kommt als Nächstes | nur auf dem Start |
 | Schmale Leiste links am Brett | wie du nach deinem letzten Zug stehst, die eigene Farbe wächst von unten | nie in Wertungspartien, nie nach dem Zug des Gegners |
@@ -35,12 +41,12 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, 
 
 ## Ordnung (CRAP)
 - **Kontrast:** drei klar verschiedene Größen je Seite, Text mindestens 7 zu 1, Zeichen und Umrisse mindestens 3 zu 1, hell und dunkel.
-- **Wiederholung:** Jede Seite mit Brett hat dieselben Plätze: oben wer, Brett, darunter Signal mit einer kurzen Meldung, unten die Knöpfe. Das Brett springt nie.
+- **Wiederholung:** Jede Seite mit Brett hat dieselben Plätze: oben wer, Brett, darunter eine kurze Meldung mit dem Signal oder einem Zeichen davor, dann die Züge zum Antippen, unten die Knöpfe. Das Brett springt nie.
 - **Ausrichtung:** eine linke Kante, Zahlen rechts. Mittig nur Knöpfe.
 - **Nähe:** in Gruppen höchstens 12 px, dazwischen mindestens 22 px.
 
 ## Blick (SEEV)
-- **Auffälligkeit:** Auf jeder Seite ist höchstens eine Fläche blau gefüllt. Rot gibt es nur bei Halt.
+- **Auffälligkeit:** Auf jeder Seite ist höchstens eine Fläche blau gefüllt. Rot gibt es nur bei Halt und bei einem Fehler, über den gerade gesprochen wird.
 - **Weg:** Die Meldung steht direkt unter dem Brett, dort ist der Blick schon. Die Hauptaktion liegt unten beim Daumen, Seltenes oben in der Ecke.
 - **Erwartung:** Die Zeilen auf dem Start stehen immer in derselben Reihenfolge, egal was empfohlen wird.
 - **Wert:** Wichtiges ist groß: Spielstärke, Ergebnis, Brett. Erklärendes ist klein.
@@ -57,10 +63,10 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, 
 
 Eine Farbfamilie: das Blau der Bahnhofsschilder, von fast weiß bis fast schwarz.
 
-Rot und Grün gehören nur dem Signal. Kein Gelb als Knopf, keine Verläufe, keine Schatten außer der Kante des Knopfs. Köpfe nur in Dunkelblau, Weiß, Blau, Graublau und Hautfarbe.
+Rot und Grün gehören dem Signal, den Plaketten und dem, was auf dem Brett dazu eingezeichnet ist. Kein Gelb als Knopf, keine Verläufe, keine Schatten außer der Kante des Knopfs. Köpfe nur in Dunkelblau, Weiß, Blau, Graublau und Hautfarbe.
 
 ## Bewegung
-Nur mit Bedeutung: Figur hebt sich und zieht, Arm hebt sich, Leiste am Brett steigt oder sinkt, Zahl klappt um, das kleine Brett vom Start wird zum großen, Linien laufen zu dem, was angegriffen wird. Höchstens 400 ms, nur ein ganzes Wort auf den Fallblättern braucht bis zu einer Sekunde. Nach einer gelernten Linie gehen ihre Punkte nacheinander an, jeder mit einem Ton: Das ist die Belohnung, und sie zeigt nur, was wirklich gelernt ist. Warten muss man auf nichts davon. Wer im Handy weniger Bewegung eingestellt hat, sieht keine.
+Nur mit Bedeutung: Figur hebt sich und zieht, Arm hebt sich, Leiste am Brett steigt oder sinkt, Zahl klappt um, das kleine Brett vom Start wird zum großen, Linien laufen zu dem, was angegriffen wird, eine Plakette springt an ihren Zug, eine geschlagene Figur an den Brettrand. Höchstens 400 ms, nur ein ganzes Wort auf den Fallblättern braucht bis zu einer Sekunde. Nach einer gelernten Linie gehen ihre Punkte nacheinander an, jeder mit einem Ton: Das ist die Belohnung, und sie zeigt nur, was wirklich gelernt ist. Warten muss man auf nichts davon. Wer im Handy weniger Bewegung eingestellt hat, sieht keine.
 
 ## Texte
-Kurz, alltäglich, kein Lob und kein Tadel. Höchstens zwei Sätze zu einem Zug. Keine Werbewörter, keine Versprechen, keine Reihen wie „kein X, kein Y, nur Z“. Jeder Knopf steht in einer Liste (`tests/words.test.ts`): Dasselbe Wort tut immer dasselbe, ein neues ist eine Entscheidung. Jedes eigene Wort wird dort erklärt, wo es zuerst steht. Lesbarkeitsindex LIX unter 40. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.
+Kurz, alltäglich, kein Lob und kein Tadel. Höchstens zwei Sätze zu einem Zug. Züge stehen in Worten da („Der Springer schlägt den Läufer auf e6“), nie als Kürzel wie Sxe6. Wo ein Bild dasselbe sagt, steht kein Text dazu. Keine Werbewörter, keine Versprechen, keine Reihen wie „kein X, kein Y, nur Z“. Jeder Knopf steht in einer Liste (`tests/words.test.ts`): Dasselbe Wort tut immer dasselbe, ein neues ist eine Entscheidung. Jedes eigene Wort wird dort erklärt, wo es zuerst steht. Lesbarkeitsindex LIX unter 40. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche.

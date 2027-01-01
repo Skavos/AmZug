@@ -7,8 +7,9 @@ Schachtraining fürs Handy: Aufgaben auf der eigenen Stufe, Grundlagen in kurzen
 - **Ein Vorschlag auf dem Start:** das Nützlichste, warum gerade das, und was danach kommt. Alles lässt sich auch selbst wählen.
 - **Aufgaben:** acht auf einmal, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt. Bevor sie ausgehen, holt die App neue nach.
 - **Aus eigenen Fehlern lernen:** Wer die eigene Stellung später ohne Tipp löst, übt das Motiv auch an anderen Stellungen. Bei einer Gabel etwa erst selbst zugreifen und später eine gegnerische Gabel verhindern.
+- **Rückmeldung zum Ansehen:** das Motiv als kleines Bild, die gewonnene Figur daneben, und die Züge zum Durchblättern, jeder mit seinem Grund in einfachen Worten.
 - **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
-- **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen.
+- **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen. Dazu die ganze Partie zum Durchblättern.
 - **Grundlagen:** sieben Kapitel von den Figuren bis zu den Endspielen, jede Lektion eine Idee mit Stellungen aus echten Partien, dazu gemischte Aufgaben je Kapitel.
 - **Eröffnungen und Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
 - **Stand:** Spielstärke, Strecke mit 13 festen Gegnern, was sitzt und was am meisten bringt.
