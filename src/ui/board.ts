@@ -208,14 +208,15 @@ export class Board {
   /** Plays a move from the shown position and lights it. */
   go(uci: string, light: Light = 'hell'): Chess { const next = after(this.pos!, uci); this.set(next, uci); this.trace(uci, light); return next; }
 }
-/** A small board to look at, for what comes next. It is a picture, not a page of its own. */
-export function mini(pos: Chess, side: Color): HTMLElement {
+/** A small board to look at, for what comes next or what has just been solved. `uci`: the move that led to it. */
+export function mini(pos: Chess, side: Color, uci = ''): HTMLElement {
   const el = h('span', { class: 'mini', 'aria-hidden': 'true' });
+  const put = (sq: Square, m: HTMLElement): void => { const f = sq & 7, r = sq >> 3; m.style.left = `${(side === 'white' ? f : 7 - f) * 12.5}%`; m.style.top = `${(side === 'white' ? 7 - r : r) * 12.5}%`; el.append(m); };
+  if (uci) for (const [cls, name] of [['von', uci.slice(0, 2)], ['nach', uci.slice(2, 4)]] as const) put(sqOf(name), h('i', { class: cls }));
   for (const [sq, p] of pos.board) {
-    const f = sq & 7, r = sq >> 3, m = h('i', {});
-    m.style.left = `${(side === 'white' ? f : 7 - f) * 12.5}%`; m.style.top = `${(side === 'white' ? 7 - r : r) * 12.5}%`;
+    const m = h('i', {});
     m.innerHTML = pieceSvg(p.role, p.color === 'white');
-    el.append(m);
+    put(sq, m);
   }
   return el;
 }

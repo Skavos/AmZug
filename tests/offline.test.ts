@@ -70,6 +70,8 @@ describe.runIf(HAS)('Fertige App', () => {
     for (let k = 0; k < 40 && (await save(p)).live.moves.length < n + 2; k++) { if (await p.getByText('Trotzdem spielen').count()) await p.getByText('Trotzdem spielen').tap(); else if (await p.locator('.keys [data-is=mehr]').count()) await any(p, k); await p.waitForTimeout(400); }
     expect((await save(p)).live.moves.length).toBeGreaterThanOrEqual(n + 2);
     const moves = (await save(p)).live.moves; await p.reload(); await p.waitForSelector('.go'); expect(await p.locator('.go').innerText()).toMatch(/fortsetzen/); expect((await save(p)).live.moves).toEqual(moves);
+    // The long texts lie in a file of their own. It is there as well.
+    await p.getByLabel('Einstellungen').tap(); await p.getByText('Studien', { exact: true }).tap(); await p.waitForSelector('details'); expect(await p.locator('details').count()).toBeGreaterThan(20);
     expect(bad).toEqual([]); expect(foreign).toEqual([]); await c.close();
   }, 110_000 * SLOW);
   it('alles zusammen braucht weniger Platz als drei Fotos, und die Seite erlaubt nur sich selbst', () => {

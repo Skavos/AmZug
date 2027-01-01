@@ -27,7 +27,7 @@ export interface Card {
   transfer?: { step: 'chance' | 'trap' | 'done'; due: number };
 }
 /** A game from the middle on: where it started and how it stood. Seen from the player, in points of a hundred. */
-export interface Short { scene: string; from: number; to?: number }
+export interface Short { scene: string; from: number; to?: number; /** The own game it comes from: against whom, and how that one ended. */ was?: { foe: string; score: number } }
 export type Kind = 'short' | 'practice' | 'rated';
 export const kindOf = (g: { rated: boolean; short?: Short }): Kind => (g.rated ? 'rated' : g.short ? 'short' : 'practice');
 /** What of the learned opening was played in a game: how many moves right, and the first one that was not. */

@@ -8,7 +8,7 @@ Schachtraining fürs Handy: Aufgaben auf der eigenen Stufe, Grundlagen in kurzen
 - **Aufgaben:** acht auf einmal, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt. Bevor sie ausgehen, holt die App neue nach.
 - **Aus eigenen Fehlern lernen:** Wer die eigene Stellung später ohne Tipp löst, übt das Motiv auch an anderen Stellungen. Bei einer Gabel etwa erst selbst zugreifen und später eine gegnerische Gabel verhindern.
 - **Rückmeldung zum Ansehen:** das Motiv als kleines Bild, die gewonnene Figur daneben, und die Züge zum Durchblättern, jeder mit seinem Grund in einfachen Worten.
-- **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
+- **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen, zuerst ab Stellen aus eigenen Partien, an denen man besser stand und nicht gewann.
 - **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen. Dazu die ganze Partie zum Durchblättern.
 - **Grundlagen:** sieben Kapitel von den Figuren bis zu den Endspielen, jede Lektion eine Idee mit Stellungen aus echten Partien, dazu gemischte Aufgaben je Kapitel.
 - **Eröffnungen und Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
@@ -36,6 +36,7 @@ Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
 | `more.ts` | Nachschub an Aufgaben: aussuchen, nachrechnen, in kleine Dateien schreiben |
 | `basics.ts` | Stellungen für die Grundlagen in echten Partien suchen und nachrechnen |
 | `scenes.ts` | Stellungen für Kurzpartien |
+| `leads.ts` | Stellen aus eigenen Partien, an denen ein Vorteil verloren ging |
 | `people.ts`, `heat.ts` | Gegner mit echten Leuten vergleichen |
 | `think.ts` | nachmessen, wo Nachdenken lohnt |
 | `matches.ts`, `habits.ts` | Gegner untereinander messen |

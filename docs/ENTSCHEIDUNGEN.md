@@ -12,7 +12,11 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Chancen und Fallen gemischt, vorher nicht zu unterscheiden | In einer Partie sagt auch niemand, dass gerade etwas geht. Feste Plätze oder eine feste Anzahl verraten zu viel. Darum wird für jede neue Aufgabe einzeln ausgelost, ob die Suche eine Falle bevorzugt. |
 | Nach einem eigenen Fehler dasselbe Motiv in anderen Stellungen, erst als Chance, später als Falle | Eine bekannte Lösung kann aus dem Gedächtnis kommen. Eine andere Stellung mit demselben Motiv prüft, ob der Spieler die Idee erneut nutzen kann. Die Verbindung erscheint erst am Ende der acht Aufgaben. |
 | Geprüfte Stellungen aus der lokalen Sammlung | Eine frei veränderte Stellung kann die Lösung und den Grund verändern. Für die Gegenaufgabe muss ausdrücklich das Motiv der Widerlegung passen. Bei fehlender Aufgabe wartet die App. |
-| „Schwachstellen“ nennen das Motiv | Nutzer. Jede vierte Aufgabe ist trotzdem etwas anderes. |
+| Wer Motive wählt, kennt das Motiv | Nutzer. Jede vierte Aufgabe ist trotzdem etwas anderes, und bei mehreren Motiven ist die Reihenfolge ausgelost. |
+| Seite „Motive“ statt der Zeile „Schwachstellen“, Motive und Schwierigkeit frei wählbar | Nutzer, angelehnt an die eigenen Aufgaben bei Chess.com. Die Schwachstellen sind vorgewählt, damit niemand erst etwas einstellen muss. Dass freie Wahl schneller besser macht, ist nicht belegt. |
+| Kurzpartie zuerst ab einer Stelle aus eigenen Partien, an der man besser stand und nicht gewann | Nutzer, angelehnt an Aimchess. Einen Vorteil zu Ende zu bringen übt man am besten dort, wo es schiefging. Es beginnt etwas vorher, sonst verriete der Anfang, dass genau dieser Zug zählt. Höchstens zweimal je Stelle. Dass es hilft, ist eine Annahme. |
+| Am Ende von acht Aufgaben kleine Bretter statt nur Häkchen | Nutzer. Man sieht, was es war, und kann jede Lösung noch einmal ansehen. In Lektionen genauso. |
+| Eigene Partien von Chess.com oder Lichess einlesen: nicht gebaut | Nutzer spielt nur in Am Zug. |
 | Etwa 75 von 100 Aufgaben gelingen, wählbar 85 oder 65 | Arbeitshypothese aus anderen Lernbereichen. Ein optimaler Wert für Schach ist unbekannt. |
 | Belohnen statt bestrafen, mit sichtbarem Können | Nutzer hat gefragt, die Studien sprechen dafür: Belohntes hält länger, Preise nehmen Lust. |
 | Gegner mit menschlichen Fehlern (Maia) statt gewürfelten | Man übt, was in echten Partien vorkommt. |
@@ -32,9 +36,10 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Der Grund wird auf dem Brett eingezeichnet, nie vor dem Zug | Markieren hilft beim Behalten, vorher wäre es verraten. |
 | Die eigenen Partien wählen die nächste Eröffnungslinie | Eine Antwort nützt nur, wenn die Frage auch kommt. Ob es schneller hilft, hat niemand geprüft. |
 | „Durchspielen“ zählt nur einmal am Tag | Verteilt üben hält länger als oft am selben Tag. |
-| Nach „Schwachstellen“ acht Züge ab einer gelösten Aufgabe | gleich anwenden, was man geübt hat |
+| Nach ausgewählten Motiven acht Züge ab einer gelösten Aufgabe | gleich anwenden, was man geübt hat |
 | Gegner an rund 23.000 echten Partien eingestellt | Vorher machten die unter 1400 viel zu viele Fehler. |
 | Eine falsch gelöste Aufgabe kommt am nächsten Tag genau einmal, danach derselbe Trick in neuen Stellungen. Von acht Aufgaben sind höchstens zwei alte. | Nutzer: „Es kommen ja immer wieder die gleichen.“ Vorher war nach einigen Wochen rund jede zweite schon da gewesen. Andere Beispiele übertragen sich besser als immer dasselbe. |
+| Studien und Quellen liegen in einer eigenen Datei, die erst beim Öffnen gelesen wird (auch ohne Netz da) | Mit den kleinen Brettern wurde der erste Aufruf größer als erlaubt (150 kB). Diese langen Texte braucht dort niemand, jetzt sind es etwa 144 kB. |
 | Nachschub in kleinen Dateien, die die App holt, bevor die Aufgaben ausgehen | Nutzer. Alles auf einmal mitzuliefern hätte das erste Laden um ein Mehrfaches vergrößert. |
 | Fallen behalten ihren Platz: Passt keine neue, darf sie etwas leichter oder schwerer sein, danach kommt eine, die 45 Tage her ist | Nachgerechnet über ein Jahr: Neue Fallen gehen viel früher aus als neue Chancen. Ohne sie gäbe es in jeder Aufgabe etwas zu gewinnen, und das zu wissen ist die halbe Lösung. |
 | „8 Aufgaben“ statt „Runde“ | Nutzer: „Runde starten“ sagt nicht, was kommt. Im Code heißt es weiter `round`. |

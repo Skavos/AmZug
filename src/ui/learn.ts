@@ -17,6 +17,7 @@ import { h } from './dom.ts';
 import { engines } from './engines.ts';
 import { playOpening } from './game.ts';
 import { end } from './round.ts';
+import { solvedBoards } from './solved.ts';
 import { addNote, newTune, playTune, sound } from './sound.ts';
 import { because, colour, metIn, offer, toMove } from './words.ts';
 
@@ -88,7 +89,11 @@ async function series(d: Desk, items: readonly (Item & { k: 'basic' })[], open: 
   return marks;
 }
 const itemOf = (place: Place, back: boolean): Item & { k: 'basic' } => ({ k: 'basic', id: `b:${place.lesson}`, lesson: lessonById(place.lesson)!, place, back });
-const tally = (marks: readonly Wagon[], note: string | null): HTMLElement => h('section', { class: 'result' }, flaps(`${marks.filter((x) => x === 'gut').length} von ${marks.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), note ? h('p', {}, note) : null);
+/** `again` shows this page once more, after a look at one of the positions. Then `seen` is set. */
+function tally(app: App, items: readonly Item[], marks: readonly Wagon[], note: string | null, again: () => void, seen: boolean): HTMLElement {
+  const title = `${marks.filter((x) => x === 'gut').length} von ${marks.length}`;
+  return h('section', { class: 'result' }, flaps(title, seen ? title : '', 'word'), h('p', {}, 'auf Anhieb gelöst'), solvedBoards(app, items, marks, again, seen), note ? h('p', {}, note) : null);
+}
 
 /**
  * A lesson of the basics: the idea with one example, then positions from real games to find it in. When it comes back it
@@ -102,9 +107,10 @@ export async function basic(app: App, id: string, more = false): Promise<void> {
   const marks = await series(d, items, open); if (!marks) return;
   const good = marks.filter((x) => x === 'gut').length, enough = good >= items.length - 1, now = Date.now(), s = did(showed(based(app.save, id, good, items.length, at, now), list, now), 'basic', now), x = next(s, now), on = basicFor(s, now);
   app.store(s); playTune();
-  app.show('ergebnis', h('main', { class: 'end' }, tally(marks, enough ? null : 'Diese Lektion kommt bald noch einmal, mit anderen Stellungen.'),
+  const page = (seen = false): void => app.show('ergebnis', h('main', { class: 'end' }, tally(app, items, marks, enough ? null : 'Diese Lektion kommt bald noch einmal, mit anderen Stellungen.', () => page(true), seen),
     h('section', {}, h('h2', {}, l.name), h('ul', {}, l.rules.map((y) => h('li', {}, y)))),
     h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), alt('Weiter üben', () => app.do({ do: 'basic', id, more: true })), on && on !== id && !(x.do === 'basic' && x.id === on) ? alt('Nächste Lektion', () => app.do({ do: 'basic', id: on })) : null, plain('Genug für jetzt', () => app.home()))));
+  page();
 }
 
 /** Eight positions from all lessons of a chapter. What did not work is named afterwards, never before. */
@@ -114,9 +120,10 @@ export async function mixed(app: App, id: string): Promise<void> {
   const marks = await series(d, items, open); if (!marks) return;
   const now = Date.now(), poor = c.lessons.filter((l) => list.some((p, i) => p.lesson === l.id && marks[i] !== 'gut')), s = did(showed(shaky(app.save, poor.map((l) => l.id), now), list, now), 'basic', now), x = next(s, now);
   app.store(s); playTune();
-  app.show('ergebnis', h('main', { class: 'end' }, tally(marks, null),
+  const page = (seen = false): void => app.show('ergebnis', h('main', { class: 'end' }, tally(app, items, marks, null, () => page(true), seen),
     poor.length ? h('section', {}, h('h2', {}, 'Noch einmal ansehen'), h('div', { class: 'list' }, poor.map((l) => h('button', { class: 'row', onclick: () => app.do({ do: 'basic', id: l.id }) }, h('b', {}, l.name))))) : null,
     h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), plain('Genug für jetzt', () => app.home()))));
+  page();
 }
 
 /** An endgame against perfect defence. First on one's own, the rules come when they are needed. */

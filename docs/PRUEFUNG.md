@@ -9,6 +9,12 @@ npm test -- --exclude 'tests/{sight,phone,offline}.test.ts'
 npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-file-parallelism
 ```
 
+## Eigene Partien, Motive und kleine Bretter, 1. Januar 2027
+
+- **Genug Aufgaben:** Jedes der zwölf Felder auf „Motive“ fünfmal hintereinander an einem Tag, bei Stärke 800, 1100, 1400 und 1800, locker, normal und fordernd. Immer hatten sechs von acht das gewählte Motiv. Nach der Schätzung der App gelingen dabei 81 bis 88, 72 bis 77 und 63 bis 68 von 100 (gerechnet, nicht mit Menschen gemessen).
+- **Eigene Stellen** (`leads.test.ts`): Der letzte Zug mit Vorteil liegt immer in den acht Zügen und ist nie der erste. Der Test vergleicht die Stellung mit chess.js. Gewonnene Partien, Kurzpartien und Partien vom selben Tag kommen nicht vor, eine gehaltene Stelle kommt nicht wieder, ein beschädigter Spielstand hält nichts auf.
+- **Im Browser** (`phone.test.ts`, `sight.test.ts`): vom Start bis zum Ergebnis, zwischendurch neu geladen. Motive umstellen ändert die Einstellung nicht. Von jedem kleinen Brett führen Knopf, Kreuz und Zurück-Geste zum selben Ergebnis, und das Ansehen zählt nirgends. Kontraste, Tippziele und Ränder bei 412, 360 und 320 Pixeln, hell und dunkel. Nur in Chromium, nicht auf dem echten Handy.
+
 ## Ergänzende Prüfungen vom 31. Dezember 2026
 
 - In Chromium nachgestellt und mit Regressionstests abgesichert: Die erste Bewertung blieb nach Neuladen erhalten, die Einstufung begann aber von vorn. Eine verzögert geladene Kurzpartie konnte eine inzwischen gestartete Wertungspartie ersetzen. Außerdem geprüft: Aufgabe einer Partie und Neuladen vor dem Ende der Auswertung, unvollständige Sicherung und beschädigte Teile der Historie.
@@ -20,7 +26,7 @@ npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-f
 
 - Aufgabe `1x9wxax` in Firefox und Chromium. Sowohl Sc7 als auch Sd6 setzen matt. Vorher stand nach Sd6 die Erklärung für Sc7 da. Bei einem anderen guten Zug darf auch die gespeicherte Fortsetzung nicht auf dem veränderten Brett laufen.
 - Bereits bewertete Versuche beim Schließen vor „Weiter“ erhalten. Nach einem Ausfall der Zugprüfung denselben Zug erneut prüfen, ohne einen Fehler oder eine zweite Aufgabe zu zählen. Ausfall der Aufgabendatei beim ersten Start mit anschließendem neuen Versuch prüfen.
-- In acht Proben mit je acht neuen Aufgaben bei Stärke 1250 kamen Fallen immer an zweiter, fünfter und achter Stelle. Jetzt wird für jede neue Aufgabe einzeln ausgelost, ob die App bevorzugt eine Falle sucht (ein Drittel). Der Test prüft mit festem Zufallsstart, dass an jedem Platz beides vorkommt. Bei Schwachstellen ist das gelöste Beispiel nie unter den acht Aufgaben.
+- In acht Proben mit je acht neuen Aufgaben bei Stärke 1250 kamen Fallen immer an zweiter, fünfter und achter Stelle. Jetzt wird für jede neue Aufgabe einzeln ausgelost, ob die App bevorzugt eine Falle sucht (ein Drittel). Der Test prüft mit festem Zufallsstart, dass an jedem Platz beides vorkommt. Bei ausgewählten Motiven ist das gelöste Beispiel nie unter den acht Aufgaben.
 - Die Suche grenzt die Schwierigkeit je Motiv und Aufgabenart vorab ein. Mit demselben Zufallsstart und denselben Vorgaben lieferten die frühere vollständige Suche und die neue Suche in 450 Vergleichen jeweils dieselbe Kennung. Dabei wechselten Spielstärke, gewünschte Schwierigkeit, Motivfilter und bereits gesehene Aufgaben.
 - Die Bildschirmprüfung wartet nach einer Eröffnung auf das Ergebnis und löst auch mehrzügige Aufgaben vollständig. Für die Fehleransicht zieht sie in `1x9wxax` den Springer nach a3. Ein beliebiger Zug außerhalb der Musterlösung konnte ebenfalls richtig sein. Die bisherigen Anforderungen an Textmenge und Hauptaktion bleiben bestehen.
 - Die tiefe Gegenprüfung im Partierückblick brach unter Last nach 60 Sekunden ab. Für bis zu 54 Suchen mit je 400.000 Knoten hat nur diese Prüfung nun mehr Zeit (inzwischen 300 Sekunden, ebenso die Prüfungen der Kurzpartien und Endspiele). Suchtiefe, Bewertungsgrenzen und die gemessenen Antwortzeiten der App bleiben unverändert.

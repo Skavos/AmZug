@@ -14,6 +14,7 @@ import { follow, habits, type Cause, type Tally } from './aim.ts';
 import { upTo } from './steps.ts';
 import { blame, explain, fails, type Motif, type Said } from './why.ts';
 import { share, type Mood } from './scenes.ts';
+import { AHEAD, leadOf } from './leads.ts';
 import { shuffle, type Rng } from './rng.ts';
 import { KEEP_DONE, kindOf, OWN, type Book, type Card, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
 import { chance, learn, newSkill, type Skill } from './skill.ts';
@@ -188,11 +189,13 @@ export function weak(s: Save, now: number, n = 2): Motif[] {
 export function makeFocus(s: Save, bank: Bank, motifs: readonly Motif[], now: number, r: Rng): Item[] {
   const out: Item[] = [], day = dayOf(now), seen = { ...s.seen }, target = TARGET[s.ease];
   const own = due(s, now).filter((id) => { const o = s.cards[id]!.own; return o && o.motif && motifs.includes(o.motif); }).slice(0, 2);
+  // Everything chosen takes its turn equally often, but nobody can tell which one it is now.
+  const groups = shuffle(CHOICES.map((c) => c.filter((m) => motifs.includes(m))).filter((c) => c.length), r), turns = shuffle(Array.from({ length: 6 }, (_, i) => groups[i % groups.length]!), r);
   for (let i = 0; i < ROUND; i++) {
     const id = i % 3 === 1 ? own.shift() : undefined, back = id && itemOf(s, bank, id);
     if (back) { out.push(back); continue; }
-    const strange = i % 4 === 2, want = motifs[(i + Math.floor(i / 4)) % motifs.length]!;
-    const t = (strange ? null : bank.pick(s.skill, seen, { target, only: [want], day }, r) ?? bank.pick(s.skill, seen, { target, only: motifs, day }, r)) ?? bank.pick(s.skill, seen, { target, not: motifs, day }, r);
+    const strange = i % 4 === 2, want = strange ? motifs : turns.pop() ?? motifs;
+    const t = (strange ? null : bank.pick(s.skill, seen, { target, only: want, day }, r) ?? bank.pick(s.skill, seen, { target, only: motifs, day }, r)) ?? bank.pick(s.skill, seen, { target, not: motifs, day }, r) ?? bank.pick(s.skill, seen, { target, day }, r);
     if (!t) break;
     seen[t.id] = day;
     out.push({ k: 'task', id: `t:${t.id}`, task: t, back: false });
@@ -202,7 +205,7 @@ export function makeFocus(s: Save, bank: Bank, motifs: readonly Motif[], now: nu
 /** Below this a solved example first helps more than trying. Above it only takes time. */
 export const EXAMPLE = 1300;
 export function example(s: Save, bank: Bank, motifs: readonly Motif[], r: Rng): (Item & { k: 'task' }) | null {
-  const m = motifs.find((x) => s.skill.all.m + (s.skill.by[x]?.m ?? 0) < EXAMPLE), t = m && bank.pick(s.skill, s.seen, { target: 0.88, only: [m], kind: 'chance' }, r);
+  const m = shuffle(motifs, r).find((x) => s.skill.all.m + (s.skill.by[x]?.m ?? 0) < EXAMPLE), t = m && bank.pick(s.skill, s.seen, { target: 0.88, only: [m], kind: 'chance' }, r);
   return t && t.kind === 'chance' ? { k: 'task', id: `t:${t.id}`, task: t, back: false } : null;
 }
 
@@ -572,7 +575,7 @@ export const stopsOf = (s: Save, h: readonly Chess[], g: Pick<Game, 'moves' | 'f
 export const shortScore = share;
 /** Which kind of short game helps most: whoever lets leads slip gets more of them to keep. */
 export function moods(s: Save): Record<Mood, number> {
-  const g = s.games.slice(-40).filter((x) => !x.short && x.high !== undefined), led = g.filter((x) => x.high! >= 78);
+  const g = s.games.slice(-40).filter((x) => !x.short && x.high !== undefined), led = g.filter((x) => x.high! >= AHEAD);
   return { gleich: 1.4, vorn: led.length >= 3 ? 0.6 + 2 * led.filter((x) => x.score < 1).length / led.length : 1, hinten: 0.8 };
 }
 export interface Finish { score: number; end: string; /** Null when the game was too short to say anything. */ accuracy: { loss: number; moves: number } | null; curve?: number[]; stops?: Game['stops']; tally?: Tally; signs?: Game['signs'] }
@@ -607,7 +610,7 @@ const rated = (s: Save, now: number): Save['rating'] => (s.last ? rested(s.ratin
 
 // ---- What comes next ----
 export type Step =
-  | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'round' } | { do: 'focus'; motifs: Motif[] } | { do: 'game'; foe: string; kind: Kind }
+  | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'round'; /** Chosen for these eight only, otherwise it is the setting. */ ease?: Ease } | { do: 'focus'; motifs: Motif[]; ease?: Ease } | { do: 'game'; foe: string; kind: Kind }
   | { do: 'opening'; id: string; line?: number } | { do: 'drill'; id?: string } | { do: 'basic'; id: string; /** Only further positions, right after the lesson. */ more?: true } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
 /**
  * The one button. A round to warm up, a game, a look back at it, and now and then something new. After a game that ended
@@ -623,7 +626,7 @@ export function next(s: Save, now: number): Step {
   const lessons = done.slice(-4).filter((x) => x.k === 'opening' || x.k === 'basic' || x.k === 'ending' || x.k === 'classic').length;
   if (!lessons && done.length >= 2) { const l = lesson(s, now, g); if (l) return l; }
   if (!rounds) return roundNext(s, now);
-  return gameNext(s);
+  return gameNext(s, now);
 }
 /** Every fourth round is for the weak points. The mixed ones already have more of them. */
 function roundNext(s: Save, now: number): Step {
@@ -640,7 +643,9 @@ export function kindNext(s: Save): Kind {
   if (k !== 'short' && (k === 'rated' || g.score === 0)) return 'short';
   return since.some((x) => kindOf(x) === 'practice') ? 'rated' : 'practice';
 }
-export const gameNext = (s: Save): Step & { do: 'game' } => { const kind = kindNext(s); return { do: 'game', foe: (kind === 'rated' ? foeFor(s) : partnerFor(s)).id, kind }; };
+export const gameNext = (s: Save, now: number): Step & { do: 'game' } => { const kind = kindNext(s); return { do: 'game', foe: kind === 'rated' ? foeFor(s).id : kind === 'short' ? shortFoe(s, now) : partnerFor(s).id, kind }; };
+/** Where a short game goes back to an own one, the same opponent sits there again. */
+export const shortFoe = (s: Save, now: number): string => leadOf(s, now)?.foe ?? partnerFor(s).id;
 function lesson(s: Save, now: number, g: Game | undefined): Step | null {
   const o = openingLesson(s), b = basicFor(s, now), e = endingFor(s, now), c = classicFor(s), old = runs(s, now).reduce((n, x) => n + x.due, 0), kinds = s.done.filter((x) => ['opening', 'basic', 'ending', 'classic'].includes(x.k)).map((x) => x.k);
   const options: { step: Step; w: number }[] = [];
@@ -669,4 +674,6 @@ export function nextAfter(s: Save, x: Step, now: number): Step | null {
   return next(did({ ...s, live: null, games }, k, now), now);
 }
 export const did = (s: Save, k: Save['done'][number]['k'], now: number): Save => ({ ...s, done: [...s.done, { k, d: dayOf(now) }].slice(-KEEP_DONE), last: dayOf(now) });
-export { chance, stationById };
+/** What can be chosen for practice, always in the same places. Smothered mate is a mate and too rare to stand alone. */
+export const CHOICES: readonly Motif[][] = [['fork'], ['pin'], ['skewer'], ['discovered'], ['double'], ['guardGone'], ['trapped'], ['free'], ['promotes'], ['offer'], ['mate', 'smothered'], ['backRank']];
+export { AHEAD, chance, leadOf, stationById };

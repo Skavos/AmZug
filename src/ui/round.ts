@@ -1,7 +1,8 @@
 import { STATIONS } from '../core/foes.ts';
 import { dayOf } from '../core/memory.ts';
 import { shown } from '../core/rating.ts';
-import { did, example, quizOf, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, stated, type Item } from '../core/plan.ts';
+import { did, example, leadOf, quizOf, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, stated, type Item } from '../core/plan.ts';
+import type { Ease } from '../core/save.ts';
 import { increased } from '../core/skill.ts';
 import { NAME, type Motif } from '../core/why.ts';
 import type { App } from './app.ts';
@@ -12,14 +13,15 @@ import { h, svg } from './dom.ts';
 import { SHORT } from '../core/scenes.ts';
 import { playable, playOn } from './game.ts';
 import { MOTIF } from './signs.ts';
+import { solvedBoards } from './solved.ts';
 import { addNote, newTune, playTune } from './sound.ts';
 import { because, foeName, offer } from './words.ts';
 
 /** Eight tasks that are already chosen, so its first position can be shown on the start page. */
 export interface Ready { key: string; show: (Item & { k: 'task' }) | null; items: Item[] }
 let ready: Promise<Ready> | null = null, readyKey = '', readyCards: App['save']['cards'] | null = null;
-export function prepare(app: App, motifs?: readonly Motif[]): Promise<Ready> {
-  const s = app.save, key = JSON.stringify([motifs ?? null, dayOf(Date.now()), s.ease, s.done, s.skill.all, Object.keys(s.cards).length, Object.keys(s.seen).length]);
+export function prepare(app: App, motifs?: readonly Motif[], ease: Ease = app.save.ease): Promise<Ready> {
+  const s = { ...app.save, ease }, key = JSON.stringify([motifs ?? null, dayOf(Date.now()), s.ease, s.done, s.skill.all, Object.keys(s.cards).length, Object.keys(s.seen).length]);
   // Two backups can have equally many cards, but different pending transfers.
   if (!ready || key !== readyKey || readyCards !== s.cards) {
     readyKey = key;
@@ -33,12 +35,12 @@ export function prepare(app: App, motifs?: readonly Motif[]): Promise<Ready> {
   }
   return ready;
 }
-/** Eight tasks, then the missed ones once more. With motifs it is about those weak points. */
-export async function round(app: App, motifs?: readonly Motif[]): Promise<void> {
+/** Eight tasks, then the missed ones once more. With motifs it is about those, `ease` holds for these eight only. */
+export async function round(app: App, motifs?: readonly Motif[], ease: Ease = app.save.ease): Promise<void> {
   // For chosen motifs the tasks run out first, so this is worth a moment.
   const current = app.current();
-  if (motifs) await Promise.race([app.supply(motifs), wait(2500)]);
-  const prepared = await prepare(app, motifs).catch((error: unknown) => { if (current()) throw error; return null; });
+  if (motifs) await Promise.race([app.supply(motifs, ease), wait(2500)]);
+  const prepared = await prepare(app, motifs, ease).catch((error: unknown) => { if (current()) throw error; return null; });
   if (!prepared || !current()) return;
   const { show, items } = prepared;
   ready = null; newTune();
@@ -46,7 +48,7 @@ export async function round(app: App, motifs?: readonly Motif[]): Promise<void> 
   if (!items.length) { app.home(); return; }
   const d = new Desk(quizOf(show ?? items[0]!).side), marks: Wagon[] = items.map(() => 'offen'), before = app.save.skill, missed: Item[] = [];
   const alternatives = new Set<Item>();
-  const open = app.board(d.el, motifs ? 'Schwachstellen' : 'Aufgaben', d.top);
+  const open = app.board(d.el, motifs ? 'Motive' : 'Aufgaben', d.top);
   if (show) { d.top.lastElementChild!.replaceChildren(h('b', {}, 'Beispiel')); await demo(d, show, open); if (!open()) return; }
   for (const [i, it] of items.entries()) {
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
@@ -73,7 +75,8 @@ export async function round(app: App, motifs?: readonly Motif[]): Promise<void> 
   roundEnd(app, marks, items, before, motifs !== undefined, alternatives);
 }
 
-function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['skill'], focus: boolean, alternatives: Set<Item>): void {
+/** `seen`: the page comes back after a look at one of the tasks. */
+export function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['skill'], focus: boolean, alternatives: Set<Item>, seen = false): void {
   const s = app.save, good = marks.filter((x) => x === 'gut').length, today = dayOf(Date.now());
   const motifs = [...new Set(items.flatMap((i) => (i.k === 'task' && !i.back && i.task.motif ? [i.task.motif] : [])))];
   const up = motifs.flatMap(m => {
@@ -89,14 +92,15 @@ function roundEnd(app: App, marks: Wagon[], items: Item[], before: App['save']['
   const foe = source && foeName(source.foe);
   const applied = foe && source.motif && link?.k === 'task' ? h('section', {},
     h('h2', {}, NAME[source.motif]), h('p', {}, `Das Motiv kam schon gegen ${foe} vor. ${link.task.kind === 'trap' ? 'Diesmal hast du die Falle vermieden.' : 'Du hast es in einer neuen Stellung genutzt.'}`)) : null;
-  // Somebody else's move decides whether a win on the board becomes a win. So what was just solved is played on at once.
+  // A lead of one's own that was not enough goes first. Somebody else's move decides whether a win on the board becomes a win. So what was just solved is played on at once.
   const won = playable(items.flatMap((x, i) => (x.k === 'task' && marks[i] === 'gut' && !alternatives.has(x) ? [x.task] : [])).reverse()), x = next(s, Date.now());
   if (link?.k === 'task') won.sort((a, b) => Number(b === link.task) - Number(a === link.task));
   const on = won.length ? { start: 'Gleich damit spielen', detail: `${SHORT} Züge ab einer gelösten Aufgabe`, minutes: 4, run: () => void playOn(app, won) } : null;
+  const title = `${good} von ${items.length}`;
   end(app,
-    h('section', { class: 'result' }, flaps(`${good} von ${items.length}`, '', 'word'), h('p', {}, 'auf Anhieb gelöst'), wagons(marks), reminder ? h('p', {}, reminder) : null),
+    h('section', { class: 'result' }, flaps(title, seen ? title : '', 'word'), h('p', {}, 'auf Anhieb gelöst'), solvedBoards(app, items, marks, () => roundEnd(app, marks, items, before, focus, alternatives, true), seen), reminder ? h('p', {}, reminder) : null),
     applied ?? (up.length ? h('section', {}, h('h2', {}, 'Das löst du jetzt öfter'), h('div', { class: 'bars' }, up.map(x => grown(x.m, x.was, x.is))), h('p', { class: 'soft' }, 'Geschätzt: so viele von 100 Aufgaben auf deiner Stufe. Grün ist neu.')) : null),
-    ...(on && !s.live && (focus || (x.do === 'game' && x.kind === 'short')) ? [on] : []));
+    ...(on && !s.live && (focus || (x.do === 'game' && x.kind === 'short' && !leadOf(s, Date.now()))) ? [on] : []));
 }
 /** How often somebody of this strength solves a task on the player's level, before and now. */
 function grown(m: Motif, was: number, now: number): HTMLElement {

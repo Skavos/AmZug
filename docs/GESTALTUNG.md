@@ -20,13 +20,15 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, 
 | Unterstrichener Text | Ausweg oder Hilfe | |
 | Signal mit rotem Arm waagerecht, mit Arm gehoben | Halt, freie Fahrt | nur, wo jemand antwortet: in Partien und Endspielen |
 | Runde Plakette an der Ecke eines Zuges: Haken, Kreuz, Ausrufezeichen, Fragezeichen | guter Zug, grober Fehler, starker Zug, ungenau | nie vor dem Zug. In einer ganzen Partie nur an den wichtigen Stellen, sonst hat ein Zug kein Zeichen |
-| Kleine Zeichnung neben der Überschrift, gefüllter Punkt und Ring | das Motiv: Der Punkt bist du, der Ring ist der Gegner, die Linie ein Angriff | nie vor dem Zug, außer bei Schwachstellen und in den Grundlagen |
+| Kleine Zeichnung neben der Überschrift, gefüllter Punkt und Ring | das Motiv: Der Punkt bist du, der Ring ist der Gegner, die Linie ein Angriff | nie vor dem Zug, außer auf der Seite „Motive“ und in den Grundlagen |
 | „gewinnt“ oder „kostet“ mit Figuren daneben | was dieser Zug vom Brett holt, in den echten Farben. „gewinnt am Ende“: Es steht noch da, die nächsten Züge in der Leiste holen es | nie, was der Gegner danach ohne Not noch hergibt |
 | Leiste unter der Meldung: Figur und Zielfeld, rechts und links ein Pfeil | Züge zum Antippen, jeder mit seinem eigenen Satz. Eine Lücke heißt: Hier beginnt eine andere Zugfolge | läuft nie von selbst |
 | Zwei Pfeile neben „Beenden“ | frühere Züge der laufenden Partie ansehen | |
 | Kleine Figuren über und unter dem Brett, daneben etwa „+3“ | was geschlagen ist, und wer mehr hat (Bauer 1, Springer und Läufer 3, Turm 5, Dame 9) | nur in Partien |
 | Graublaue Figur im Text | die Art der Figur in einem Kürzel wie Sf3. Das steht nur noch in Erklärungen, die vor Januar 2027 gespeichert wurden | nie weiß oder schwarz, das sähe nach einer bestimmten Seite aus |
 | Dünne Linie mit Ring am Ende | darum geht es im Satz darunter: Diese Figur wirkt auf jene | nie vor dem Zug, das wäre verraten |
+| Mehrere kleine Bretter mit Plakette an der Ecke, grüne Felder darauf | was gerade gelöst wurde, mit dem richtigen Zug. Haken: auf Anhieb, Kreuz: nicht. Ein Tipp zeigt die Lösung noch einmal | nur am Ende von Aufgaben und Lektionen |
+| Felder mit Zeichnung und Name, dunkel gefüllt | gewählte Motive, mehrere zugleich | nur auf der Seite „Motive“ |
 | Kleines Brett im blauen Schild | genau diese Stellung kommt als Nächstes | nur auf dem Start |
 | Schmale Leiste links am Brett | wie du nach deinem letzten Zug stehst, die eigene Farbe wächst von unten | nie in Wertungspartien, nie nach dem Zug des Gegners |
 | Kleines Schild unter dem Brett, hell auf dunkel oder umgekehrt, weiße Lampe | hier lohnt Nachdenken („Nimm dir Zeit“) | nie in Wertungspartien, der Arm bleibt unten |

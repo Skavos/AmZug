@@ -43,7 +43,7 @@ if (what === 'first') {
 }
 if (what === 'round' || what === 'focus') {
   await start(what === 'round' ? 1080 : 900);
-  if (what === 'focus') { await p.evaluate(() => { const a = window.app; a.store({ ...a.save, skill: { all: { m: 900, v: 3000 }, by: { fork: { m: -80, v: 3000, n: 20, right: 9 }, pin: { m: -60, v: 3000, n: 12, right: 6 }, free: { m: 60, v: 3000, n: 30, right: 25 } } } }); a.home(); }); await shot('home'); await press('Schwachstellen'); await p.waitForSelector('[data-is=los]'); console.log(await say()); await shot('beispiel'); await p.locator('[data-is=los]').tap(); await p.waitForSelector('[data-is=weiter]'); console.log(await say()); await shot('gezeigt'); await p.locator('[data-is=weiter]').tap(); }
+  if (what === 'focus') { await p.evaluate(() => { const a = window.app; a.store({ ...a.save, skill: { all: { m: 900, v: 3000 }, by: { fork: { m: -80, v: 3000, n: 20, right: 9 }, pin: { m: -60, v: 3000, n: 12, right: 6 }, free: { m: 60, v: 3000, n: 30, right: 25 } } } }); a.home(); }); await shot('home'); await press(/^Motive/); await shot('motive'); await p.locator('.keys .go').tap(); await p.waitForSelector('[data-is=los]'); console.log(await say()); await shot('beispiel'); await p.locator('[data-is=los]').tap(); await p.waitForSelector('[data-is=weiter]'); console.log(await say()); await shot('gezeigt'); await p.locator('[data-is=weiter]').tap(); }
   else { await shot('home'); await press('Runde starten'); }
   for (let i = 0; i < 8; i++) await solve(i !== 2 && i !== 5);
   for (let i = 0; i < 2; i++) await solve(true);

@@ -47,6 +47,8 @@ export function brief(x: Scene): { head: string; text: string } {
   const pos = read(x.fen), mat = pieces(pos, pos.turn) || 'Beide haben gleich viel.';
   return x.mood === 'gleich' ? { head: 'Ausgeglichen', text: `${mat} Spiel auf Vorteil.` } : x.mood === 'vorn' ? { head: 'Du stehst besser', text: `${mat} Behalte den Vorteil.` } : { head: 'Du stehst schlechter', text: `${mat} Verteidige dich.` };
 }
+/** The same for a place from an own game, and what became of it then. */
+export const briefOwn = (fen: string, from: number, foe: string, score: number): { head: string; text: string } => { const pos = read(fen); return { head: `Du stehst ${stands(from)}`, text: `${pieces(pos, pos.turn) || 'Beide haben gleich viel.'} Die Partie gegen ${foe} ${score ? 'wurde danach remis' : 'hast du danach verloren'}.` }; };
 const EINEN_MEHR: Record<Role, string> = { ...DEN, pawn: 'einen Bauern', knight: 'einen Springer', bishop: 'einen Läufer', rook: 'einen Turm', queen: 'eine Dame' };
 const EIN: Record<Role, string> = { pawn: 'ein Bauer', knight: 'ein Springer', bishop: 'ein Läufer', rook: 'ein Turm', queen: 'eine Dame', king: '' };
 

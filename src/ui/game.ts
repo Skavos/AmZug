@@ -6,14 +6,14 @@ import { answer, stationById } from '../core/foes.ts';
 import { halt } from '../core/halt.ts';
 import { GOOD, LOOK, kept as holds, points, slip } from '../core/judge.ts';
 import { marks } from '../core/marks.ts';
-import { bookOf, finished, gapOf, keep, kindNext, lead, leadKey, leadMove, lineNodes, moods, nextStation, ownOf, partnerFor, practiceStrength, reached, shortScore, sideNext, stopsOf } from '../core/plan.ts';
+import { bookOf, finished, gapOf, keep, kindNext, lead, leadKey, leadMove, leadOf, lineNodes, moods, nextStation, ownOf, partnerFor, practiceStrength, reached, shortScore, sideNext, stopsOf } from '../core/plan.ts';
 import { shown } from '../core/rating.ts';
 import { evaluate, number, positions, review } from '../core/review.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { nodeById, placeOf, readLine, sayNode } from '../core/repertoire.ts';
 import { rng } from '../core/rng.ts';
 import { kindOf, type Game, type Kind, type Live } from '../core/save.ts';
-import { brief, course, pickScene, pieces, SHORT, stands } from '../core/scenes.ts';
+import { brief, briefOwn, course, pickScene, pieces, SHORT, stands } from '../core/scenes.ts';
 import { refutation } from '../core/steps.ts';
 import { CALLED, entry, story } from '../core/story.ts';
 import type { Task } from '../core/tasks.ts';
@@ -34,10 +34,12 @@ import { colour, COURSE, END, foeName, GAME, inMoves, result } from './words.ts'
 
 /** Before a game: against whom, and which kind. */
 export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): void {
-  const s0 = app.save, x = stationById(id)!, side = sideNext(app.save), own = practiceStrength(app.save), known = lead(s0, side, Date.now()), mine = known?.opening.side ?? side;
+  const s0 = app.save, x = stationById(id)!, side = sideNext(app.save), own = practiceStrength(app.save), known = lead(s0, side, Date.now()), past = leadOf(s0, Date.now()), mine = known?.opening.side ?? side;
   const begin = (k: Kind): void => {
     const l = { start: START, moves: [], side: k === 'practice' ? mine : side, times: [], foe: id, strength: k === 'rated' ? x.strength : own, rated: k === 'rated', seed: Math.floor(app.rng() * 2 ** 31), helped: 0, ...(k === 'practice' && known ? { lead: leadKey(known) } : {}) };
     if (k !== 'short') { app.store({ ...app.save, live: l }); app.do({ do: 'resume' }); return; }
+    // A lead of one's own that was not enough comes before any position of other people.
+    if (past) { app.store({ ...app.save, live: { ...l, foe: past.foe, start: past.fen, side: past.side, short: { scene: 'g:', from: past.from, was: { foe: past.foe, score: past.score } } } }); app.do({ do: 'resume' }); return; }
     const open = app.current();
     void app.scenes().then((all) => {
       if (!open() || app.save.live) return;
@@ -47,11 +49,12 @@ export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): vo
     }, () => { if (open()) app.stuck(); });
   };
   const kind = (k: Kind, text: string, min: number): HTMLElement => h('button', { class: `row ${k === rec && !s0.live ? 'lit' : ''}`, disabled: s0.live !== null, onclick: () => begin(k) }, h('b', {}, GAME[k]), h('span', {}, text), h('em', {}, `${min} Min.`));
+  const where = past ? `${SHORT} Züge aus deiner Partie gegen ${foeName(past.foe)}, du stehst ${stands(past.from)}.` : `${SHORT} Züge aus der Mitte einer Partie.`;
   app.show('partie', h('main', { class: 'page' }, bar('Partie', () => app.home()),
     h('section', { class: 'who' }, face(id), h('div', {}, h('h2', {}, x.name), h('p', {}, x.note))),
     s0.aim ? h('section', { class: 'aim' }, h('h2', {}, 'Dein Vorsatz'), h('p', {}, HABIT[s0.aim.cause].plan), h('p', { class: 'soft' }, `Gegen deinen häufigsten Fehler: ${HABIT[s0.aim.cause].name}.`)) : null,
     h('div', { class: 'list' },
-      kind('short', `${SHORT} Züge aus der Mitte einer Partie. Stärke ${own}, ${own < s0.rating.m - 40 ? 'etwas schwächer als du' : 'passend zu dir'}.`, 4),
+      kind('short', `${where} Stärke ${own}, ${own < s0.rating.m - 40 ? 'etwas schwächer als du' : 'passend zu dir'}.`, 4),
       kind('practice', `${colour(mine)}, Stärke ${own}${known ? `, ${known.opening.name}` : ''}. Bei groben Fehlern sagt die App „Halt“, dann kannst du den Zug zurücknehmen.`, 15),
       kind('rated', `${colour(side)}, Stärke ${x.strength}, ohne Hilfe. Zählt für Spielstärke und Strecke.`, 15)),
     // Until it has been seen a few times.
@@ -143,7 +146,7 @@ export async function play(app: App): Promise<void> {
   const past = hist.length - (hist.at(-1)!.turn === l0.side ? 2 : 1);
   if (!l0.rated && past > 0) void holds(hist[past]!, later).then((x) => { if (hist.length - 1 <= past + 1) stand(x.points); }, () => undefined);
   const lesson = l0.short?.scene.startsWith('o:') ? OPENINGS.find((o) => o.id === l0.short!.scene.slice(2)) : undefined, first = hist[0]!.turn === l0.side ? 0 : 1;
-  const start = lesson ? { head: lesson.name, text: lesson.plan[2] } : l0.short?.scene.startsWith('t:') ? { head: 'Spiel weiter', text: `${pieces(hist[0]!, l0.side) || 'Beide haben gleich viel.'} ${l0.short.from >= 60 ? 'Behalte den Vorteil.' : 'Spiel auf Vorteil.'}` } : l0.short && brief({ id: '', mood: l0.short.from >= 60 ? 'vorn' : l0.short.from <= 40 ? 'hinten' : 'gleich', level: 0, from: l0.short.from, fen: l0.start });
+  const start = lesson ? { head: lesson.name, text: lesson.plan[2] } : l0.short?.scene.startsWith('t:') ? { head: 'Spiel weiter', text: `${pieces(hist[0]!, l0.side) || 'Beide haben gleich viel.'} ${l0.short.from >= 60 ? 'Behalte den Vorteil.' : 'Spiel auf Vorteil.'}` } : l0.short?.was ? briefOwn(l0.start, l0.short.from, foeName(l0.short.was.foe), l0.short.was.score) : l0.short && brief({ id: '', mood: l0.short.from >= 60 ? 'vorn' : l0.short.from <= 40 ? 'hinten' : 'gleich', level: 0, from: l0.short.from, fen: l0.start });
   let over: { score: number; end: string } | null = l0.pending ?? null;
   /** The last move that was taken back, and what it would have cost. */
   const rescue: { n: number; costs: Role | null } = { n: -1, costs: null };
@@ -297,9 +300,9 @@ const NAMED: Record<Role, string> = { pawn: 'Bauer', knight: 'Springer', bishop:
 /** After a game: the result, what it changed, and how it went. */
 export function told(app: App, old: App['save']): void {
   const s = app.save, g = s.games.at(-1)!, a = shown(old.rating), b = shown(s.rating), won = reached(s) > reached(old), next = nextStation(s);
-  const p = g.short, how = p?.to !== undefined && g.end === 'short' ? COURSE[course(p.from, p.to)] : g.end === 'short' ? 'Gespielt' : result(g.score);
+  const p = g.short, kept = p?.was && (g.end === 'short' ? p.to !== undefined && course(p.from, p.to) !== 'schlechter' : g.score === 1), then = kept ? ` Beim ersten Mal ${p!.was!.score ? 'wurde es remis' : 'hast du verloren'}.` : '', how = p?.to !== undefined && g.end === 'short' ? COURSE[course(p.from, p.to)] : g.end === 'short' ? 'Gespielt' : result(g.score);
   const kids: (HTMLElement | null)[] = [
-    h('section', { class: 'result' }, flaps(how, '', 'word'), h('p', {}, g.end === 'short' && p?.to !== undefined ? `Kurzpartie gegen ${foeName(g.foe)}. Am Anfang standest du ${stands(p.from)}, am Ende ${stands(p.to)}.` : `gegen ${foeName(g.foe)} in ${inMoves(Math.ceil(g.moves.length / 2))}. ${END[g.end]}.`)),
+    h('section', { class: 'result' }, flaps(how, '', 'word'), h('p', {}, g.end === 'short' && p?.to !== undefined ? `Kurzpartie gegen ${foeName(g.foe)}. Am Anfang standest du ${stands(p.from)}, am Ende ${stands(p.to)}.${then}` : `gegen ${foeName(g.foe)} in ${inMoves(Math.ceil(g.moves.length / 2))}. ${END[g.end]}.${then}`)),
     won ? h('section', { class: 'reach' }, h('h2', {}, `Station ${foeName(g.foe)} erreicht`), h('div', { class: 'strip' }, stop(stationById(g.foe)!, 'hinter'), next ? stop(next, 'naechste') : null)) : null,
     g.rated ? h('section', { class: 'power' }, h('h2', {}, 'Spielstärke'), h('div', {}, flaps(String(b.value), String(a.value)), b.value > a.value ? h('b', { class: 'num' }, `+${b.value - a.value}`) : null)) : null,
     summary(old, g),

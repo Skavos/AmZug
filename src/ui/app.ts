@@ -3,7 +3,7 @@ import { readPlaces, type Place } from '../core/basics.ts';
 import { TARGET, tidy, type Step } from '../core/plan.ts';
 import { rng, type Rng } from '../core/rng.ts';
 import { readScenes, type Scene } from '../core/scenes.ts';
-import { fresh, KEY, read, trim, type Save } from '../core/save.ts';
+import { fresh, KEY, read, trim, type Ease, type Save } from '../core/save.ts';
 import { wanted } from '../core/stock.ts';
 import type { Motif } from '../core/why.ts';
 import { ICON } from './bits.ts';
@@ -14,7 +14,7 @@ import * as pages from './pages.ts';
 import { round, welcome } from './round.ts';
 import { setSound, sleep, wake } from './sound.ts';
 
-export type Name = 'start' | 'brett' | 'partie' | 'ergebnis' | 'strecke' | 'eroeffnungen' | 'grundlagen' | 'endspiele' | 'meister' | 'stand' | 'einstellungen' | 'studien' | 'quellen';
+export type Name = 'start' | 'brett' | 'partie' | 'ergebnis' | 'strecke' | 'eroeffnungen' | 'grundlagen' | 'motive' | 'endspiele' | 'meister' | 'stand' | 'einstellungen' | 'studien' | 'quellen';
 
 /** Where further tasks are kept. The other apps on this address have their own. */
 const SUPPLY = 'amzug-nachschub';
@@ -70,10 +70,12 @@ export class App {
    * Fetches further tasks before they run out: those that fit the player's level and weak points, a few small files at a
    * time, from the app's own address. Without a connection everything goes on with what is there.
    */
-  supply(only?: readonly Motif[]): Promise<void> {
+  supply(only?: readonly Motif[], ease: Ease = this.save.ease): Promise<void> {
+    // For chosen motifs the general supply is not enough, so they wait for their turn.
+    if (only && this.fetching) return this.fetching.then(() => this.supply(only, ease));
     return this.fetching ??= (async () => {
       const bank = await this.bank();
-      for (const f of wanted(this.save.skill, TARGET[this.save.ease], this.save.seen, bank, this.have, only).slice(0, 3)) {
+      for (const f of wanted(this.save.skill, TARGET[ease], this.save.seen, bank, this.have, only).slice(0, 3)) {
         const url = `${import.meta.env.BASE_URL}nachschub/${f}.tsv`, r = await fetch(url);
         if (!r.ok) return;
         const copy = r.clone(); bank.add(await r.text()); this.have.add(f);
@@ -137,8 +139,8 @@ export class App {
       case 'place': welcome(this); break;
       case 'resume': go(play(this)); break;
       case 'look': go(again(this)); break;
-      case 'round': go(round(this)); break;
-      case 'focus': go(round(this, x.motifs)); break;
+      case 'round': go(round(this, undefined, x.ease)); break;
+      case 'focus': go(round(this, x.motifs, x.ease)); break;
       case 'game': choose(this, x.foe, x.kind); break;
       case 'opening': go(opening(this, x.id, x.line)); break;
       case 'drill': go(drill(this, x.id)); break;
@@ -157,10 +159,15 @@ export class App {
   mixed(id: string): void { this.run(mixed(this, id)); }
   endings(): void { this.show('endspiele', pages.endings(this), () => this.basics()); }
   classics(): void { this.show('meister', pages.classics(this)); }
+  motifs(): void { this.show('motive', pages.motifs(this)); }
   standing(): void { this.show('stand', pages.standing(this)); }
   settings(): void { this.show('einstellungen', pages.settings(this)); }
-  studies(): void { this.show('studien', pages.studies(this), () => this.settings()); }
-  sources(): void { this.show('quellen', pages.sources(this), () => this.settings()); }
+  studies(): void { this.paper('studien', 'studies'); }
+  sources(): void { this.paper('quellen', 'sources'); }
+  private paper(name: Name, page: 'studies' | 'sources'): void {
+    const open = this.current();
+    this.run(import('./papers.ts').then((p) => { if (open()) this.show(name, p[page](this), () => this.settings()); }));
+  }
 }
 /** The small board on the start page becomes the big one, so it is plain that this is the same position. */
 function grow(el: HTMLElement | null, from: DOMRect): void {

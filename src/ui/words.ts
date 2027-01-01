@@ -5,10 +5,10 @@ import { CLASSICS } from '../core/classics.ts';
 import { stationById } from '../core/foes.ts';
 import { isDue } from '../core/memory.ts';
 import { OPENINGS } from '../core/openings.ts';
-import { against, coming, lead, nextStation, openingLesson, runs, sideNext, type Met, type Step } from '../core/plan.ts';
+import { against, CHOICES, coming, lead, leadOf, nextStation, openingLesson, runs, sideNext, type Met, type Step } from '../core/plan.ts';
 import type { Kind, Save } from '../core/save.ts';
-import { SHORT } from '../core/scenes.ts';
-import { NAME } from '../core/why.ts';
+import { SHORT, stands } from '../core/scenes.ts';
+import { NAME, type Motif } from '../core/why.ts';
 
 /** All names in one place, so the same thing is called the same everywhere. */
 export const toMove = (c: Color): string => (c === 'white' ? 'Weiß am Zug' : 'Schwarz am Zug');
@@ -28,6 +28,12 @@ export const inMoves = (n: number): string => (n === 1 ? 'einem Zug' : `${n} Zü
 /** Why this line is next. Only the start is certain, the rest of the game went its own way. */
 export const metIn = (m: Met): string => (m.times === 1 ? `So begann ${m.last ? 'deine letzte Partie' : 'eine deiner letzten Partien'}.` : `So begannen ${m.times} deiner letzten Partien.`);
 
+const choices = (motifs: readonly Motif[]): string[] => CHOICES.filter((c) => c.some((m) => motifs.includes(m))).map((c) => NAME[c[0]!]);
+/** The chosen motifs in a few words. None chosen means all of them. */
+export const chosen = (motifs: readonly Motif[]): string => {
+  const l = choices(motifs);
+  return !l.length ? 'Alle Motive gemischt' : l.length > 3 ? `${l.length} Motive` : l.join(', ').replace(/, (?=[^,]*$)/, ' und ');
+};
 /** A step as it stands on the button and in the list. */
 export function offer(s: Save, x: Step): { detail: string; minutes: number; start: string } {
   switch (x.do) {
@@ -35,7 +41,7 @@ export function offer(s: Save, x: Step): { detail: string; minutes: number; star
     case 'resume': return s.live?.pending ? { detail: 'Partie beendet', minutes: 1, start: 'Zum Ergebnis' } : { detail: `Gegen ${foeName(s.live?.foe ?? '')}`, minutes: s.live?.short ? 3 : 10, start: 'Partie fortsetzen' };
     case 'look': return { detail: `Partie gegen ${foeName(s.games.at(-1)?.foe ?? '')}`, minutes: 3, start: 'Rückblick ansehen' };
     case 'round': return { detail: 'Alle Motive gemischt', minutes: 5, start: '8 Aufgaben lösen' };
-    case 'focus': return { detail: x.motifs.map((m) => NAME[m]).join(' und '), minutes: 5, start: 'Schwachstellen üben' };
+    case 'focus': return { detail: chosen(x.motifs), minutes: 5, start: 'Motive üben' };
     case 'game': return { detail: x.kind === 'short' ? `${SHORT} Züge gegen ${foeName(x.foe)}` : `Gegen ${foeName(x.foe)}`, minutes: x.kind === 'short' ? 4 : 15, start: `${GAME[x.kind]} starten` };
     case 'opening': return { detail: openingName(x.id), minutes: 4, start: openingLesson(s, x.id, x.line)?.fresh === 0 ? 'Eröffnung auffrischen' : 'Eröffnung lernen' };
     case 'drill': { const list = runs(s, Date.now(), x.id), n = list.reduce((k, y) => k + y.nodes.length, 0); return { detail: `${list.length === 1 ? 'Eine Linie' : `${list.length} Linien`} aus dem Kopf`, minutes: Math.max(1, Math.ceil((n * 5) / 60)), start: 'Eröffnungen durchspielen' }; }
@@ -61,9 +67,11 @@ export function reason(s: Save, x: Step, now: number): string {
       const back = coming(s, now), own = back.filter((id) => id[0] === 'm').length;
       return own ? many(own, 'Ein Fehler aus deinen Partien kommt wieder.', 'Fehler aus deinen Partien kommen wieder.') : back.length ? many(back.length, 'Eine Aufgabe von früher kommt wieder.', 'Aufgaben von früher kommen wieder.') : 'Neue Stellungen, alle Motive gemischt.';
     }
-    case 'focus': return `${x.motifs.map((m) => NAME[m]).join(' und ')} ${x.motifs.length === 1 ? 'kostet' : 'kosten'} dich gerade am meisten.`;
+    case 'focus': return `${chosen(x.motifs)} ${choices(x.motifs).length === 1 ? 'kostet' : 'kosten'} dich gerade am meisten.`;
     case 'game': {
       if (x.kind === 'rated') return nextStation(s)?.id === x.foe ? `Gewinnst du, bist du an ${foeName(x.foe)} vorbei.` : 'Zeigt, wie stark du gerade bist.';
+      const l = x.kind === 'short' ? leadOf(s, now) : null;
+      if (l?.foe === x.foe) return `Aus deiner Partie gegen ${foeName(l.foe)}. Hier standest du ${stands(l.from)}.`;
       if (x.kind === 'short') return g?.score === 0 ? 'Etwas Kurzes nach dieser Partie, mit Hilfe.' : 'Aus der Mitte einer Partie, mit Hilfe.';
       const o = lead(s, sideNext(s), now);
       return o ? `Mit Hilfe und deiner Eröffnung ${o.opening.name}.` : 'Mit Hilfe ausprobieren, was du geübt hast.';

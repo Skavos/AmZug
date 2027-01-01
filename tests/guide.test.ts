@@ -89,7 +89,7 @@ describe('Der Start sagt, was jetzt dran ist und warum', () => {
     expect(hit).toBeGreaterThan(5);
   });
   it('dass man vorankommt, verspricht er nur, wenn ein Sieg wirklich weiterbringt', () => {
-    for (const s of states) { const x: Step = { ...gameNext(s), kind: 'rated' }, t = reason(s, x, now); expect(/vorbei/.test(t), t).toBe(nextStation(s)?.id === x.foe); }
+    for (const s of states) { const x: Step = { ...gameNext(s, now), kind: 'rated' }, t = reason(s, x, now); expect(/vorbei/.test(t), t).toBe(nextStation(s)?.id === x.foe); }
   });
   it('die genannte Eröffnung ist die, die dann kommt', () => {
     let s = study(placed(), SECOND.id, 0, MON); const x: Step = { do: 'game', foe: 'karin', kind: 'practice' };

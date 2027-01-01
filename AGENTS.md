@@ -37,7 +37,7 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 
 ## Verbote (Konflikt melden, nicht still umsetzen)
 1. **Nichts Falsches sagen.** Jeder Satz über eine Stellung wird aus dem Brett berechnet und ist getestet (`why.ts`). Lässt sich nichts Sicheres sagen, zeigt die App nur den Zug.
-2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe. Ausnahmen auf Wunsch des Nutzers: „Schwachstellen“ und die Lektionen der Grundlagen. Bei Schwachstellen ist jede vierte Aufgabe etwas anderes.
+2. **Nicht verraten, was in einer Aufgabe steckt.** Vor dem Zug steht nur, wer am Zug ist. Ob es etwas zu gewinnen gibt oder eine Falle zu meiden ist, gehört zur Aufgabe. Ausnahmen auf Wunsch des Nutzers: die Seite „Motive“ und die Lektionen der Grundlagen. Bei gewählten Motiven ist jede vierte Aufgabe etwas anderes.
 3. Keine Serien, Punkte, Münzen, Tagesziele, Erinnerungen, Käufe. Kein Rückstand in Zahlen.
 4. Hilfe zählt nie für die Spielstärke. Nur Wertungspartien zählen.
 5. Der Gegner kennt nur das Brett. Ausnahme auf Wunsch des Nutzers: In der Übungspartie spielt er die zuletzt geübte Eröffnung (`lead`). Seine Stärke steht vor der Partie fest und ändert sich darin nicht.
@@ -49,6 +49,8 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 - **Belohnen mit echtem Können:** gelernte Züge, Stationen, weniger Fehler als sonst. Gestiegene Spielstärke steht am Ende einer Partie, gesunkene nicht. Die Zahl auf dem Start stimmt trotzdem immer.
 - **Ein Vorschlag, aber alles frei wählbar**, auch die Eröffnungen. Die Karte auf dem Start wählt das Nützlichste, sagt in einem wahren Satz, warum (`reason` in `words.ts`), und zeigt schon die nächste Stellung. In der Tafel stehen „jetzt“ und „danach“.
 - **Übungspartien sollen Lust machen:** etwa zwei von drei Punkten, nach einer Niederlage etwas Kurzes. Die Leiste am Rand zeigt, wie man steht, aber nur ohne Wertung und nur nach eigenen Zügen. Halt kommt bei jedem groben Fehler, nach dem man schlechter steht, auch ohne sicheren Grund (`halt.ts`). „Nimm dir Zeit“ steht, wo viele einen groben Fehler machen (`care.ts`), und verrät nie, ob Chance oder Gefahr. Einen Knopf für Hilfe gibt es in Partien nicht.
+- **Motive und Schwierigkeit selbst wählen** (Seite „Motive“), die Schwachstellen sind vorgewählt. Am Ende von Aufgaben und Lektionen stehen kleine Bretter, ein Tipp zeigt die Lösung (`solved.ts`).
+- **Eigene Partien zuerst:** Die Kurzpartie beginnt an einer Stelle, an der man besser stand und nicht gewann (`leads.ts`). Kein Einlesen von anderen Seiten, der Nutzer spielt nur hier.
 - **Der Rückblick gehört zu jeder Partie:** höchstens drei Stellen, jede selbst zu lösen, danach kommen sie als Aufgaben wieder.
 - **„Partie ansehen“** zeigt jeden Zug, aber Zeichen nur an wichtigen Stellen (`story.ts`). Während der Partie kann man zurückblättern und sieht, was geschlagen ist.
 - **Ein Vorsatz zur Zeit**, gegen den häufigsten Fehler.
@@ -59,7 +61,7 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 - **Kreativ ist die Form, nicht die Farbe.** Schlicht, aber nicht langweilig.
 
 ## Wörter
-Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe (nie „Runde“ oder „Rätsel“, im Code heißt eine Folge von acht `round`), Schwachstellen, Motiv, Eröffnung, Grundlagen mit Kapiteln und Lektionen, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp (nur in Aufgaben), Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (Züge einer Eröffnung, nie „Zugfolge“), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge stehen in Worten da („Der Springer schlägt den Läufer auf e6“, `tell.ts`), nie als Kürzel wie Sxe6 (Test). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe (nie „Runde“ oder „Rätsel“, im Code heißt eine Folge von acht `round`), Motiv, Schwachstellen (die Motive, die gerade am meisten kosten), Eröffnung, Grundlagen mit Kapiteln und Lektionen, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp (nur in Aufgaben), Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (Züge einer Eröffnung, nie „Zugfolge“), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge stehen in Worten da („Der Springer schlägt den Läufer auf e6“, `tell.ts`), nie als Kürzel wie Sxe6 (Test). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
 
 ## Gestaltung „Stellwerk“
 Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen hat eine Bedeutung.

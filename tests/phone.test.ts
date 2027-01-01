@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answers, HAS, SLOW, lesson, mistake, mistakeRound, move, open, poor, ready, settle, tap, type Page } from './browser.ts';
+import { answers, eight, HAS, SLOW, lesson, lostLead, mistake, mistakeRound, move, open, poor, ready, settle, tap, type Page } from './browser.ts';
 
 /** What makes a good game for the phone: starts at once, forgives every interruption, works with one thumb. */
 const say = (p: Page): Promise<string> => p.evaluate(() => [...document.querySelectorAll('.say h2, .say p')].filter((x) => !(x as HTMLElement).hidden).map((x) => x.textContent).join(' | '));
@@ -310,7 +310,42 @@ describe.runIf(HAS)('Am Handy', () => {
     await p.reload(); await p.waitForSelector('main');
     expect(await p.evaluate(id => (window as any).app.save.cards[id].transfer.step, source)).toBe('trap');
   }, { w: 320, h: 568 }), 90_000);
-  it('nach den Schwachstellen geht es ab einer gelösten Aufgabe weiter, mit dem Vorteil, den man dort geholt hat', () => on(async (p) => {
+  it('wo man klar besser stand und verlor, spielt man ab dort weiter, gegen denselben Gegner', () => on(async (p) => {
+    await settle(p); await lostLead(p);
+    expect(await main(p)).toContain('Kurzpartie starten'); expect(await main(p)).toContain('Aus deiner Partie gegen Karin. Hier standest du besser.'); await p.waitForSelector('.go .mini');
+    await p.locator('.go').tap(); expect(await p.locator('.row.lit').innerText()).toContain('8 Züge aus deiner Partie gegen Karin, du stehst besser.'); await p.locator('.keys .go').tap(); await mine(p);
+    const l = await p.evaluate(() => (window as any).app.save.live); expect(l).toMatchObject({ foe: 'karin', side: 'white', rated: false, short: { from: 88, was: { foe: 'karin', score: 0 } } });
+    expect(await say(p)).toMatch(/^Du stehst besser \| Du hast .* mehr.* Die Partie gegen Karin hast du danach verloren\. Weiß ist am Zug\.$/);
+    // Closing in between loses nothing.
+    await p.reload(); await p.waitForSelector('.home'); await p.locator('.go').tap(); await mine(p); expect(await say(p)).toMatch(/gegen Karin hast du danach verloren/);
+    await p.evaluate(async () => { const { app, part } = window as any, { finished } = await part('src/core/plan.ts'), { told } = await part('src/ui/game.ts'), old = app.save; app.store(finished(old, { score: 0.5, end: 'short', accuracy: { loss: 3, moves: 8 }, curve: [88, 86] }, Date.now())); told(app, old); });
+    expect(await p.locator('.end').innerText()).toContain('Beim ersten Mal hast du verloren.');
+    expect(await p.evaluate(async () => { const { app, part } = window as any, { leadOf } = await part('src/core/leads.ts'); return leadOf(app.save, Date.now() + 3 * 864e5); })).toBeNull();
+  }), 60_000);
+  it('Motive: die Schwachstellen sind gewählt, alles lässt sich umstellen und gilt nur für diese acht', () => on(async (p) => {
+    await settle(p); await p.locator('.departures button').filter({ hasText: /^Motive/ }).tap(); await p.waitForSelector('.choices');
+    const on = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.choices [aria-pressed=true]')].map((x) => x.textContent!)), tile = (t: string): Promise<void> => p.locator('.choices button').filter({ hasText: t }).tap();
+    expect(await on()).toEqual(['Fesselung', 'Abzug']); expect(await main(p)).toMatch(/^8 Aufgaben lösen\s+Fesselung und Abzug, etwa 5 Min\.$/);
+    await tile('Fesselung'); await tile('Abzug'); expect(await on()).toEqual([]); expect(await main(p)).toContain('Alle Motive gemischt'); await tile('Spieß'); expect(await main(p)).toContain('Spieß, etwa');
+    await p.getByRole('radio', { name: 'Locker' }).tap(); expect(await p.locator('.page').innerText()).toContain('Etwa 85 von 100 Aufgaben gelingen. Gilt nur für diese acht.');
+    await p.locator('.keys .go').tap(); await p.waitForSelector('.desk h1'); expect(await p.locator('.desk h1').innerText()).toBe('Motive');
+    expect(await p.evaluate(() => (window as any).app.save.ease)).toBe('normal');
+    const level = await p.evaluate(async () => { const { app, part } = window as any, { chance } = await part('src/core/skill.ts'), { prepare } = await part('src/ui/round.ts'); const { items } = await prepare(app, ['skewer'], 'locker'); return { n: items.filter((x: any) => x.task?.motif === 'skewer').length, mean: items.reduce((a: number, x: any) => a + chance(app.save.skill, x.task), 0) / items.length }; });
+    expect(level.n).toBe(6); expect(level.mean).toBeGreaterThan(0.79);
+    await p.evaluate(() => (window as any).app.motifs()); await p.goBack(); await p.waitForSelector('.home');
+  }, { w: 360, h: 640 }), 60_000);
+  it('nach acht Aufgaben stehen alle als kleine Bretter da, ein Tipp zeigt die Lösung, Zurück führt wieder dorthin', () => on(async (p) => {
+    await settle(p); await eight(p); const list = p.locator('.solved button'), before = await p.evaluate(() => JSON.stringify((window as any).app.save)); expect(await list.count()).toBe(8);
+    expect(await p.locator('.solved .gut').count()).toBe(6); expect(await list.nth(2).getAttribute('aria-label')).toMatch(/^Aufgabe 3.*: nicht auf Anhieb\. Lösung ansehen$/);
+    for (const back of ['knopf', 'kreuz', 'geste']) {
+      await list.nth(2).tap(); await p.waitForSelector('.desk .walk:not([hidden])'); expect(await p.locator('.desk h1').innerText()).toBe('Aufgabe 3'); expect((await say(p)).length).toBeGreaterThan(10);
+      if (back === 'knopf') await p.getByText('Zurück', { exact: true }).tap(); else if (back === 'kreuz') await p.getByLabel('Schließen').tap(); else await p.goBack();
+      await p.waitForSelector('.end .solved'); expect(await list.count()).toBe(8); expect(await p.locator('.solved.neu').count()).toBe(0);
+    }
+    // Looking counts for nothing.
+    expect(await p.evaluate(() => JSON.stringify((window as any).app.save))).toBe(before); await p.goBack(); await p.waitForSelector('.home');
+  }), 60_000);
+  it('nach ausgewählten Motiven geht es ab einer gelösten Aufgabe weiter, mit dem Vorteil, den man dort geholt hat', () => on(async (p) => {
     await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'focus', motifs: ['fork', 'free'] })); const ends: string[] = [];
     for (let i = 0; i < 60 && !(await p.evaluate(() => Boolean((window as any).desk?.board.onMove))); i++) { if (await p.locator('.keys .go').count()) await p.locator('.keys .go').tap(); await p.waitForTimeout(250); } // First comes an example.
     for (let n = 0; n < 9 && !(await p.locator('.end').count()); n++) {

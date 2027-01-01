@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { dayOf } from '../src/core/memory.ts';
-import { example, EXAMPLE, gameNext, kindNext, lostInRow, makeFocus, moods, next, place, practiceStrength, ROUND, weak } from '../src/core/plan.ts';
+import { CHOICES, example, EXAMPLE, gameNext, kindNext, lostInRow, makeFocus, moods, next, place, practiceStrength, ROUND, weak } from '../src/core/plan.ts';
 import { rng } from '../src/core/rng.ts';
 import { fresh, kindOf, type Game, type Own, type Save } from '../src/core/save.ts';
-import { newSkill, strengthIn } from '../src/core/skill.ts';
-import type { Motif } from '../src/core/why.ts';
+import { chance, newSkill, strengthIn } from '../src/core/skill.ts';
+import { NAME, type Motif } from '../src/core/why.ts';
 import { DAY, MON, type Person } from './helpers.ts';
 import { big, days, start } from './people.ts';
 
@@ -31,6 +31,22 @@ describe('Schwachstellen', () => {
       if (m.length > 1) for (const k of m) expect(x.filter((t) => t.k === 'task' && t.task.motif === k).length).toBe(3);
     }
   });
+  it('bei vielen Motiven kommt jedes einmal dran, und die Reihenfolge verrät nichts', () => {
+    const six: Motif[] = ['fork', 'pin', 'skewer', 'discovered', 'trapped', 'free'], firsts = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      const x = makeFocus(placed(1000), big, six, MON, rng(i)), of = x.flatMap((t, k) => (k % 4 === 2 || t.k !== 'task' ? [] : [t.task.motif])); firsts.add(of[0]!);
+      expect(new Set(of).size).toBe(6);
+    }
+    expect(firsts.size).toBeGreaterThan(3);
+    const all = CHOICES.flat(); expect(new Set(all).size).toBe(Object.keys(NAME).length); expect(all.length).toBe(Object.keys(NAME).length);
+    expect(makeFocus(placed(1000), big, all, MON, rng(1))).toHaveLength(ROUND);
+    // Both kinds of mate stand on one tile and take one turn together.
+    const mates = makeFocus(placed(1000), big, ['mate', 'smothered', 'pin'], MON, rng(2)).filter((t) => t.k === 'task' && t.task.motif === 'pin').length; expect(mates).toBe(3);
+  });
+  it('die Schwierigkeit gilt für diese acht: locker leichter, fordernd schwerer', () => {
+    const of = (ease: Save['ease']): number => { let sum = 0, n = 0; for (let i = 0; i < 12; i++) for (const t of makeFocus({ ...placed(1100), ease }, big, ['fork', 'pin'], MON, rng(i))) if (t.k === 'task') { sum += chance(newSkill(1100), t.task); n++; } return sum / n; };
+    expect(of('locker')).toBeCloseTo(0.85, 1); expect(of('normal')).toBeCloseTo(0.75, 1); expect(of('fordernd')).toBeCloseTo(0.65, 1); expect(of('locker')).toBeGreaterThan(of('normal') + 0.05); expect(of('normal')).toBeGreaterThan(of('fordernd') + 0.05);
+  });
   it('wer sie übt, wird dort schneller besser als mit gemischten Runden, und die App merkt es', () => {
     // Somebody who learns from every task of a motif. This says how the app reacts, not how fast people learn.
     const grow = (focus: boolean): number => {
@@ -54,7 +70,7 @@ describe('Schwachstellen', () => {
 describe('Drei Arten von Partien', () => {
   it('wechseln sich ab, die erste ist eine Übungspartie', () => {
     let s = placed(); const seen = [];
-    for (let i = 0; i < 7; i++) { const g = gameNext(s); seen.push(g.kind); s = { ...s, games: [...s.games, game({ foe: g.foe, rated: g.kind === 'rated', ...(g.kind === 'short' ? { short: { scene: 'x', from: 50, to: 50 } } : {}) })] }; }
+    for (let i = 0; i < 7; i++) { const g = gameNext(s, MON); seen.push(g.kind); s = { ...s, games: [...s.games, game({ foe: g.foe, rated: g.kind === 'rated', ...(g.kind === 'short' ? { short: { scene: 'x', from: 50, to: 50 } } : {}) })] }; }
     expect(seen).toEqual(['practice', 'rated', 'short', 'practice', 'rated', 'short', 'practice']); expect(kindNext(s)).toBe('rated'); expect(kindOf(s.games[2]!)).toBe('short');
   });
   it('wer klare Vorteile nicht gewinnt, bekommt öfter welche zum Behalten', () => {

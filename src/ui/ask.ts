@@ -157,6 +157,13 @@ function solved(it: Item, start: Chess, pos: Chess, uci: string, alternative: bo
   const me: Shown = { ...single(pos, uci, q.side, text, 'gut', mate ? marks(glance(pos, [uci]).about, next, q.side) : own?.marks ?? []), ...(own?.on ? { hand: solution(pos, [uci]).steps[0]!.hand } : {}), ...right, mine: true };
   return { list: mate || own ? [me] : [me, ...apart(shown(it, start)) as Shown[]], at: 0 };
 }
+/** A task from before once more, with its solution to look through. Nothing counts here. */
+export function replay(d: Desk, it: Item): void {
+  const q = quizOf(it);
+  d.turn(q.side); d.clear(); d.board.set(read(q.fen));
+  if (q.last) d.board.go(q.last);
+  d.walk(shown(it, d.board.position!), 0);
+}
 /** A solved example: what the motif is, then how it looks on the board. */
 export async function demo(d: Desk, it: Item & { k: 'task' }, open: () => boolean): Promise<void> {
   const q = quizOf(it), m = it.task.motif!;
