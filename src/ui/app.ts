@@ -134,7 +134,7 @@ export class App {
     void this.supply();
   }
   do(x: Step): void {
-    const go = (p: Promise<void>): void => this.run(p);
+    const go = (p: Promise<void>): void => { void this.run(p); };
     switch (x.do) {
       case 'place': welcome(this); break;
       case 'resume': go(play(this)); break;
@@ -149,7 +149,7 @@ export class App {
       case 'classic': go(classic(this, x.id)); break;
     }
   }
-  private run(p: Promise<void>): void { p.catch((e: unknown) => { console.error(e); this.stuck(); }); }
+  private run(p: Promise<void>): Promise<void> { return p.catch((e: unknown) => { console.error(e); this.stuck(); }); }
   stuck(): void { this.show('ergebnis', pages.trouble(this)); }
   line(): void { this.show('strecke', pages.line(this)); }
   openings(): void { this.show('eroeffnungen', pages.openings(this)); }
@@ -161,12 +161,13 @@ export class App {
   classics(): void { this.show('meister', pages.classics(this)); }
   motifs(): void { this.show('motive', pages.motifs(this)); }
   standing(): void { this.show('stand', pages.standing(this)); }
-  settings(): void { this.show('einstellungen', pages.settings(this)); }
-  studies(): void { this.paper('studien', 'studies'); }
-  sources(): void { this.paper('quellen', 'sources'); }
-  private paper(name: Name, page: 'studies' | 'sources'): void {
+  /** The long texts behind it are fetched already, so they are there at the first tap. */
+  settings(): void { this.show('einstellungen', pages.settings(this)); import('./papers.ts').catch(() => undefined); }
+  studies(): Promise<void> { return this.paper('studien', 'studies'); }
+  sources(): Promise<void> { return this.paper('quellen', 'sources'); }
+  private paper(name: Name, page: 'studies' | 'sources'): Promise<void> {
     const open = this.current();
-    this.run(import('./papers.ts').then((p) => { if (open()) this.show(name, p[page](this), () => this.settings()); }));
+    return this.run(import('./papers.ts').then((p) => { if (open()) this.show(name, p[page](this), () => this.settings()); }));
   }
 }
 /** The small board on the start page becomes the big one, so it is plain that this is the same position. */

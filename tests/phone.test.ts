@@ -178,7 +178,7 @@ describe.runIf(HAS)('Am Handy', () => {
   }));
   it('die Zurück-Geste führt immer eine Seite zurück und nie aus der App', () => on(async (p) => {
     await settle(p); const page = (): Promise<string> => p.evaluate(() => document.body.dataset.page!), back = async (): Promise<void> => { await p.evaluate(() => history.back()); await p.waitForTimeout(150); };
-    await p.locator('button[aria-label=Einstellungen]').tap(); await p.getByText('Studien').first().tap(); expect(await page()).toBe('studien');
+    await p.locator('button[aria-label=Einstellungen]').tap(); await p.getByText('Studien').first().tap(); await p.waitForFunction(() => document.body.dataset.page === 'studien');
     await back(); expect(await page()).toBe('einstellungen'); await back(); expect(await page()).toBe('start');
     await live(p, START); await mine(p); await back(); expect(await page()).toBe('start'); expect(await main(p)).toMatch(/fortsetzen/);
     await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p); await back(); expect(await page()).toBe('start');

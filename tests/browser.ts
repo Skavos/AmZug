@@ -80,7 +80,8 @@ export async function lesson(p: Page, slip = -1): Promise<void> {
   }
 }
 const sq = (s: string): number => (s.charCodeAt(1) - 49) * 8 + s.charCodeAt(0) - 97;
-export async function tap(p: Page, s: string): Promise<void> { const r = (await p.locator(`[data-sq="${sq(s)}"]`).boundingBox())!; await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); }
+/** The small board from the start page grows into the big one. Measured in between, the square would be somewhere else a moment later. */
+export async function tap(p: Page, s: string): Promise<void> { await p.waitForFunction(() => !document.querySelector('.frame')?.getAnimations().length); const r = (await p.locator(`[data-sq="${sq(s)}"]`).boundingBox())!; await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); }
 export async function move(p: Page, uci: string): Promise<void> { await tap(p, uci.slice(0, 2)); await tap(p, uci.slice(2, 4)); if (uci[4]) await p.locator('.promote button').first().tap(); }
 /** Start a round with a known mistake. A move missing from the answer key could still be good. */
 export async function mistakeRound(p: Page): Promise<void> {
