@@ -427,6 +427,10 @@ describe.runIf(HAS)('Am Handy', () => {
       await p.getByLabel('Voriger Zug').tap(); await p.getByText('Weiterspielen').tap(); expect(await say(p)).toBe(now); await move(p, 'f1c4'); await p.waitForFunction(() => (window as any).app.save.live.moves.length > 4); expect((await moves(p))[4]).toBe('f1c4');
     }
   }));
+  it('„Nimm dir Zeit“ gilt nur für die Stellung am Zug, nicht für die Züge davor', () => on(async (p) => {
+    await settle(p); await live(p, START, { moves: 'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 b8d7 c4d5 e6d5'.split(' '), hard: [10] }); await mine(p); const aspect = (): Promise<string | null> => p.locator('.desk').getAttribute('data-aspect'); expect(await aspect()).toBe('zeit');
+    await p.getByLabel('Voriger Zug').tap(); expect(await aspect()).toBe('ruhe'); await p.getByLabel('Nächster Zug').tap(); expect(await aspect()).toBe('zeit'); expect(await say(p)).toMatch(/^Nimm dir Zeit/);
+  }));
   it('geschlagene Figuren stehen am Brettrand, auf der richtigen Seite und mit der richtigen Summe', () => on(async (p) => {
     const rows = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.taken')].map((x) => `${x.querySelectorAll('.pc').length} ${x.getAttribute('aria-label')}`));
     // Black has lost a queen and a pawn, White a knight.

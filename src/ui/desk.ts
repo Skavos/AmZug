@@ -153,7 +153,7 @@ export class Desk {
   }
   /** Two arrows beside the button: earlier moves of the game and back again. The board can be played on only at the end. */
   private flick(hear: (uci: string) => void): void {
-    const { hist, moves, foe } = this.past!, last = moves.length, b = this.board, out = [...this.keys.children];
+    const { hist, moves, foe } = this.past!, last = moves.length, b = this.board, out = [...this.keys.children], aspect = this.el.dataset.aspect as Aspect;
     let n = last;
     const back = plain('Weiterspielen', () => show(last)), home = (): void => show(last), show = (to: number): void => {
       if (to < 0 || to > last || to === n) return;
@@ -163,6 +163,8 @@ export class Desk {
       if (to === was + 1) b.set(hist[to]!, s!); else b.back(hist[to]!);
       b.trace(s ?? null); this.count(hist[to]!); sound('zug');
       this.gauge?.classList.toggle('past', to < last);
+      // „Nimm dir Zeit“ belongs to the position on the move, not to the ones before.
+      const a = to < last ? 'ruhe' : aspect; this.signal?.set(a); this.el.dataset.aspect = a;
       prev.disabled = to === 0; next.disabled = to === last;
       this.keys.replaceChildren(prev, next, ...(to < last ? [back] : out));
       if (to === last) { b.onMove = hear; this.paint(...this.said); return; }
