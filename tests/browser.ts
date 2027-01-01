@@ -4,18 +4,25 @@ import { createServer } from 'vite';
 /** A real browser with the running app. Playwright is not part of the project: here it is preinstalled, on GitHub the workflow adds it. */
 type Pw = typeof import('playwright-core');
 let pw: Pw | null = null;
-try { pw = createRequire(import.meta.url)('playwright') as Pw; } catch { /* Then these tests are skipped. */ }
+if (process.env.CHROMIUM) pw = createRequire(import.meta.url)('playwright-core') as Pw;
+else {
+  try { pw = createRequire(import.meta.url)('playwright') as Pw; }
+  catch (error) {
+    if (process.env.CI) throw error;
+    console.warn('Browserprüfungen übersprungen. CHROMIUM auf den Browser setzen oder Playwright installieren.');
+  }
+}
 export const HAS = pw !== null;
 /** The machines at GitHub are slower than a phone. There every time limit counts this many times. */
 export const SLOW = Number(process.env.SLOW ?? 1);
-export const chromium = (): Promise<import('playwright-core').Browser> => pw!.chromium.launch();
+export const chromium = (): Promise<import('playwright-core').Browser> => pw!.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 export type Page = import('playwright-core').Page;
 export interface Size { w: number; h: number; dark?: boolean; calm?: boolean }
 
 export async function open(): Promise<{ page: (s?: Partial<Size>) => Promise<Page>; url: string; close: () => Promise<void> }> {
   const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' });
   await server.listen();
-  const url = server.resolvedUrls!.local[0]!, b = await pw!.chromium.launch();
+  const url = server.resolvedUrls!.local[0]!, b = await chromium();
   return {
     url,
     page: async ({ w = 412, h = 892, dark = false, calm = false } = {}) => {
@@ -63,10 +70,25 @@ export async function lesson(p: Page, slip = -1): Promise<void> {
 const sq = (s: string): number => (s.charCodeAt(1) - 49) * 8 + s.charCodeAt(0) - 97;
 export async function tap(p: Page, s: string): Promise<void> { const r = (await p.locator(`[data-sq="${sq(s)}"]`).boundingBox())!; await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); }
 export async function move(p: Page, uci: string): Promise<void> { await tap(p, uci.slice(0, 2)); await tap(p, uci.slice(2, 4)); if (uci[4]) await p.locator('.promote button').first().tap(); }
-/** The right move of the shown task, and one that is wrong without question. */
-export const answers = (p: Page): Promise<{ right: string; wrong: string; need: number }> => p.evaluate(async () => {
-  const { moves, after, read } = await (window as any).part('src/core/chess.ts');
-  const { it, q, line } = (window as any).quiz, pos = q.last ? after(read(q.fen), q.last) : read(q.fen);
-  const trap = it.task?.kind === 'trap', wrong = trap ? it.task.line[1] : moves(pos).find((x: string) => !q.good.includes(x) && x.length === 4 && !after(pos, x).isEnd());
-  return { right: trap || !it.task ? q.good[0] : line[0], wrong, need: it.task?.need ?? 1 };
+/** Start a round with a known mistake. A move missing from the answer key could still be good. */
+export async function mistakeRound(p: Page): Promise<void> {
+  await p.evaluate(async () => {
+    const { app, part } = window as any, { prepare } = await part('src/ui/round.ts');
+    const { items } = await prepare(app), task = (await app.bank()).get('1x9wxax');
+    items[0] = { k: 'task', task, id: `t:${task.id}`, back: false };
+    app.do({ do: 'round' });
+  });
+  await ready(p);
+}
+export const mistake = 'b5a3'; // Misses mate in 1x9wxax.
+/** A move in the shown task that the app itself holds to be clearly worse. */
+export const poor = (p: Page): Promise<string> => p.evaluate(async () => {
+  const w = window as any, { moves, after, read } = await w.part('src/core/chess.ts'), { judge } = await w.part('src/core/judge.ts'), { engines } = await w.part('src/ui/engines.ts');
+  const { q } = w.quiz, pos = q.last ? after(read(q.fen), q.last) : read(q.fen);
+  for (const x of moves(pos) as string[]) if (!q.good.includes(x) && x.length === 4 && !after(pos, x).isEnd() && (await judge(pos, x, engines)).loss > 15) return x;
+  throw new Error(`no bad move in ${q.fen}`);
+});
+export const answers = (p: Page): Promise<{ right: string; need: number }> => p.evaluate(() => {
+  const { it, q, line } = (window as any).quiz;
+  return { right: it.task?.kind === 'chance' ? line[0] : q.good[0], need: it.task?.need ?? 1 };
 });

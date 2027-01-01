@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answers, HAS, SLOW, lesson, move, open, ready, settle, tap, type Page } from './browser.ts';
+import { answers, HAS, SLOW, lesson, mistake, mistakeRound, move, open, poor, ready, settle, tap, type Page } from './browser.ts';
 
 /** What makes a good game for the phone: starts at once, forgives every interruption, works with one thumb. */
 const say = (p: Page): Promise<string> => p.evaluate(() => [...document.querySelectorAll('.say h2, .say p')].filter((x) => !(x as HTMLElement).hidden).map((x) => x.textContent).join(' | '));
@@ -17,6 +17,132 @@ describe.runIf(HAS)('Am Handy', () => {
   afterAll(() => s?.close());
   const on = async (f: (p: Page) => Promise<void>, size = {}): Promise<void> => { const p = await s.page(size), bad: string[] = []; p.on('pageerror', (e) => bad.push(e.message)); p.on('dialog', (d) => { bad.push(`Fenster: ${d.message()}`); void d.dismiss(); }); try { await f(p); expect(bad).toEqual([]); } finally { await p.context().close(); } };
 
+  it('eine aufgegebene Partie bleibt beim Neuladen während der Auswertung genau einmal gewertet', () => on(async p => {
+    await settle(p); await live(p, START, { rated: true }); await mine(p);
+    await p.locator('[data-is=mehr]').tap();
+    await p.locator('[data-is=auf]').tap();
+    await p.waitForFunction(() => (window as any).app.save.live?.pending?.end === 'resign');
+    await p.reload(); await p.waitForSelector('.home');
+    await p.getByText('Zum Ergebnis', { exact: true }).tap();
+    await p.waitForSelector('.end');
+    const s = await p.evaluate(() => (window as any).app.save);
+    expect(s.live).toBeNull();
+    expect(s.games).toHaveLength(5);
+    expect(s.games.at(-1)).toMatchObject({ rated: true, end: 'resign', score: 0 });
+    expect(s.games.at(-1)).not.toHaveProperty('pending');
+    expect(s.rating.n).toBe(10);
+  }));
+
+  it('eine Sicherung nur mit Formatkennung ersetzt keinen Spielstand', () => on(async p => {
+    await settle(p);
+    const before = await p.evaluate(() => localStorage.getItem('amzug'));
+    await p.evaluate(() => (window as any).app.settings());
+    await p.getByText('Einfügen').tap();
+    await p.locator('textarea').fill(JSON.stringify({ format: 'amzug-spielstand' }));
+    await p.getByText('Laden', { exact: true }).tap();
+    expect(await p.locator('main').innerText()).toContain('unvollständig');
+    expect(await p.evaluate(() => localStorage.getItem('amzug'))).toBe(before);
+  }));
+
+  it('eine begonnene Einstufung geht nach dem Schließen beim nächsten Versuch weiter', () => on(async p => {
+    await p.evaluate(async () => { const bank = await (window as any).app.bank(); bank.pick = () => bank.get('1x9wxax'); });
+    await p.getByText('Ich kenne die Regeln').tap(); await ready(p);
+    await p.locator('[data-is=tipp]').tap(); await move(p, 'b5d6'); await p.waitForSelector('[data-is=weiter]');
+    const state = () => p.evaluate(() => (window as any).app.save);
+    const before = await state();
+    await p.reload(); await p.waitForSelector('main');
+    expect(await p.locator('main').innerText()).toContain('Einstufung fortsetzen');
+    await p.getByText('Einstufung fortsetzen').tap(); await ready(p);
+    expect(await p.locator('.wagons').getAttribute('aria-label')).toBe('Aufgabe 2 von 10');
+    expect(await p.locator('.wagons .fehler').count()).toBe(1);
+    expect(await state()).toEqual(before);
+  }));
+
+  it('eine verspätete Kurzpartie überschreibt keine begonnene Wertungspartie', () => on(async p => {
+    await settle(p);
+    await p.evaluate(async () => {
+      const w = window as any, a = w.app, scenes = await a.scenes();
+      a.scenes = () => new Promise(resolve => { w.release = () => resolve(scenes); });
+      a.do({ do: 'game', kind: 'short', foe: 'karin' });
+    });
+    await p.locator('.go').tap();
+    await p.getByText('Wertungspartie', { exact: true }).tap();
+    await p.waitForSelector('.desk');
+    const live = await p.evaluate(async () => {
+      const w = window as any;
+      w.release(); await Promise.resolve();
+      return w.app.save.live;
+    });
+    expect(live.rated).toBe(true);
+    expect(live.short).toBeUndefined();
+  }));
+
+  it('bei einem zweiten Matt stimmen Zug und Erklärung, auch vor Weiter bleibt der Versuch gespeichert', () => on(async (p) => {
+    await p.evaluate(async () => {
+      const bank = await (window as any).app.bank();
+      bank.pick = () => bank.get('1x9wxax'); // Both Sc7 and Sd6 mate, only Sc7 is in the file.
+    });
+    await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
+    await move(p, 'b5d6'); await p.waitForSelector('[data-is=weiter]');
+    expect(await say(p)).toContain('Sd6 setzt matt');
+    expect(await say(p)).not.toContain('Sc7');
+    await p.getByLabel('Schließen').tap(); await p.reload(); await p.waitForSelector('main');
+    const s = await p.evaluate(() => (window as any).app.save);
+    expect(s.tasks).toBe(1); expect(s.seen['1x9wxax']).toBeTypeOf('number');
+  }));
+  it('bei einem anderen guten Zug bleibt die fremde Fortsetzung aus', () => on(async (p) => {
+    await p.evaluate(async () => {
+      const { app, part } = window as any, bank = await app.bank(), { engines } = await part('src/ui/engines.ts');
+      // Both Italian and Spanish are playable. Only the Italian is in this example.
+      bank.pick = () => ({ id: 'choices', kind: 'chance', level: 900, motif: null, need: 2,
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+        line: ['b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', 'd2d4'] });
+      engines.lines = async (fen: string) => [{ uci: fen.includes(' w ') ? 'f1b5' : 'a7a6', cp: 0 }];
+    });
+    await p.getByText('Ich spiele ab und zu').tap(); await ready(p); await move(p, 'f1b5');
+    await p.waitForSelector('[data-is=weiter]');
+    expect(await say(p)).toBe('Richtig | Lb5');
+    expect(await p.locator('[data-is=mehr]').count()).toBe(0);
+  }));
+  it('das gezeigte Beispiel zählt nicht gleich danach als neue Aufgabe', () => on(async (p) => {
+    const ids = await p.evaluate(async () => {
+      const { app, part } = window as any, { prepare } = await part('src/ui/round.ts');
+      const { Bank } = await part('src/core/bank.ts'), t = (await app.bank()).get('1x9wxax');
+      // The first task fits both the demo and the round, the others only the round.
+      const bank = new Bank(Array.from({ length: 10 }, (_, i) => ({ ...t, id: String(i), level: i ? 760 : 665 })));
+      app.bank = async () => bank;
+      app.rng = () => 0.99;
+      const r = await prepare(app, ['double']);
+      return [r.show.task.id, ...r.items.map((x: any) => x.task.id)];
+    });
+    expect(ids).toHaveLength(9);
+    expect(new Set(ids).size).toBe(9);
+  }));
+  it('wenn die Aufgaben beim ersten Start fehlen, kann man es noch einmal versuchen', () => on(async (p) => {
+    await p.route('**/aufgaben.tsv', (route) => route.abort(), { times: 1 });
+    await p.getByText('Ich spiele ab und zu').tap();
+    await p.getByText('Da fehlt etwas').waitFor({ timeout: 5000 });
+    await p.getByText('Zurück', { exact: true }).tap();
+    await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
+    expect(await p.evaluate(() => (window as any).app.save.tasks)).toBe(0);
+  }));
+  it('wenn die Prüfung ausfällt, gilt der Zug nicht als Fehler und lässt sich erneut prüfen', () => on(async (p) => {
+    await p.evaluate(async () => {
+      const { app, part } = window as any, bank = await app.bank(), { engines } = await part('src/ui/engines.ts');
+      bank.pick = () => bank.get('1x9wxax');
+      const lines = engines.lines;
+      engines.lines = async () => { engines.lines = lines; throw new Error('offline'); };
+    });
+    await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
+    await move(p, 'b5a3'); await p.waitForSelector('[data-is=nochmal]');
+    expect(await say(p)).toContain('Zug nicht geprüft');
+    expect(await p.evaluate(() => (window as any).app.save.tasks)).toBe(0);
+    await p.locator('[data-is=nochmal]').tap(); await p.waitForSelector('[data-is=loesung]');
+    expect(await p.evaluate(() => (window as any).app.save.tasks)).toBe(1);
+    await p.locator('[data-is=nochmal]').tap(); await ready(p); await move(p, 'b5c7');
+    await p.locator('[data-is=weiter]').tap(); await ready(p);
+    expect(await p.evaluate(() => (window as any).app.save.tasks)).toBe(1);
+  }));
   it('beim ersten Start sind es zwei Tipps bis zum ersten Zug, ohne Anmeldung und ohne Anleitung', () => on(async (p) => {
     expect(await p.locator('input, a, dialog').count()).toBe(0);
     const t = Date.now(); await p.getByText('Ich spiele ab und zu').tap(); await ready(p);
@@ -32,11 +158,10 @@ describe.runIf(HAS)('Am Handy', () => {
     }
   }));
   it('ein falscher Zug wird sofort beantwortet, ein richtiger auch', () => on(async (p) => {
-    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p);
-    const a = await answers(p); await move(p, a.wrong); const t = Date.now(); await p.waitForSelector('[data-is=nochmal]'); expect(Date.now() - t).toBeLessThan(2500 * SLOW);
+    await settle(p); await mistakeRound(p); await move(p, mistake); const t = Date.now(); await p.waitForSelector('[data-is=nochmal]'); expect(Date.now() - t).toBeLessThan(2500 * SLOW);
     expect((await say(p)).split(' | ')[1]!.length).toBeGreaterThan(10);
     await p.locator('[data-is=nochmal]').tap(); await ready(p);
-    if (a.need === 1) { const u = Date.now(); await move(p, a.right); await p.waitForSelector('[data-is=weiter]'); expect(Date.now() - u).toBeLessThan(700 * SLOW); }
+    const u = Date.now(); await move(p, 'b5c7'); await p.waitForSelector('[data-is=weiter]'); expect(Date.now() - u).toBeLessThan(700 * SLOW);
   }));
   it('eine Partie übersteht das Schließen der App, Zug für Zug', () => on(async (p) => {
     await settle(p); await live(p, START); await mine(p); await move(p, 'e2e4'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 2); await mine(p);
@@ -76,7 +201,7 @@ describe.runIf(HAS)('Am Handy', () => {
     for (let n = 0; n < 4; n++) {
       await ready(p); expect(await say(p)).toMatch(/^(Weiß|Schwarz) am Zug$/); const a = await answers(p);
       // The second one goes wrong first: then it says why, and the solution is shown.
-      if (n === 1) { await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); expect((await say(p)).split(' | ').length).toBeGreaterThan(1); await p.locator('[data-is=loesung]').tap(); }
+      if (n === 1) { await move(p, await poor(p)); await p.waitForSelector('[data-is=nochmal]'); expect((await say(p)).split(' | ').length).toBeGreaterThan(1); await p.locator('[data-is=loesung]').tap(); }
       else await move(p, a.right);
       await p.waitForSelector('[data-is=weiter]'); expect(await say(p)).toMatch(/setzt matt/); await p.locator('[data-is=weiter]').tap(); await p.waitForTimeout(250);
     }
@@ -88,14 +213,14 @@ describe.runIf(HAS)('Am Handy', () => {
     const was = await p.evaluate(() => (window as any).app.save.basics.grundreihe.at); await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'basic', id: 'grundreihe' }); }); await ready(p); expect(was).toBeGreaterThanOrEqual(4); expect(await say(p)).toMatch(/am Zug$/);
   }), 60_000);
   it('gemischte Aufgaben eines Kapitels: vorher steht nicht da, worum es geht, danach, was man noch einmal ansehen kann', () => on(async (p) => {
-    await settle(p); await p.evaluate(() => (window as any).app.chapter('motive')); await p.getByText('8 gemischte Aufgaben').tap(); const names = ['Gabel', 'Fesselung', 'Spieß', 'Abzug', 'Verteidiger', 'fangen', 'Opfer'], ids = new Set<string>(); let poor = '';
+    await settle(p); await p.evaluate(() => (window as any).app.chapter('motive')); await p.getByText('8 gemischte Aufgaben').tap(); const names = ['Gabel', 'Fesselung', 'Spieß', 'Abzug', 'Verteidiger', 'fangen', 'Opfer'], ids = new Set<string>(); let weak = '';
     for (let n = 0; n < 8; n++) {
       await ready(p); expect(await say(p)).toMatch(/^(Weiß|Schwarz) am Zug$/); const top = await p.locator('.board, main').first().innerText(); for (const x of names) expect(top).not.toContain(x);
       const a = await answers(p), l = await p.evaluate(() => (window as any).quiz.it.lesson); ids.add(l.id);
-      if (n === 1) { poor = l.name; await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); await p.locator('[data-is=loesung]').tap(); } else await move(p, a.right);
+      if (n === 1) { weak = l.name; await move(p, await poor(p)); await p.waitForSelector('[data-is=nochmal]'); await p.locator('[data-is=loesung]').tap(); } else await move(p, a.right);
       await p.waitForSelector('[data-is=weiter]'); await p.locator('[data-is=weiter]').tap(); await p.waitForTimeout(250);
     }
-    await p.waitForSelector('.end'); expect(ids.size).toBeGreaterThan(4); expect(await p.locator('.flaps').first().getAttribute('aria-label')).toBe('7 von 8'); expect(await p.locator('.end .row').allInnerTexts()).toEqual([poor]);
+    await p.waitForSelector('.end'); expect(ids.size).toBeGreaterThan(4); expect(await p.locator('.flaps').first().getAttribute('aria-label')).toBe('7 von 8'); expect(await p.locator('.end .row').allInnerTexts()).toEqual([weak]);
     // From there straight into the lesson, and after it more of the same.
     await p.locator('.end .row').tap(); await p.waitForFunction(() => document.querySelector('.go')?.textContent?.startsWith('Beispiel zeigen'));
   }), 90_000);
@@ -115,8 +240,7 @@ describe.runIf(HAS)('Am Handy', () => {
     await move(p, 'd2d3'); await p.waitForFunction(() => (window as any).app.save.live.moves.length === 4); await mine(p); expect(await say(p)).toMatch(/^Du bist am Zug \| In deiner Eröffnung kommt hier Sf3\.$/);
   }));
   it('läuft die Lösung, steht der Satz über den eigenen Fehler nicht mehr da', () => on(async (p) => {
-    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p);
-    const a = await answers(p); await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); await p.locator('[data-is=loesung]').tap();
+    await settle(p); await mistakeRound(p); await move(p, mistake); await p.waitForSelector('[data-is=nochmal]'); await p.locator('[data-is=loesung]').tap();
     expect(await p.locator('.say').innerText()).toMatch(/^Die Lösung/); expect(await p.locator('.say').innerText()).not.toMatch(/Noch nicht|Da geht mehr/);
   }));
   it('wer vom Start aus sofort weitertippt, landet nicht wieder auf dem Start, und die Zurück-Geste geht danach noch', () => on(async (p) => {
@@ -134,6 +258,44 @@ describe.runIf(HAS)('Am Handy', () => {
     expect(await main(p)).toMatch(/^8 Aufgaben lösen/); expect(await p.locator('.go .pic svg').count()).toBe(was.split(' ').length - 1);
     await p.locator('.go').tap(); await ready(p); expect(await men()).toBe(was);
   }));
+  it('das Motiv aus der Partie bleibt verborgen, bis die neue Stellung gelöst ist', () => on(async p => {
+    const source = await p.evaluate(async () => {
+      const { app, part } = window as any, pool = await app.bank();
+      const { keep, place, solved, makeRound } = await part('src/core/plan.ts'), { rng } = await part('src/core/rng.ts');
+      const now = Date.now(), day = 864e5, t = pool.all.find((x: any) => x.kind === 'chance' && x.motif === 'fork' && x.level >= 700);
+      const old = keep(place(app.save), { fen: t.fen, last: t.line[0], good: [t.line[1]], played: '', better: t.line[1], motif: 'fork', foe: 'karin', level: 900, gain: '', why: '', day: Math.floor(now / day) - 3 }, now - 3 * day);
+      const x = makeRound(old, pool, now - 2 * day, rng(12)).find((y: any) => y.k === 'own');
+      app.store(solved(old, x, { right: true, helped: false, seconds: 12 }, now - 2 * day));
+      app.rng = rng(12);
+      app.do({ do: 'round' });
+      return x.id;
+    });
+    let count = 0;
+    for (let n = 0; n < 8; n++) {
+      await ready(p);
+      const link = await p.evaluate(() => (window as any).quiz.it.transfer);
+      if (link) {
+        expect(link).toBe(source); count++;
+        expect(await say(p)).toMatch(/^(Weiß|Schwarz) am Zug$/);
+        expect(await p.locator('main').innerText()).not.toMatch(/Gabel|Karin/);
+      }
+      const a = await answers(p);
+      for (let step = 0; step < a.need; step++) {
+        await p.waitForFunction(() => Boolean((window as any).desk.board.onMove));
+        await move(p, step ? await p.evaluate(k => (window as any).quiz.line[2 * k], step) : a.right);
+      }
+      await p.waitForSelector('[data-is=weiter]');
+      if (link) expect(await p.evaluate(id => JSON.parse(localStorage.getItem('amzug')!).cards[id].transfer.step, source)).toBe('trap');
+      await p.locator('[data-is=weiter]').tap();
+    }
+    await p.waitForSelector('.end');
+    expect(count).toBe(1);
+    expect(await p.locator('.end').innerText()).toContain('Das Motiv kam schon gegen Karin vor.');
+    expect(await p.locator('.end h2').innerText()).toBe('Gabel');
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await p.reload(); await p.waitForSelector('main');
+    expect(await p.evaluate(id => (window as any).app.save.cards[id].transfer.step, source)).toBe('trap');
+  }, { w: 320, h: 568 }), 90_000);
   it('nach den Schwachstellen geht es ab einer gelösten Aufgabe weiter, mit dem Vorteil, den man dort geholt hat', () => on(async (p) => {
     await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'focus', motifs: ['fork', 'free'] })); const ends: string[] = [];
     for (let i = 0; i < 60 && !(await p.evaluate(() => Boolean((window as any).desk?.board.onMove))); i++) { if (await p.locator('.keys .go').count()) await p.locator('.keys .go').tap(); await p.waitForTimeout(250); } // First comes an example.
@@ -250,10 +412,10 @@ describe.runIf(HAS)('Am Handy', () => {
       for (const b of await p.locator('.keys button, .go').all()) { await b.scrollIntoViewIfNeeded(); const q = (await b.boundingBox())!; expect(q.y + q.height, name).toBeLessThanOrEqual(893); }
     };
     await check('start'); for (const f of ['standing', 'settings', 'openings', 'line', 'studies']) { await p.evaluate((f) => (window as any).app[f](), f); await check(f); }
-    await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p); const a = await answers(p); await move(p, a.wrong); await p.waitForSelector('[data-is=nochmal]'); await check('falsch');
+    await mistakeRound(p); await move(p, mistake); await p.waitForSelector('[data-is=nochmal]'); await check('falsch');
   }));
   it('wer weniger Bewegung will, sieht keine', () => on(async (p) => {
-    await settle(p); await p.evaluate(() => (window as any).app.do({ do: 'round' })); await ready(p); const a = await answers(p); await move(p, a.wrong);
+    await settle(p); await mistakeRound(p); await move(p, mistake);
     const n = await p.evaluate(() => document.getAnimations().length); await p.waitForSelector('[data-is=nochmal]'); expect(n + await p.evaluate(() => document.getAnimations().length)).toBe(0);
   }, { calm: true }));
   it('eine Sicherung kommt als Datei oder als Text zurück, eine falsche ändert nichts, und alles lässt sich zurücknehmen', () => on(async (p) => {

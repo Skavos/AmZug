@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { Chess as Other, type Square } from 'chess.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Maia } from '../src/core/net.ts';
@@ -14,7 +13,7 @@ import { both, maia, Stock } from '../tools/engines.ts';
 import { game, HAVE } from '../tools/matches.ts';
 
 /** Whole games of people of different strengths, evaluated as the app does it. A second set of rules and a deeper search look over its shoulder. */
-describe.runIf(existsSync('/usr/games/stockfish'))('Der Rückblick sagt die Wahrheit', () => {
+describe('Der Rückblick sagt die Wahrheit', () => {
   const sf = [0, 1, 2].map(() => new Stock({ Hash: 32 })), all: { p: Play; h: Chess[]; v: (Line | null)[]; r: Review; level: number }[] = [];
   let net: Maia;
   beforeAll(async () => {
@@ -39,7 +38,7 @@ describe.runIf(existsSync('/usr/games/stockfish'))('Der Rückblick sagt die Wahr
       expect(good, `${fenOf(g.h[m.ply]!)} ${m.better} statt ${m.played}`).toBeGreaterThan(bad + 6); expect(top - good, `${fenOf(g.h[m.ply]!)} ${m.better}`).toBeLessThan(11); n++;
     }
     expect(n).toBeGreaterThanOrEqual(9); for (const g of all) expect(g.r.moments.length).toBeLessThanOrEqual(3);
-  });
+  }, 120_000); // Up to 54 independent 400,000-node searches, not an app response-time measurement.
   it('die Bilanz zählt richtig: grobe Fehler, Geschenke des Gegners, fehlerfreie Strecken', () => {
     for (const { p, r, level } of all) {
       const c = r.curve, own = p.moves.map((_, i) => i).filter((i) => (i % 2 === 0) === (p.side === 'white') && c[i]! > 8 && c[i]! < 95), limit = slip(level);

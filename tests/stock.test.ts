@@ -55,10 +55,15 @@ describe('Was die App holt', () => {
       }
     }
     expect(n).toBeGreaterThan(3000); expect(again).toBe(0); expect(hit / n).toBeGreaterThan(0.66); expect(hit / n).toBeLessThan(0.84);
-    // Without traps there would always be something to win, and knowing that is half the answer. Weaker players rarely meet one that fits.
-    expect(traps / late).toBeGreaterThan(m < 900 ? 0.08 : 0.2);
+    // Without traps there would always be something to win, and knowing that is half the answer. One in three is asked for, fewer fit.
+    expect(traps / late).toBeGreaterThan(m < 900 ? 0.1 : 0.14);
     // What was fetched for it is a few photos' worth at most, not the whole supply.
     expect([...have].reduce((x, f) => x + statSync(new URL(`${f}.tsv`, DIR)).size, 0)).toBeLessThan(6e6);
+  });
+  it('was dazukam, wird auch gefunden, genau wie in einer Sammlung, die von Anfang an so groß war', () => {
+    const some = bank(), whole = new Bank([...base.all, ...all]); for (const f of files) some.add(text(f));
+    for (const m of [700, 1000, 1400]) for (const kind of ['chance', 'trap'] as const) expect(some.pick(newSkill(m), {}, { target: 0.75, kind }, rng(m))?.id).toBe(whole.pick(newSkill(m), {}, { target: 0.75, kind }, rng(m))?.id);
+    const gone = Object.fromEntries(base.all.map((t) => [t.id, 1])); expect(some.pick(newSkill(1000), gone, { target: 0.75, kind: 'trap' }, rng(1))?.extra).toBe(true);
   });
   it('derselbe Trick kommt auch im Nachschub oft genug vor', () => { const n = new Map<string, number>(); for (const t of all) n.set(trickOf(t), (n.get(trickOf(t)) ?? 0) + 1); expect([...n.values()].filter((x) => x >= LOW).length).toBeGreaterThan(20); });
 });

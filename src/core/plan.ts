@@ -1,5 +1,5 @@
 import { after, fenOf, keyOf, other, parseSan, read as readFen, START, uciOf, type Chess, type Color, type NormalMove } from './chess.ts';
-import { pack, unpack, type Bank } from './bank.ts';
+import { pack, TRANSFER_WIDTH, unpack, type Bank } from './bank.ts';
 import { CHAPTERS, LESSONS, type Lesson as Basic, type Place } from './basics.ts';
 import { CLASSICS } from './classics.ts';
 import { ENDINGS } from './endings.ts';
@@ -30,12 +30,13 @@ export const EASIER: Record<Ease, number> = { locker: -200, normal: -120, forder
 
 // ---- Rounds ----
 export const ROUND = 8;
+const CHALLENGE = 0.13;
 /** Most are new positions: what one meets again is a memory test, what one meets first is chess. */
 export const DUE_MOST = 2;
 /** New positions with the trick of an earlier mistake, at most this many at once. */
 export const LIKE_MOST = 2;
 export type Item =
-  | { k: 'task'; id: string; task: Task; back: boolean; /** A new position with the trick of one that was missed. Said only once it is solved. */ like?: true }
+  | { k: 'task'; id: string; task: Task; back: boolean; /** A new position with the trick of one that was missed. Said only once it is solved. */ like?: true; /** The card of the own mistake it carries on. */ transfer?: string }
   | { k: 'opening'; id: string; node: Node; back: boolean }
   | { k: 'own'; id: string; own: Own; back: boolean }
   | { k: 'basic'; id: string; lesson: Basic; place: Place; back: boolean };
@@ -96,9 +97,10 @@ export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
   }
   const fresh: Item[] = [], n = ROUND - back.length - like.length;
   // Not all equally hard: around the aim, one easier to start with, one harder.
-  const aims = Array.from({ length: n }, (_, i) => (i === 0 ? Math.min(0.92, aim + 0.12) : i === n - 2 ? aim - 0.13 : aim));
-  for (const [i, target] of aims.entries()) {
-    const last = fresh.at(-1), t = bank.pick(s.skill, seen, { target, kind: i % 3 === 1 ? 'trap' : 'chance', not: last?.k === 'task' ? [last.task.motif] : [], day }, r);
+  const aims = Array.from({ length: n }, (_, i) => (i === 0 ? Math.min(0.92, aim + 0.12) : i === n - 2 ? aim - CHALLENGE : aim));
+  // Independent draws: neither the slot nor the number of traps already seen gives the next one away.
+  for (const target of aims) {
+    const last = fresh.at(-1), t = bank.pick(s.skill, seen, { target, kind: r() < 1 / 3 ? 'trap' : 'chance', not: last?.k === 'task' ? [last.task.motif] : [], day }, r);
     if (!t) break;
     seen[t.id] = day;
     fresh.push({ k: 'task', id: `t:${t.id}`, task: t, back: false });
@@ -115,7 +117,54 @@ export function makeRound(s: Save, bank: Bank, now: number, r: Rng): Item[] {
   // Where the same motif still meets itself, two in the middle change places if that helps.
   const twins = (): number => out.filter((x, i) => same(x, out[i + 1])).length, swap = (i: number, j: number): void => { [out[i], out[j]] = [out[j]!, out[i]!]; };
   for (let i = 1; i < out.length - 1; i++) for (let j = i + 1; j < out.length - 1; j++) { const n = twins(); swap(i, j); if (twins() >= n) swap(i, j); }
+  applyTransfer(s, bank, out, day, aim, r);
   return out;
+}
+
+/** Replace at most one new, interior task. Keep the warm-up, the finish and every due review. */
+function applyTransfer(s: Save, bank: Bank, out: Item[], day: number, target: number, r: Rng): void {
+  const pending = Object.entries(s.cards).flatMap(([source, c]) => {
+    const motif = c.own?.motif, x = c.transfer;
+    // An own mistake that was found often enough does not come back itself, so nothing has to wait for it.
+    if (!motif || !x || x.step === 'done' || x.due > day || (times(c.slip) < OWN && c.slip.due <= day)) return [];
+    return [{ source, motif, kind: x.step, due: x.due }];
+  });
+  if (!pending.length) return;
+  const seen = { ...s.seen };
+  for (const id of Object.keys(s.cards)) if (id.startsWith('t:')) seen[id.slice(2)] = day;
+  const tried = new Set<string>();
+  for (const { source, motif, kind } of pending.sort((a, b) => a.due - b.due)) {
+    const pair = motif + kind;
+    if (tried.has(pair)) continue;
+    tried.add(pair);
+    const same = (x?: Item): boolean => x?.k === 'own' ? x.own.motif === motif : x?.k === 'task' && x.task.motif === motif;
+    if (out.some(x => x.back && same(x))) continue;
+    const slots = out.flatMap((x, i) => !x.back && !(x.k === 'task' && x.like) && i > 0 && i < out.length - 1 && !same(out[i - 1]) && !same(out[i + 1]) ? [i] : []);
+    if (!slots.length) continue;
+    const matching = slots.filter(i => same(out[i]));
+    const choices = matching.length ? matching : slots;
+    const find = (goal: number): Task | null => bank.pick(s.skill, seen, { target: goal, only: [motif], kind, strict: true }, r);
+    // Few traps fit beginners. A rarer one can take the challenge slot if the forecast is at least half.
+    const challenge = Math.max(0.5 + TRANSFER_WIDTH, target - CHALLENGE);
+    // The bank is unique by position, but a position from a game can also occur in it.
+    for (;;) {
+      const t = find(target) ?? (kind === 'trap' && challenge < target ? find(challenge) : null);
+      if (!t) break;
+      const present = out.findIndex(x => x.k === 'task' && x.task.id === t.id);
+      if ((present >= 0 && !slots.includes(present)) || s.cards[`m:${keyOf(after(readFen(t.fen), t.line[0]!))}`]) {
+        seen[t.id] = day;
+        continue;
+      }
+      let index = present;
+      if (index < 0 && chance(s.skill, t) < target - TRANSFER_WIDTH) {
+        const odds = (i: number): number => { const x = out[i]!; return x.k === 'task' ? chance(s.skill, x.task) : 1; };
+        index = slots.reduce((a, b) => odds(b) < odds(a) ? b : a);
+      }
+      if (index < 0) index = choices[Math.floor(r() * choices.length)]!;
+      out[index] = { k: 'task', task: t, id: `t:${t.id}`, back: false, transfer: source };
+      return;
+    }
+  }
 }
 
 // ---- Weak points ----
@@ -171,7 +220,7 @@ export function quizOf(it: Item): Quiz {
   return { fen: fenOf(p), last, side: it.node.opening.side, good: [it.node.move], show: it.node.move };
 }
 
-export interface Try { right: boolean; helped: boolean; seconds: number }
+export interface Try { right: boolean; helped: boolean; seconds: number; alternative?: boolean }
 /** From this many days on a trick needs no more extra positions. */
 const TRICK = 20;
 /**
@@ -197,6 +246,19 @@ export function solved(s: Save, it: Item, t: Try, now: number): Save {
       const slip = review(trick.slip, how, now); if (settled(slip, TRICK)) delete cards[key]; else cards[key] = { slip };
     }
   } else cards[it.id] = { ...old, slip: review(old?.slip ?? null, how, now) };
+  // Never infer transfer from the game review itself, a hint or a different winning idea.
+  if (it.k === 'own' && it.back && old?.own?.motif) {
+    const card = cards[it.id]!;
+    if (!right || t.alternative) delete card.transfer;
+    else if (old.transfer?.step !== 'done') card.transfer = { step: old.transfer?.step ?? 'chance', due: Math.max(day + 2, old.transfer?.due ?? 0) };
+  }
+  if (it.k === 'task' && !it.back && it.transfer && s.seen[it.task.id] === undefined) {
+    const base = s.cards[it.transfer];
+    if (base?.transfer?.step === it.task.kind && base.own?.motif === it.task.motif) {
+      const step = !right || t.alternative ? it.task.kind : it.task.kind === 'chance' ? 'trap' : 'done';
+      cards[it.transfer] = { ...base, transfer: { step, due: day + 3 } };
+    }
+  }
   const pace = t.seconds < 120 ? s.pace * 0.95 + (t.seconds / length) * 0.05 : s.pace;
   return { ...s, skill, seen, cards, pace, tasks: s.tasks + 1 };
 }
@@ -219,7 +281,8 @@ export function placing(s: Save, bank: Bank, r: Rng, n: number): Item | null {
 }
 export function place(s: Save): Save {
   const m = s.skill.all.m, entry = [...STATIONS].reverse().find((x) => x.strength <= m - 60) ?? STATIONS[0]!;
-  return { ...s, placed: Math.round(m), entry: entry.id, rating: { m, sd: 230, n: 0 }, practice: { m: m + HEAD_START, sd: 230, n: 0 } };
+  const { placement: _, ...rest } = s;
+  return { ...rest, placed: Math.round(m), entry: entry.id, rating: { m, sd: 230, n: 0 }, practice: { m: m + HEAD_START, sd: 230, n: 0 } };
 }
 
 // ---- Opponents ----
@@ -514,7 +577,7 @@ export interface Finish { score: number; end: string; /** Null when the game was
 export function finished(s: Save, f: Finish, now: number): Save {
   const l = s.live;
   if (!l) return s;
-  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, tips: ___, halts = [], saved = [], short, ...play } = l, to = f.curve?.at(-1), book = bookOf(s, l);
+  const day = dayOf(now), foe = stationById(l.foe)!, { seed: _, helped: __, tips: ___, pending: ____, halts = [], saved = [], short, ...play } = l, to = f.curve?.at(-1), book = bookOf(s, l);
   const game: Game = { ...play, ...(book ? { book } : {}), day, score: f.score, end: f.end, loss: f.accuracy?.loss ?? 0, looked: !f.stops?.length, ...(f.tally ? { tally: f.tally } : {}), ...(saved.length ? { saved } : {}), ...(halts.length ? { back: halts.length } : {}), ...(short ? { short: { ...short, ...(to === undefined ? {} : { to: Math.round(to) }) } } : {}), ...(f.curve ? { curve: f.curve.map(Math.round), high: Math.round(Math.max(...f.curve)), low: Math.round(Math.min(...f.curve)) } : {}), ...(f.stops?.length ? { stops: f.stops } : {}) };
   let { rating, practice, days, stations } = s;
   if (l.rated) {

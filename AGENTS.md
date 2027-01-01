@@ -67,6 +67,14 @@ Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen ha
 - Bewegung nur mit Bedeutung, höchstens 400 ms. Schrift: Gidole.
 - Text ≥ 7:1, Umrisse ≥ 3:1, nichts unter 14 px, Tippziele ≥ 44 px, 320 bis 412 px Breite (`sight.test.ts`).
 
+## Programmieren mit Claude Code und Codex
+- **Einstieg.** Zweig, lokale Änderungen, betroffene Aufrufer und Tests prüfen. Fremde Arbeit erhalten. Bei größeren Änderungen vorab knapp festlegen, woran Erfolg und ein möglicher Irrtum erkennbar sind.
+- **Umsetzung.** Bestehende Muster nutzen. Die Ursache mit einer überschaubaren Änderung beheben, einschließlich Fehlerpfad. Umbauten und neue Abhängigkeiten nur mit konkretem Nutzen für die Aufgabe.
+- **Gegenprobe.** Fehler möglichst vorab nachstellen. Sollwert unabhängig bestimmen, gezielt testen, dann die Projektprüfungen ausführen. Tests nie für ein grünes Ergebnis abschwächen. Abschließend den gesamten Diff auf Nebenwirkungen, fremde Dateien und vertrauliche Daten prüfen.
+- **Früh hinweisen.** Bei erheblichen Risiken, widersprüchlichen Anforderungen oder fehlenden Belegen kurz Auswirkung und Empfehlung nennen. Bestehende Fehler von neuen trennen. Nur bei relevanten offenen Entscheidungen oder nötiger Freigabe nachfragen.
+- **Kontext.** Nur relevante Ausschnitte laden. Nach zwei Fehlversuchen am selben Problem die Annahmen neu prüfen und bei Bedarf einen frischen Chat anbieten. Übergabe mit Ziel, Zweig und Commit, lokalen Änderungen, kleinstem Beispiel, Prüfstand und nächstem Schritt. Den Chat nie eigenmächtig leeren.
+- **Beispiel.** Eine Übung mit Hilfe durchspielen. Die Spielstärke muss gleich bleiben. Eine falsche Erklärung mit der konkreten Brettstellung nachstellen.
+
 ## Technik
 - Vite, TypeScript strict, ohne Framework (`h()` in `dom.ts`), chessops, ts-fsrs, Vitest. Motoren: Stockfish als WebAssembly, Maia über einen eigenen kleinen Rechenkern (`net.wasm`).
 - `src/core` reine Logik ohne Browser (Tests Pflicht), `src/ui` Oberfläche. Alles, was der Zufall entscheidet, bekommt ihn übergeben (`Rng`).

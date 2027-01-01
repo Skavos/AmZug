@@ -1,6 +1,48 @@
 # Prüfungen
 
-`npm test` prüft alles auf einmal, etwa fünf Minuten. Auf GitHub laufen dieselben Tests vor jeder Veröffentlichung. Fällt einer durch, bleibt die alte Fassung online.
+Für den vollständigen Lauf braucht `npm test` Stockfish und einen Browser (siehe [README](../README.md)). Auf GitHub müssen beide Gruppen vor der Veröffentlichung bestehen. Fällt eine durch, bleibt die alte Fassung online.
+
+Bei hoher Auslastung lassen sich die Gruppen einzeln ausführen. Die Prüfungen und die Suchtiefe bleiben gleich.
+
+```bash
+npm test -- --exclude 'tests/{sight,phone,offline}.test.ts'
+npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-file-parallelism
+```
+
+## Ergänzende Prüfungen vom 31. Dezember 2026
+
+- In Chromium nachgestellt und mit Regressionstests abgesichert: Die erste Bewertung blieb nach Neuladen erhalten, die Einstufung begann aber von vorn. Eine verzögert geladene Kurzpartie konnte eine inzwischen gestartete Wertungspartie ersetzen. Außerdem geprüft: Aufgabe einer Partie und Neuladen vor dem Ende der Auswertung, unvollständige Sicherung und beschädigte Teile der Historie.
+- Firefox am Rechner mit Touch-Eingaben und Smartphone-Maßen: Einstufung nach der ersten und nach der zehnten Bewertung fortgesetzt. Übungs- und Wertungspartien aus vorbereiteten Stellungen mit Matt und Aufgabe beendet. Update vom Produktionsbuild c2e171e auf die überarbeitete Fassung lokal nachgestellt. Während der Aufgabe wartete das Update, auf der Startseite wechselte der Build. Der gespeicherte Text blieb identisch und die Einstufung startete danach offline. Kein Test auf einem echten Android-Gerät.
+- `node tools/rounds.ts` mit Node 24. Je 800 neue Angebote ohne Wiederholungen bei fester Aufgabenstärke 650, 1000, 1400 und 1800 enthielten 43, 250, 272 und 260 Fallen. Der Zufall bevorzugt Fallen an etwa einem Drittel der Plätze, die verfügbare Auswahl begrenzt den tatsächlichen Anteil.
+- Zehn künstliche Profile mit je sechs Zufallsstarts und 28 Runden. Unter 2226 nach der früheren Regel ausgewählten Balken waren zwölf trotz gleicher gerundeter Werte positiv und vier ohne neuen selbstständigen Treffer im Motiv. Die Fälle können sich überschneiden. Der neue Filter schließt beide aus. Bei zufälliger Tippnutzung in der Hälfte der Aufgaben unterschätzt das Modell die vorgegebene Fähigkeit deutlich. Das ist ein Stresstest, kein typisches Verhalten. Simulationen prüfen die Logik unter gesetzten Annahmen, keinen Lernerfolg.
+
+**Weitere Gegenproben vom 31. Dezember 2026**
+
+- Aufgabe `1x9wxax` in Firefox und Chromium. Sowohl Sc7 als auch Sd6 setzen matt. Vorher stand nach Sd6 die Erklärung für Sc7 da. Bei einem anderen guten Zug darf auch die gespeicherte Fortsetzung nicht auf dem veränderten Brett laufen.
+- Bereits bewertete Versuche beim Schließen vor „Weiter“ erhalten. Nach einem Ausfall der Zugprüfung denselben Zug erneut prüfen, ohne einen Fehler oder eine zweite Aufgabe zu zählen. Ausfall der Aufgabendatei beim ersten Start mit anschließendem neuen Versuch prüfen.
+- In acht Proberunden mit je acht neuen Aufgaben bei Stärke 1250 kamen Fallen immer an zweiter, fünfter und achter Stelle. Jetzt wird für jede neue Aufgabe einzeln ausgelost, ob die App bevorzugt eine Falle sucht (ein Drittel). Der Test prüft mit festem Zufallsstart, dass an jedem Platz beides vorkommt. Die Schwachstellenrunde schließt ihr gelöstes Beispiel bei der Auswahl der acht Aufgaben aus.
+- Die Suche grenzt die Schwierigkeit je Motiv und Aufgabenart vorab ein. Mit demselben Zufallsstart und denselben Vorgaben lieferten die frühere vollständige Suche und die neue Suche in 450 Vergleichen jeweils dieselbe Kennung. Dabei wechselten Spielstärke, gewünschte Schwierigkeit, Motivfilter und bereits gesehene Aufgaben.
+- Die Bildschirmprüfung wartet nach einer Eröffnung auf das Ergebnis und löst auch mehrzügige Aufgaben vollständig. Für die Fehleransicht zieht sie in `1x9wxax` den Springer nach a3. Ein beliebiger Zug außerhalb der Musterlösung konnte ebenfalls richtig sein. Die bisherigen Anforderungen an Textmenge und Hauptaktion bleiben bestehen.
+- Die tiefe Gegenprüfung im Partierückblick brach unter Last nach 60 Sekunden ab. Für bis zu 54 Suchen mit je 400.000 Knoten hat nur diese Prüfung nun 120 Sekunden Zeit. Suchtiefe, Bewertungsgrenzen und die gemessenen Antwortzeiten der App bleiben unverändert.
+- Der Offline-Test liest nach der Einstufung den echten Zähler `tasks`. Der vorige Test las das fehlende Feld `solved` und setzte ersatzweise die erwartete Zehn ein.
+
+## Persönliches Transfertraining am 31. Dezember 2026
+
+- `tests/transfer.test.ts` prüft die Reihenfolge von eigener Stellung, neuer Chance und späterer Falle. Dazu kommen andere Lösungen, Tipps, Fehler, gleichzeitig fällige Wiederholungen, gleiche Stellung mit anderer Kennung, bekannte und zu schwere Aufgaben, unvollständige Sicherungen und das Ende der Folge.
+- `tests/phone.test.ts` spielt eine vollständige Runde auf 320 × 568. Vor dem Zug bleibt das Motiv verborgen. Nach dem Lösen ist der nächste Schritt schon vor „Weiter“ gespeichert. Erst am Ende steht die Verbindung zur früheren Partie. Die Prüfung lädt die Seite neu und liest den Schritt noch einmal.
+- In Firefox am Rechner je eine Runde mit neuer Chance und neuer Falle. Bei 320 × 568 hell und 412 × 892 dunkel blieb die Hauptaktion sichtbar. Die Ausgangslage wurde für die Prüfung vorbereitet.
+
+**Gegenprobe zur Auswahl bei seltenen Fallen**
+
+Je Spielstärke acht simulierte Verläufe über 45 Tage mit je einer normalen Runde pro Tag. Alle zwei Tage kam eine zufällig gewählte Chance mit Motiv als eigener Fehler hinzu. Die Spielstärke blieb fest. Simulation mit `rng` und Startwerten 529 bis 536 für die Runden, 100 bis 107 für die eigenen Fehler und 200 bis 207 für die Antworten. Die Wahrscheinlichkeit einer richtigen Antwort war bei Wiederholungen 90 Prozent, sonst `chance(newSkill(stärke, 110), aufgabe)`. Nach jeder Runde wurde der Stand gespeichert und neu gelesen.
+
+| Stärke | Neue Chancen | Fallen mit enger Auswahl | Fallen mit zusätzlicher Suche |
+|---|---:|---:|---:|
+| 650 | 199 | 17 | 54 |
+| 1050 | 186 | 104 | 104 |
+| 1700 | 183 | 115 | 113 |
+
+Gezählt werden nur die gezielt eingefügten Aufgaben, die Chancen in der endgültigen Fassung. Der Ablauf kann sich nach der ersten abweichenden Aufgabe verändern. Bei Stärke 650 blieb einer der acht Verläufe auch mit der zweiten Suche ohne passende Falle. Alle 1.080 Runden der endgültigen Fassung enthielten acht verschiedene Aufgaben und höchstens eine gezielte Anwendung. Die Simulation prüft die Auswahl. Sie misst keinen Lernzuwachs bei Menschen.
 
 ## Stimmt, was die App sagt?
 | Frage | Wie geprüft | Wo |

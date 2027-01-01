@@ -6,6 +6,7 @@ Schachtraining fürs Handy: Aufgaben auf der eigenen Stufe, Grundlagen in kurzen
 
 - **Ein Vorschlag auf dem Start:** das Nützlichste, warum gerade das, und was danach kommt. Alles lässt sich auch selbst wählen.
 - **Aufgaben:** acht auf einmal, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt. Bevor sie ausgehen, holt die App neue nach.
+- **Aus eigenen Fehlern lernen:** Wer die eigene Stellung später ohne Tipp löst, übt das Motiv auch an anderen Stellungen. Bei einer Gabel etwa erst selbst zugreifen und später eine gegnerische Gabel verhindern.
 - **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen.
 - **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen.
 - **Grundlagen:** sieben Kapitel von den Figuren bis zu den Endspielen, jede Lektion eine Idee mit Stellungen aus echten Partien, dazu gemischte Aufgaben je Kapitel.
@@ -15,10 +16,14 @@ Schachtraining fürs Handy: Aufgaben auf der eigenen Stufe, Grundlagen in kurzen
 
 ## Entwickeln
 
+Für die Logiktests muss Stockfish installiert sein. Der Standardpfad ist `/usr/games/stockfish`. Einen anderen Pfad setzt man mit `STOCKFISH=/pfad/zur/datei`. In der App auf dem Handy ist Stockfish schon enthalten.
+
+Für die Browserprüfungen gibt es zwei Möglichkeiten. Mit einem vorhandenen Chromium genügt `CHROMIUM=/pfad/zum/browser`. Alternativ nach `npm ci` wie auf GitHub `npm install --no-save playwright@1.63.0` und `npx playwright install chromium` ausführen. Fehlt beides, meldet der lokale Lauf die übersprungenen Browserprüfungen.
+
 ```bash
 npm ci
 npm run dev
-npm test         # etwa fünf Minuten
+npm test         # auf langsamen Rechnern die Gruppen wie in docs/PRUEFUNG.md trennen
 npm run build
 ```
 
@@ -36,8 +41,6 @@ Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
 | `audit.ts`, `advice.ts` | Lösungen und Rat mit einer tieferen Suche nachprüfen |
 | `walk.mjs` | im Browser durch die App gehen |
 | `icons.mjs` | Symbole zeichnen |
-
-Für alle, die rechnen, muss Stockfish unter `/usr/games/stockfish` liegen, eine andere Fassung geht mit `STOCKFISH=/pfad`.
 
 ## Dokumentation
 

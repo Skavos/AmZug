@@ -1,12 +1,12 @@
 import { CAUSES, type Aim, type Cause, type Reached, type Tally } from './aim.ts';
-import type { Role } from './chess.ts';
+import { after, read as readFen, type Role } from './chess.ts';
 import { STATIONS } from './foes.ts';
 import { dayOf, times, type Slip } from './memory.ts';
 import { newRating, type Rating } from './rating.ts';
 import { newSkill, type Skill } from './skill.ts';
 import type { Play } from './openings.ts';
 import type { Play as Played } from './review.ts';
-import type { Motif } from './why.ts';
+import { NAME, type Motif } from './why.ts';
 
 export const KEY = 'amzug';
 export const FORMAT = 'amzug-spielstand';
@@ -18,7 +18,13 @@ export interface Own { fen: string; last: string | null; played: string; better:
  * Something that comes back: `id` is `t:` and a task, `l:` and the trick of a missed task, `o:` and an opening move,
  * `m:` and an own mistake. `task` is the task itself, where it came from the supply and may be gone.
  */
-export interface Card { slip: Slip; own?: Own; task?: string }
+export interface Card {
+  slip: Slip;
+  own?: Own;
+  task?: string;
+  /** A delayed application in a different position. Independent of the original position's memory schedule. */
+  transfer?: { step: 'chance' | 'trap' | 'done'; due: number };
+}
 /** A game from the middle on: where it started and how it stood. Seen from the player, in points of a hundred. */
 export interface Short { scene: string; from: number; to?: number }
 export type Kind = 'short' | 'practice' | 'rated';
@@ -28,7 +34,7 @@ export interface Book { right: number; missed?: { id: string; n: number } }
 export interface Game extends Played { /** The learned line the opponent went into. */ lead?: string; /** Half moves before which thinking was worth it, see `care.ts`. */ hard?: number[]; book?: Book; short?: Short; tally?: Tally; /** What was still there because a move was taken back after Halt. */ saved?: Role[]; /** Own moves that were taken back. */ back?: number; /** Most and least points on the way. */ high?: number; low?: number; foe: string; strength: number; rated: boolean; day: number; /** 1, 0.5, 0. */ score: number; /** How it ended, for the list. */ end: string; /** Points given away per move. */ loss: number; looked: boolean; /** Points after every half move and the places worth a second look. Only kept for the last games. */ curve?: number[]; stops?: { ply: number; own: Own; turning: boolean }[] }
 /** A mistake taken back after Halt: the number of the half move and what kind it was. */
 export interface Stopped { n: number; cause: Cause }
-export interface Live extends Played { lead?: string; hard?: number[]; /** From when there were tips in games. Still read, no longer written. */ tips?: number[]; short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
+export interface Live extends Played { pending?: { end: string; score: number; at: number }; lead?: string; hard?: number[]; /** From when there were tips in games. Still read, no longer written. */ tips?: number[]; short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
 export type Doing = 'round' | 'focus' | 'game' | 'opening' | 'basic' | 'ending' | 'classic';
 
 export interface Save {
@@ -36,6 +42,8 @@ export interface Save {
   v: 1;
   /** Null until the first start is through. */
   placed: number | null;
+  /** First, graded attempts only. Absent in older backups. */
+  placement?: boolean[];
   /** Station the line starts at for this player. */
   entry: string;
   ease: Ease;
@@ -78,6 +86,15 @@ export const fresh = (): Save => ({
 
 const isRecord = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const belief = (x: unknown): boolean => isRecord(x) && num(x.m) && num(x.v) && x.v >= 0;
+function playable(g: Live): boolean {
+  if (!STATIONS.some(x => x.id === g.foe) || !['white', 'black'].includes(g.side)) return false;
+  try {
+    let pos = readFen(g.start);
+    for (const move of g.moves) pos = after(pos, move);
+    return true;
+  } catch { return false; }
+}
 const isSlip = (x: unknown): x is Slip => isRecord(x) && ['due', 's', 'd', 'n', 'lapses', 'last'].every((k) => num(x[k]));
 const keep = <T>(o: unknown, ok: (x: T) => boolean): Record<string, T> => (isRecord(o) ? Object.fromEntries(Object.entries(o as Record<string, T>).filter(([, x]) => ok(x))) : {});
 
@@ -89,12 +106,21 @@ export function read(text: string | null): Save | null {
   if (!isRecord(o) || o.format !== FORMAT) return null;
   const f = fresh(), s: Save = { ...f, ...(o as Save), v: 1 };
   if (!num(s.placed)) s.placed = null;
+  if (s.placed !== null || !Array.isArray(s.placement) || !s.placement.every(x => typeof x === 'boolean')) delete s.placement;
   if (!STATIONS.some((x) => x.id === s.entry)) s.entry = f.entry;
   if (!['locker', 'normal', 'fordernd'].includes(s.ease)) s.ease = 'normal';
   if (!isRecord(s.rating) || !num(s.rating.m) || !num(s.rating.sd) || !num(s.rating.n)) s.rating = f.rating;
   if (!isRecord(s.practice) || !num(s.practice.m) || !num(s.practice.sd) || !num(s.practice.n)) s.practice = { ...s.rating };
-  if (!isRecord(s.skill) || !isRecord(s.skill.all) || !num(s.skill.all.m) || !num(s.skill.all.v) || !isRecord(s.skill.by)) s.skill = f.skill;
+  if (!isRecord(s.skill) || !belief(s.skill.all) || !isRecord(s.skill.by)) s.skill = f.skill;
+  for (const [motif, x] of Object.entries(s.skill.by)) {
+    if (!Object.hasOwn(NAME, motif) || !belief(x) || !num(x.n) || !num(x.right)) delete s.skill.by[motif as Motif];
+  }
+  if (!belief(s.skill.traps)) delete s.skill.traps;
   s.cards = keep<Card>(s.cards, (c) => isRecord(c) && isSlip(c.slip) && (c.task === undefined || typeof c.task === 'string') && (!c.own || (Array.isArray(c.own.good) && typeof c.own.fen === 'string')));
+  for (const card of Object.values(s.cards)) {
+    const x = card.transfer;
+    if (x !== undefined && (!card.own?.motif || !isRecord(x) || !['chance', 'trap', 'done'].includes(x.step) || !Number.isSafeInteger(x.due))) delete card.transfer;
+  }
   if (!isRecord(s.play) || !['e4', 'd4'].includes(s.play.white) || !['e5', 'c6'].includes(s.play.black)) s.play = f.play;
   s.endings = keep<{ slip: Slip; done: number }>(s.endings, (e) => isRecord(e) && isSlip(e.slip));
   s.basics = keep<{ slip: Slip; done: number; at: number }>(s.basics, (e) => isRecord(e) && isSlip(e.slip) && num(e.done) && num(e.at));
@@ -103,13 +129,19 @@ export function read(text: string | null): Save | null {
   s.seen = keep<number>(s.seen, num);
   if (!isRecord(s.aim) || !CAUSES.includes(s.aim.cause) || !['before', 'own', 'slips'].every((k) => num((s.aim as unknown as Record<string, unknown>)[k]))) s.aim = null;
   for (const k of ['days', 'openings', 'games', 'done', 'reached'] as const) if (!Array.isArray(s[k])) (s[k] as unknown[]) = [];
+  s.days = s.days.filter(x => isRecord(x) && Number.isSafeInteger(x.d) && num(x.r) && x.r >= 0 && x.r <= 10000);
+  s.done = s.done.filter(x => isRecord(x) && num(x.d) && ['round', 'focus', 'game', 'opening', 'basic', 'ending', 'classic'].includes(x.k));
+  s.openings = s.openings.filter(x => typeof x === 'string');
   s.games = s.games.filter((g) => isRecord(g) && Array.isArray(g.moves) && Array.isArray(g.times) && typeof g.start === 'string');
   s.reached = s.reached.filter((x) => isRecord(x) && CAUSES.includes(x.cause) && num(x.before) && num(x.after));
   s.games = s.games.map((g) => { if (!g.tally || (isRecord(g.tally) && isRecord(g.tally.slips) && num(g.tally.own) && num(g.tally.clean) && num(g.tally.given) && num(g.tally.taken))) return g; const { tally: _, ...rest } = g; return rest; });
   s.games = s.games.map((g) => { if (g.hard === undefined || (Array.isArray(g.hard) && g.hard.every(num))) return g; const { hard: _, ...rest } = g; return rest; });
   if (isRecord(s.live) && s.live.hard !== undefined && !(Array.isArray(s.live.hard) && s.live.hard.every(num))) s.live = { ...s.live, hard: [] };
   if (isRecord(s.live) && s.live.tips !== undefined && !(Array.isArray(s.live.tips) && s.live.tips.every(num))) s.live = { ...s.live, tips: [] };
-  if (!isRecord(s.live) || !Array.isArray(s.live.moves) || !Array.isArray(s.live.times) || !num(s.live.strength)) s.live = null;
+  if (!isRecord(s.live) || !Array.isArray(s.live.moves) || !Array.isArray(s.live.times) || !num(s.live.strength) || !playable(s.live)) s.live = null;
+  const result = s.live?.pending;
+  if (s.live && result !== undefined && (!isRecord(result) || !num(result.at) || !num(result.score) || result.score < 0 || result.score > 1 ||
+      !['mate', 'stalemate', 'material', 'repetition', 'fifty', 'resign', 'short', 'draw'].includes(result.end))) delete s.live.pending;
   for (const k of ['last', 'pace', 'tasks'] as const) if (!num(s[k])) s[k] = f[k];
   return s;
 }

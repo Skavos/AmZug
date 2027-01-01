@@ -35,11 +35,13 @@ export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): vo
   const begin = (k: Kind): void => {
     const l = { start: START, moves: [], side: k === 'practice' ? mine : side, times: [], foe: id, strength: k === 'rated' ? x.strength : own, rated: k === 'rated', seed: Math.floor(app.rng() * 2 ** 31), helped: 0, ...(k === 'practice' && known ? { lead: leadKey(known) } : {}) };
     if (k !== 'short') { app.store({ ...app.save, live: l }); app.do({ do: 'resume' }); return; }
+    const open = app.current();
     void app.scenes().then((all) => {
+      if (!open() || app.save.live) return;
       const c = pickScene(all, app.save.practice.m, moods(app.save), app.save.games.flatMap((g) => (g.short ? [g.short.scene] : [])), app.rng);
       app.store({ ...app.save, live: { ...l, start: c.fen, side: read(c.fen).turn, short: { scene: c.id, from: c.from } } });
       app.do({ do: 'resume' });
-    }, () => app.stuck());
+    }, () => { if (open()) app.stuck(); });
   };
   const kind = (k: Kind, text: string, min: number): HTMLElement => h('button', { class: `row ${k === rec && !s0.live ? 'lit' : ''}`, disabled: s0.live !== null, onclick: () => begin(k) }, h('b', {}, GAME[k]), h('span', {}, text), h('em', {}, `${min} Min.`));
   app.show('partie', h('main', { class: 'page' }, bar('Partie', () => app.home()),
@@ -56,12 +58,13 @@ export function choose(app: App, id: string, rec: Kind = kindNext(app.save)): vo
 
 /** A short game from where a line ends that was just learned. Using it at once is what carries it into real games. */
 export function playOpening(app: App, id: string, line: number): void {
-  const s = app.save, o = OPENINGS.find((x) => x.id === id)!, n = lineNodes(s, o, line).at(-1)!, foe = partnerFor(s);
+  const open = app.current(), s = app.save, o = OPENINGS.find((x) => x.id === id)!, n = lineNodes(s, o, line).at(-1)!, foe = partnerFor(s);
   let pos = after(placeOf(n), n.move);
   // The answer that belongs to the line, so it is the player's move.
   const next = readLine(o.lines[line]!.moves)[n.path.length + 1], m = next && parseSan(pos, next.san);
   if (m) pos = after(pos, uciOf(pos, m as NormalMove));
   const begin = (from: number): void => {
+    if (!open() || app.save.live) return;
     app.store({ ...app.save, live: { start: fenOf(pos), moves: [], side: o.side, times: [], foe: foe.id, strength: practiceStrength(s), rated: false, seed: Math.floor(app.rng() * 2 ** 31), helped: 0, short: { scene: `o:${id}`, from } } });
     app.do({ do: 'resume' });
   };
@@ -73,11 +76,12 @@ export function playOpening(app: App, id: string, line: number): void {
  * defends. The first position that is neither level nor decided is taken.
  */
 export async function playOn(app: App, tasks: readonly Task[]): Promise<void> {
-  const s = app.save, foe = partnerFor(s);
+  const open = app.current(), s = app.save, foe = partnerFor(s);
   let best: { pos: Chess; id: string; from: number; off: number } | null = null;
   for (const t of tasks) {
     const pos = t.line.slice(0, t.need * 2).reduce((p, m) => after(p, m), read(t.fen));
     const from = await engines.lines(fenOf(pos), LOOK).then((x) => Math.round(100 - points(x[0]!)), () => 75), off = Math.max(0, 62 - from, from - 95);
+    if (!open() || app.save.live) return;
     if (!best || off < best.off) best = { pos, id: t.id, from, off };
     if (!off) break;
   }
@@ -115,7 +119,7 @@ export async function play(app: App): Promise<void> {
   /** Positions in which thinking is worth it. Looked for while the opponent still seems to think. In a rated game it is only written down. */
   const weigh = async (n: number, pos: Chess): Promise<void> => {
     const e = l0.rated ? later : engines, best = await eye(n, pos), x = best && await risk([...hist.slice(0, n), pos].slice(-8), app.save.rating.m, e, best).catch(() => 0);
-    if (x && x >= HARD && app.save.live?.seed === l0.seed && !live().hard?.includes(n)) app.store({ ...app.save, live: { ...live(), hard: [...(live().hard ?? []), n] } });
+    if (open() && x && x >= HARD && app.save.live?.seed === l0.seed && !live().hard?.includes(n)) app.store({ ...app.save, live: { ...live(), hard: [...(live().hard ?? []), n] } });
   };
   /** The bar at the edge changes with the own moves only. A mistake of the opponent is for the player to find. */
   let level = l0.short?.from ?? 50;
@@ -136,7 +140,7 @@ export async function play(app: App): Promise<void> {
   if (!l0.rated && past > 0) void holds(hist[past]!, later).then((x) => { if (hist.length - 1 <= past + 1) stand(x.points); }, () => undefined);
   const lesson = l0.short?.scene.startsWith('o:') ? OPENINGS.find((o) => o.id === l0.short!.scene.slice(2)) : undefined, first = hist[0]!.turn === l0.side ? 0 : 1;
   const start = lesson ? { head: lesson.name, text: lesson.plan[2] } : l0.short?.scene.startsWith('t:') ? { head: 'Spiel weiter', text: `${pieces(hist[0]!, l0.side) || 'Beide haben gleich viel.'} ${l0.short.from >= 60 ? 'Behalte den Vorteil.' : 'Spiel auf Vorteil.'}` } : l0.short && brief({ id: '', mood: l0.short.from >= 60 ? 'vorn' : l0.short.from <= 40 ? 'hinten' : 'gleich', level: 0, from: l0.short.from, fen: l0.start });
-  let over: { score: number; end: string } | null = null;
+  let over: { score: number; end: string } | null = l0.pending ?? null;
   /** The last move that was taken back, and what it would have cost. */
   const rescue: { n: number; costs: Role | null } = { n: -1, costs: null };
   const decided = (): typeof over => { const e = ending(hist.at(-1)!, seen); return e ? { score: e === 'mate' ? (hist.at(-1)!.turn === l0.side ? 0 : 1) : 0.5, end: e } : null; };
@@ -150,7 +154,7 @@ export async function play(app: App): Promise<void> {
   while (!(over ??= decided())) {
     const pos = hist.at(-1)!, n = hist.length - 1;
     if (live().short && pos.turn === l0.side && own() >= SHORT) {
-      const to = await eye(n).then((e) => (e ? points(e) : null)), from = live().short!.from;
+      const from = live().short!.from, to = await eye(n).then((e) => (e ? points(e) : null));
       if (!open()) return;
       const how = to === null ? null : course(from, to);
       d.say(how ? COURSE[how] : `${SHORT} Züge gespielt`, to === null ? '' : `Am Anfang standest du ${stands(from)}, jetzt ${stands(to)}.`, how === 'schlechter' ? 'ruhe' : 'frei'); sound(how === 'schlechter' ? 'halb' : 'frei');
@@ -213,15 +217,18 @@ export async function play(app: App): Promise<void> {
     }
     // Only kept when the move played instead gives nothing serious away either.
     if (rescue.n === n && rescue.costs && kept) app.store({ ...app.save, live: { ...live(), saved: [...(live().saved ?? []), rescue.costs] } });
-    if (kept && line && await gift(n)) {
+    const used = kept && line && await gift(n);
+    if (!open()) return;
+    if (used && line) {
       const why = explain(pos, line);
-      if (!open()) return;
       if (why.text) { praise = true; d.board.good(uci); d.board.mark(marks(why.about!, d.board.position!, l0.side)); d.say('Gut gesehen', why.text, 'frei'); sound('halb'); }
     }
     const known = !l0.rated && !bookOf(app.save, live())?.missed;
     put(uci, seconds); void eye(n + 1);
     if (known) { const miss = bookOf(app.save, live())?.missed; if (miss) plan = sayNode(nodeById(miss.id)!); }
   }
+  // Persist the result before the animation and analysis, including a resignation.
+  if (!l0.pending) app.store({ ...app.save, live: { ...live(), pending: { ...over, at: Date.now() } } });
   await close(app, d, hist, look, over, open);
 }
 async function leave(d: Desk, name: string, level: () => Promise<boolean>): Promise<{ score: number; end: string } | null> {
@@ -235,21 +242,24 @@ async function leave(d: Desk, name: string, level: () => Promise<boolean>): Prom
 }
 
 async function close(app: App, d: Desk, hist: Chess[], look: Map<number, Promise<Line | null>>, over: { score: number; end: string }, open: () => boolean): Promise<void> {
-  const l = app.save.live!, now = Date.now(), old = app.save;
+  const l = app.save.live!, now = l.pending!.at, old = app.save;
   sound(over.score === 1 ? 'station' : 'halb');
   const word = over.end === 'short' ? 'Kurzpartie' : result(over.score);
   d.say(word, `${END[over.end]}.`, over.score === 1 ? 'frei' : 'ruhe');
   d.put([], () => undefined);
   if (over.end !== 'short') await wait(900);
+  if (!open()) return;
   let accuracy: { loss: number; moves: number } | null = null, line: number[] | undefined, stops: Game['stops'], tally: Tally | undefined;
   if (hist.length > 8) try {
     const have = await Promise.all(hist.map((_, i) => look.get(i) ?? Promise.resolve(undefined)));
+    if (!open()) return;
     d.say(word, 'Deine Züge werden geprüft.', over.score === 1 ? 'frei' : 'ruhe');
     const values = await evaluate(hist, engines, have), rv = await review(l, app.save.rating.m, engines, values);
     accuracy = rv.accuracy; line = rv.curve; tally = rv.tally; stops = stopsOf(app.save, hist, l, rv, now);
   } catch { /* Without the engine there is no look back, the result counts all the same. */ }
+  if (!open() || app.save.live?.pending !== l.pending) return;
   app.store(finished(app.save, { ...over, accuracy, ...(line ? { curve: line } : {}), ...(stops ? { stops } : {}), ...(tally ? { tally } : {}) }, now));
-  if (open()) told(app, old);
+  told(app, old);
 }
 
 /** One finding: what, how much, and how much it usually is. The tick says that it was better than usual. */

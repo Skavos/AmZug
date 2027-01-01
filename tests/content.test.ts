@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { afterAll, describe, expect, it } from 'vitest';
 import { after, parseSan, read, START, uciOf, type NormalMove } from '../src/core/chess.ts';
 import { CLASSICS } from '../src/core/classics.ts';
@@ -26,7 +25,7 @@ describe('Endspiele', () => {
     for (const s of e.starts) { const p = read(s); expect(p.isEnd()).toBe(false); expect(p.isCheck()).toBe(false); expect(p.turn).toBe(e.goal === 'win' ? 'white' : 'black'); }
   });
 });
-describe.runIf(existsSync('/usr/games/stockfish'))('Endspiele vor dem Motor', () => {
+describe('Endspiele vor dem Motor', () => {
   const sf = new Stock({ Hash: 128 });
   afterAll(() => sf.quit());
   for (const e of ENDINGS) it(`${e.name}: ${e.goal === 'win' ? 'gewonnen' : 'zu halten'}`, async () => {

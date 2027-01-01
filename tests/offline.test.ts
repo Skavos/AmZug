@@ -63,7 +63,7 @@ describe.runIf(HAS)('Fertige App', () => {
       if (await p.locator('[data-is=loesung]').count()) await p.locator('[data-is=loesung]').tap(); else if (await p.locator('.go').count()) await p.locator('.go').first().tap(); else if (await p.locator('.keys [data-is=tipp]').count()) await any(p, n++);
       await p.waitForTimeout(100);
     }
-    const s = await save(p); expect(await p.locator('.result').count(), `${turns}: ${await p.locator('main').innerText()}`).toBe(1); expect(s.rating.m).toBeLessThan(700); expect(s.solved ?? 10).toBeGreaterThanOrEqual(10);
+    const s = await save(p); expect(await p.locator('.result').count(), `${turns}: ${await p.locator('main').innerText()}`).toBe(1); expect(s.rating.m).toBeLessThan(700); expect(s.tasks).toBe(10);
     // A whole move against an opponent: both engines work.
     await p.reload(); await p.waitForSelector('.go'); await p.getByText('Partie', { exact: true }).first().tap(); await p.locator('.row', { hasText: 'Übungspartie' }).tap(); await p.waitForSelector('.keys [data-is=mehr]');
     const n = (await save(p)).live.moves.length;

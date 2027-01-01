@@ -75,7 +75,7 @@ describe('Der Start sagt, was jetzt dran ist und warum', () => {
   const now = MON + 200 * DAY;
   it('immer mit einem ganzen, kurzen Satz', () => {
     const seen = new Set<string>();
-    for (const s of [...states, all, placed(), fresh()]) { const x = next(s, now), t = reason(s, x, now); seen.add(x.do); expect(t).toMatch(/^[A-ZÄÖÜ0-9].*\.$/); expect(t).not.toMatch(/undefined|NaN|\b0 |  /); expect(because(s, x, now).length, because(s, x, now)).toBeLessThanOrEqual(82); }
+    for (const s of [...states, all, placed(), fresh()]) { const x = next(s, now), t = reason(s, x, now); seen.add(x.do); expect(t).toMatch(/^[A-ZÄÖÜ0-9].*[.?]$/); expect(t).not.toMatch(/undefined|NaN|\b0 |  /); expect(because(s, x, now).length, because(s, x, now)).toBeLessThanOrEqual(82); }
     for (const k of ['place', 'round', 'game', 'opening']) expect(seen).toContain(k);
   });
   it('die Zahl der Fehler, die wiederkommen, stimmt', () => {

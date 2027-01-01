@@ -105,12 +105,16 @@ export class App {
     // The browser reports this step back a moment later. By then another page may be open, and that one stays.
     else if (home && (history.state as { deep?: boolean } | null)?.deep) { this.own++; history.back(); }
   }
+  /** A delayed download must not take over a page the player has since left. */
+  current(): () => boolean {
+    const mine = this.turn;
+    return () => this.turn === mine;
+  }
   /** Shows a page with a board. Returns whether it is still there. */
   board(el: HTMLElement, title: string, top: HTMLElement, up: () => void = () => this.home()): () => boolean {
     top.replaceChildren(h('button', { class: 'icon', 'aria-label': 'Schließen', onclick: up }, svg(ICON.close)), h('h1', {}, title), h('div', { class: 'info' }));
     this.show('brett', el, up);
-    const mine = this.turn;
-    return () => this.turn === mine;
+    return this.current();
   }
   /** Steps back that the app made itself. */
   private own = 0;
