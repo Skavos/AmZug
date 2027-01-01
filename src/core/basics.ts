@@ -13,7 +13,7 @@ import { achieves, type Claim, DEIN, DEINEN, DER, EINEN, explain, list, type Mot
  * move carries it out and says so in a sentence made from the position alone, so no sentence can be wrong about it. The
  * positions come from games of people and lie in `public/grundlagen.tsv`, found and checked by `tools/basics.ts`.
  */
-export interface Seen { text: string; /** To be drawn once the move is on the board. */ marks: Mark[] }
+export interface Seen { text: string; /** To be drawn once the move is on the board. */ marks: Mark[]; /** It goes on from here, and the moves after it show what comes of it. */ on?: true }
 export interface Lesson { id: string; name: string; /** From which strength it is worth learning. */ from: number; rules: string[]; /** `line` starts with the move and says how it goes on, where that is known. `before` is the position before the opponent's last move. */ see: (pos: Chess, line: readonly string[], before?: Chess | null) => Seen | null }
 /** A position to solve. `good` are all moves that are about as good, the first one is the idea of the lesson. */
 export interface Place { lesson: string; fen: string; last: string; good: string[]; line: string[]; level: number }
@@ -52,7 +52,7 @@ const points = (b: Board, c: Color): number => (['pawn', 'knight', 'bishop', 'ro
 /** Lessons about a motif: the sentence is the one that tasks get as well, see `why.ts`. */
 const trick = <K extends Motif>(k: K, fit: (c: Claim & { k: K }) => boolean = () => true): Lesson['see'] => (pos, line) => {
   const x = explain(pos, line), about = x.about?.[0], { to } = moveOf(pos, line[0]!); if (x.motif !== k || about?.k !== k || !x.text || !fit(about as Claim & { k: K })) return null;
-  const drawn = marks([about], after(pos, line[0]!), pos.turn); return { text: x.text, marks: drawn.length ? drawn : [{ at: to }] };
+  const drawn = marks([about], after(pos, line[0]!), pos.turn); return { text: x.why, marks: drawn.length ? drawn : [{ at: to }], on: true };
 };
 const LONG: Record<string, string> = { pawn: 'Bauern', knight: 'Springer', bishop: 'Läufer', rook: 'Türme', queen: 'Damen' };
 
@@ -131,7 +131,7 @@ export const CHAPTERS: Chapter[] = [
       see: (pos, line) => {
         const x = trick('promotes')(pos, line), end = line.find((m, i) => i % 2 === 0 && m.length === 5), { from, to } = moveOf(pos, line[0]!); if (!x || !end || pos.board.getRole(from) !== 'pawn') return null;
         const goal = FILES.indexOf(end[2]!) + 8 * (Number(end[3]) - 1);
-        return { text: x.text, marks: [goal === to ? { at: to } : { from: to, at: goal }] };
+        return { ...x, marks: [goal === to ? { at: to } : { from: to, at: goal }] };
       } },
   ] },
   { id: 'platz', name: 'Figuren gut stellen', about: 'Eine Figur ist so stark wie die Felder, die sie erreicht.', lessons: [
@@ -233,7 +233,7 @@ export const CHAPTERS: Chapter[] = [
     { id: 'forcieren', name: 'Schach, Schlagen, Angreifen', from: 500, rules: ['Sieh dir vor jedem Zug zuerst alle Schachs an, dann alles, was du schlagen kannst.', 'Dann alles, was etwas angreift.', 'Auf solche Züge kann der Gegner am wenigsten frei antworten.'],
       see: (pos, line) => {
         const x = look(pos, line[0]!), said = explain(pos, line); if (!x.next.isCheck() || x.next.isCheckmate() || !said.text) return null;
-        return { text: said.text, marks: marks(said.about ?? [], x.next, x.us) };
+        return { text: said.why || 'Du gibst Schach.', marks: marks(said.about ?? [], x.next, x.us), on: true };
       } },
     { id: 'abtausch', name: 'Tauschen, wenn du vorn liegst', from: 600, rules: ['Hast du mehr Figuren, tausch Figuren, am liebsten die Damen.', 'Bauern behältst du dabei besser. Aus ihnen wird später eine Dame.', 'Liegst du hinten, mach es umgekehrt.'],
       see: idea((x) => {

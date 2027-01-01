@@ -210,8 +210,8 @@ export async function play(app: App): Promise<void> {
         let k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'zeigen', label: 'Antwort zeigen', kind: 'alt' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' });
         if (!open()) return;
         if (k === 'zeigen') {
-          const w = refutation(pos, uci, seenIt!.line.slice(1), stopIt.verdict.reply?.mate ?? null), trade = w.loot ? { loot: w.loot, mine: false } : null;
-          d.walk(w.steps.map((s, i) => ({ ...s, head: 'Halt', trade, ...(i % 2 ? { light: 'rot' as const } : {}), ...(i === 1 && !w.sure ? { text: stopIt.text } : {}) })), 1, 'halt'); sound('schlag');
+          const w = refutation(pos, uci, seenIt!.line.slice(1), stopIt.verdict.reply?.mate ?? null);
+          d.walk(w.steps.map((s, i) => ({ ...s, head: 'Halt', ...(i % 2 ? { light: 'rot' as const } : {}), ...(i === 1 && !w.sure ? { text: stopIt.text } : {}) })), 1, 'halt'); sound('schlag');
           k = await d.press({ is: 'zurueck', label: 'Zurücknehmen', kind: 'go' }, { is: 'trotzdem', label: 'Trotzdem spielen', kind: 'plain' }); if (!open()) return;
         }
         if (k === 'zurueck') {

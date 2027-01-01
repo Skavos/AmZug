@@ -1,9 +1,9 @@
 import type { Chess, Color, Role } from '../core/chess.ts';
 import { makeSquare, moveOf } from '../core/chess.ts';
 import { stands, taken } from '../core/scenes.ts';
-import type { Sign, Step } from '../core/steps.ts';
+import type { Hand, Sign, Step } from '../core/steps.ts';
 import { DEN, NOUN, tell } from '../core/tell.ts';
-import { several, type Loot, type Motif } from '../core/why.ts';
+import { several, type Motif } from '../core/why.ts';
 import { alt, go, ICON, plain, Signal, type Aspect } from './bits.ts';
 import { Board, type Light } from './board.ts';
 import { h, still, svg } from './dom.ts';
@@ -14,10 +14,8 @@ import { sound } from './sound.ts';
 export interface Key<T extends string> { is: T; label: string; kind: 'go' | 'alt' | 'plain' }
 /** What stands beside the heading: a sign for how it went, a motif, or who is to move. */
 export type Mark = Sign | Motif | Color | null;
-/** What changes hands, shown as the pieces themselves. `mine`: the player gains it. */
-export interface Trade { loot: Loot; mine: boolean }
-/** The heading over one or more steps. */
-export interface Head { head: string; mark?: Mark; trade?: Trade | null }
+/** The heading over one or more steps. `mine`: the player gains what changes hands there, otherwise it is lost. */
+export interface Head { head: string; mark?: Mark; mine?: boolean }
 export type Shown = Step & Head & { light?: Light; /** How the player stands then, for the bar at the edge. */ stand?: number };
 
 /**
@@ -85,7 +83,7 @@ export class Desk {
     }
   }
 
-  private paint({ head, mark = null, trade = null }: Head, text: string): void {
+  private paint({ head, mark = null, mine = false, hand }: Head & { hand?: Hand }, text: string): void {
     // New nodes only for new words, so nothing moves when the same thing is said again.
     const put = (el: HTMLElement, tag: 'h2' | 'p', t: string): HTMLElement => { if (el.dataset.t === t) return el; const x = h(tag, { 'data-t': t }, ...drawn(t)); el.replaceWith(x); return x; };
     this.head = put(this.head, 'h2', head); this.text = put(this.text, 'p', text); this.text.hidden = !text; this.below.replaceChildren();
@@ -93,12 +91,13 @@ export class Desk {
       const key = mark ?? '';
       if (this.mark.dataset.is !== key) { this.mark.dataset.is = key; this.mark.replaceChildren(...(mark ? [mark === 'white' || mark === 'black' ? piece('king', mark) : mark in SIGN ? svg(SIGN[mark as Sign], `badge ${mark}`) : svg(MOTIF[mark as Motif], 'motif')] : [])); }
     }
-    this.trade.hidden = !trade;
-    if (trade) {
-      const me = this.board.side, foe = me === 'white' ? 'black' : 'white', { won, lost } = trade.loot, [a, b] = trade.mine ? [foe, me] as const : [me, foe] as const, pics = (r: Role[], c: Color): HTMLElement[] => r.map((x) => piece(x, c));
-      this.trade.className = `trade ${trade.mine ? 'gruen' : 'rot'}`;
-      this.trade.setAttribute('role', 'img'); this.trade.setAttribute('aria-label', `${trade.mine ? 'gewinnt' : 'kostet'} ${several(won, DEN)}${lost.length ? ` gegen ${several(lost, DEN)}` : ''}`);
-      this.trade.replaceChildren(trade.mine ? 'gewinnt' : 'kostet', ...pics(won, a), ...(lost.length ? ['für', ...pics(lost, b)] : []));
+    // Shown as the pieces themselves, and never as won before they lie beside the board.
+    this.trade.hidden = !hand;
+    if (hand) {
+      const me = this.board.side, foe = me === 'white' ? 'black' : 'white', { won, lost, soon } = hand, word = `${mine ? 'gewinnt' : 'kostet'}${soon ? ' am Ende' : ''}`, [a, b] = mine ? [foe, me] as const : [me, foe] as const, pics = (r: Role[], c: Color): HTMLElement[] => r.map((x) => piece(x, c));
+      this.trade.className = `trade ${mine ? 'gruen' : 'rot'}`;
+      this.trade.setAttribute('role', 'img'); this.trade.setAttribute('aria-label', `${word} ${several(won, DEN)}${lost.length ? ` gegen ${several(lost, DEN)}` : ''}`);
+      this.trade.replaceChildren(word, ...pics(won, a), ...(lost.length ? ['für', ...pics(lost, b)] : []));
     }
   }
   say(head: string, text = '', a: Aspect = 'ruhe', mark: Mark = null): void {

@@ -28,15 +28,15 @@ export type Claim =
   | { k: 'trapped'; role: Role; sq: Square }
   | { k: 'promotes'; role: Role; /** How many own moves from now, 0 is this one. */ in: number }
   | { k: 'offer'; role: Role; /** Who takes it, and what comes then. */ take: Role; next: Deed; /** That very piece is taken in turn. */ back: boolean }
-  | { k: 'wins'; won: Role[]; lost: Role[]; /** Other pieces of the same worth were traded on the way. */ net: boolean }
+  | { k: 'wins'; won: Role[]; lost: Role[]; /** Other pieces of the same worth were traded on the way. */ net: boolean; /** After how many half moves this stands beside the board. */ at: number }
   | { k: 'stepped'; role: Role; sq: Square; by: Role }
   | { k: 'left'; role: Role; target: Square; targetRole: Role }
   | { k: 'ignored'; role: Role; sq: Square; by: Role };
 
 export type Motif = 'mate' | 'backRank' | 'smothered' | 'free' | 'fork' | 'pin' | 'skewer' | 'discovered' | 'double' | 'guardGone' | 'trapped' | 'promotes' | 'offer';
 
-/** What the side to move achieves with this line. `mate` is the engine's promise in moves, if there is one. `paid` is what it lost the move before, `grew` that a pawn became a piece there: taking that piece is not worth what it looks. */
-export function achieves(pos: Chess, line: readonly string[], mate: number | null = null, paid: Role | null = null, grew = false): Claim[] {
+/** What the side to move achieves with this line. `mate` is the engine's promise in moves, if there is one. `paid` is what it lost the move before, `grew` that a pawn became a piece there: taking that piece is not worth what it looks. `least` half moves belong to the idea in any case, and `prize` is what it is about when that is known from elsewhere. */
+export function achieves(pos: Chess, line: readonly string[], mate: number | null = null, paid: Role | null = null, grew = false, least = 1, prize: Role | null = null): Claim[] {
   const r = play(pos, line), out: Claim[] = [];
   if (!r.line.length) return out;
   const us = pos.turn, them = other(us), first = moveOf(pos, r.line[0]!), next = r.at[1]!, role = first.promotion ?? pos.board.getRole(first.from)!;
@@ -49,7 +49,7 @@ export function achieves(pos: Chess, line: readonly string[], mate: number | nul
     else if (backRank(last, king)) out.push({ k: 'backRank', king });
   } else if (mate !== null && mate > 0) out.push({ k: 'mating' });
 
-  const end = settle(r), stays = !(r.takes[1] && r.takes[1].at === first.to);
+  const end = settle(r, least), stays = !(r.takes[1] && r.takes[1].at === first.to);
   const mover = first.to, b = next.board;
   /** Whether this square is collected soon, by the piece on `from` if given: with the first own move that takes something, and that piece must not have moved before. */
   const collects = (sq: Square, from?: Square): boolean => {
@@ -103,13 +103,39 @@ export function achieves(pos: Chess, line: readonly string[], mate: number | nul
   if (!stays && r.line[2] && (mated || mate !== null && mate > 0 || gain > 0) && VALUE[r.takes[1]!.role] > VALUE[took?.role ?? 'pawn'] - (took ? 0 : 1)) out.push({ k: 'offer', role: r.takes[1]!.role, take: deed(next, r.line[1]!).role, next: deed(r.at[2]!, r.line[2]), back: r.takes[2]?.at === moveOf(next, r.line[1]!).to });
   const queen = r.promotes.findIndex((x, i) => i % 2 === 0 && x !== null && i <= end);
   if (queen >= 0) out.push({ k: 'promotes', role: r.promotes[queen]!, in: queen / 2 });
-  const w = !mated && !grew && gain > 0 ? balance(r, end, paid) : null;
-  if (!w) return out;
+  if (mated || grew || gain <= 0) return out;
+  const w = balance(r, end, paid);
   // A true sentence is no reason yet. It only counts when what it names is what is won in the end.
-  return [...out.filter((c) => (mate !== null && mate > 0) || prize(c).some((x) => x === null || w.won.includes(x))), { k: 'wins', ...w }];
+  const kept = out.filter((c) => (mate !== null && mate > 0) || !w || promised(c).some((x) => x === null || w.won.includes(x))), top = main(kept);
+  const [about, from] = prize ? [[prize], 1] : top?.k === 'tied' ? [[took!.role], 1] : top ? [promised(top), LATER.includes(top.k) ? 3 : 1] : [[null], 1], at = stands(r, end, paid, about, Math.max(least, from));
+  // The whole may be too much for one sentence and what the idea itself wins is not. Only what has a name counts then.
+  const all = at === end ? w : w || !about.includes(null) ? balance(r, at, paid) : null;
+  return all ? [...kept, { k: 'wins', ...all, at }] : kept;
+}
+/** These threaten something that is taken with the next own move at the earliest. */
+const LATER: Claim['k'][] = ['fork', 'pin', 'skewer', 'discovered', 'trapped', 'guardGone'];
+/**
+ * After how many half moves the win stands that an idea is about. What comes later in the line belongs to other moves:
+ * who has lost a knight may give up a rook on top, but that is not what taking the knight has won. Nothing is cut off
+ * when the opponent gets something back in the end.
+ */
+function stands(r: Run, end: number, paid: Role | null, about: (Role | null)[], from: number): number {
+  const us = r.at[0]!.turn, gain = (n: number): number => material(r.at[n]!.board, us) - material(r.at[0]!.board, us) - (paid ? VALUE[paid] : 0), total = gain(end);
+  for (let i = 1; i < end; i += 2) {
+    if (i < from || !r.takes[i - 1]) continue;
+    // Taken back on the same square is still the same exchange.
+    const on = moveOf(r.at[i - 1]!, r.line[i - 1]!).to;
+    let n = i;
+    while (n < end && r.takes[n]?.at === on) n++;
+    const have = gain(n) > 0 && gain(n) <= total ? balance(r, n, paid) : null;
+    if (!have) continue;
+    // Without a name for what is won the idea goes on until the opponent starts an exchange of his own.
+    if (about.includes(null) ? n % 2 === 1 && r.takes[n] : about.some((x) => x !== null && have.won.includes(x))) return n;
+  }
+  return end;
 }
 /** What this claim promises to win. Null: nothing it could be measured by. */
-function prize(c: Claim): (Role | null)[] {
+function promised(c: Claim): (Role | null)[] {
   switch (c.k) {
     case 'free': case 'dear': case 'trapped': case 'stepped': case 'ignored': return [c.role];
     case 'fork': return c.targets.map((t) => t.role);
@@ -121,8 +147,8 @@ function prize(c: Claim): (Role | null)[] {
   }
 }
 
-/** Everything taken in the line, equal pieces struck off against each other. Null when it is too much for one sentence. */
-function balance(r: Run, end: number, paid: Role | null): { won: Role[]; lost: Role[]; net: boolean } | null {
+/** Everything taken in the first `end` half moves, equal pieces struck off against each other. Null when it is too much for one sentence. */
+export function balance(r: Run, end: number, paid: Role | null): { won: Role[]; lost: Role[]; net: boolean } | null {
   const us = r.at[0]!.turn, won: Role[] = [], lost: Role[] = paid ? [paid] : [];
   for (const t of r.takes.slice(0, end)) if (t) (t.by === us ? won : lost).push(t.role);
   const strike = (same: (a: Role, b: Role) => boolean): void => { for (let i = won.length - 1; i >= 0; i--) { const j = lost.findIndex((x) => same(won[i]!, x)); if (j >= 0) { won.splice(i, 1); lost.splice(j, 1); } } };
@@ -149,8 +175,9 @@ function backRank(pos: Chess, king: Square): boolean {
 export function fails(pos: Chess, uci: string, line: readonly string[], mate: number | null = null): Claim[] {
   const move = moveOf(pos, uci), r = play(pos, [uci]), next = r.at[1]!, us = pos.turn, answer = line[0], out: Claim[] = [];
   if (!answer) return out;
-  const did = achieves(next, line, mate, r.takes[0]?.role ?? null, Boolean(move.promotion)), hit = moveOf(next, answer), role = next.board.getRole(hit.to), by = next.board.getRole(hit.from)!;
-  if (role && next.board.getColor(hit.to) === us && exchange(next, hit.to) > 0 && did.some((c) => c.k === 'wins')) {
+  const hit = moveOf(next, answer), role = next.board.getRole(hit.to), by = next.board.getRole(hit.from)!, loses = role && next.board.getColor(hit.to) === us && exchange(next, hit.to) > 0;
+  let did = achieves(next, line, mate, r.takes[0]?.role ?? null, Boolean(move.promotion));
+  if (loses && did.some((c) => c.k === 'wins')) {
     const quiet = passed(pos), before = pos.board.getRole(hit.to) === role && pos.board.getColor(hit.to) === us;
     const guarded = before && attacks(pos.board.get(move.from)!, move.from, pos.board.occupied).has(hit.to);
     const stillGuards = next.board.get(move.to)?.color === us && attacks(next.board.get(move.to)!, move.to, next.board.occupied).has(hit.to);
@@ -159,8 +186,9 @@ export function fails(pos: Chess, uci: string, line: readonly string[], mate: nu
     else if (guarded && !stillGuards) out.push({ k: 'left', role: pos.board.getRole(move.from)!, target: hit.to, targetRole: role });
   }
   // Whoever loses a pawn in the end did not lose it because the queens were traded.
-  const w = did.find((c) => c.k === 'wins');
-  return [...out.filter((c) => w?.k !== 'wins' || prize(c).some((x) => x !== null && w.won.includes(x))), ...did];
+  const w = did.find((c) => c.k === 'wins'), own = out.filter((c) => w?.k !== 'wins' || promised(c).some((x) => x !== null && w.won.includes(x)));
+  if (own.length) did = achieves(next, line, mate, r.takes[0]?.role ?? null, Boolean(move.promotion), 1, role!);
+  return [...own, ...did];
 }
 /** Own pieces that hang after this move although nothing forces it. For the hint before a mistake is shown. */
 export const hanging = (pos: Chess): Square[] => loose(pos, other(pos.turn));
@@ -245,8 +273,10 @@ function sentence(c: Claim, mine: boolean): string {
 /** `du verlierst den Turm`, or what is left of a longer trade: `du verlierst unterm Strich einen Turm`. */
 const deal = (c: Loot, verb: string, mine: boolean): string =>
   `${verb} ${c.net ? 'unterm Strich ' : ''}${several(c.won, c.net ? EINEN : mine ? DEN : DEINEN)}${c.lost.length ? ` gegen ${several(c.lost, EINEN)}` : ''}`;
-/** What changes hands in the end, seen from whoever gains by it. */
-export interface Loot { won: Role[]; lost: Role[]; net: boolean }
+/** What changes hands, seen from whoever gains by it, and after how many half moves it stands beside the board. */
+export interface Loot { won: Role[]; lost: Role[]; net: boolean; at: number }
+/** Right after the move it is won, a few moves later it is what the reason leads to. */
+const result = (c: Loot, verb: string, mine: boolean, why: string): string => `${why && c.at > 1 ? `So ${deal(c, `${verb} du`, mine)}` : up(deal(c, `du ${verb}`, mine))}.`;
 
 export interface Said {
   motif: Motif | null;
@@ -267,7 +297,7 @@ function reason(claims: readonly Claim[], mine: boolean): { why: string; top: Cl
   if (!top || top.k === 'wins') return { why: '', top: null };
   return { why: [m && top !== m && m.k === 'mate' && m.n === 1 ? sentence(m, mine) : '', sentence(top, mine), m && top !== m && m.k === 'mate' && m.n > 1 ? sentence(m, mine) : ''].filter(Boolean).join(' '), top };
 }
-const lootOf = (claims: readonly Claim[]): Loot | null => { const w = claims.find((c) => c.k === 'wins'); return w?.k === 'wins' ? { won: w.won, lost: w.lost, net: w.net } : null; };
+const lootOf = (claims: readonly Claim[]): Loot | null => { const w = claims.find((c) => c.k === 'wins'); return w?.k === 'wins' ? { won: w.won, lost: w.lost, net: w.net, at: w.at } : null; };
 /** Whether the reason has already said what is won. */
 const told = (top: Claim | null, w: Loot): boolean => (top?.k === 'free' || top?.k === 'dear') && w.won.length === 1 && w.won[0] === top.role && !w.lost.length && !w.net;
 
@@ -277,21 +307,21 @@ export function later(pos: Chess, line: readonly string[], claims: readonly Clai
   if (claims.length !== 1 || w?.k !== 'wins') return null;
   const r = play(pos, line);
   for (let at = 2; at < Math.min(r.line.length, 7); at += 2) {
-    const c = achieves(r.at[at]!, r.line.slice(at)), good = c.filter((x) => prize(x).some((p) => p !== null && w.won.includes(p)));
+    const c = achieves(r.at[at]!, r.line.slice(at)), good = c.filter((x) => promised(x).some((p) => p !== null && w.won.includes(p)));
     if (good.length) return { claims: good, at, pos: r.at[at]!, line: r.line.slice(at) };
   }
   return null;
 }
-/** Why this move is strong, `line` starts with it. */
-export function explain(pos: Chess, line: readonly string[], mate: number | null = null): Said {
+/** Why this move is strong, `line` starts with it. `least` half moves of it are one idea. */
+export function explain(pos: Chess, line: readonly string[], mate: number | null = null, least = 1): Said {
   if (!line[0]) return NOTHING;
-  const claims = achieves(pos, line, mate), { why: now, top } = reason(claims, true), then = now ? null : later(pos, line, claims), loot = lootOf(claims);
+  const claims = achieves(pos, line, mate, null, false, least), { why: now, top } = reason(claims, true), then = now ? null : later(pos, line, claims), loot = lootOf(claims);
   let why = now;
   if (then) {
     const when = then.at === 2 ? 'Danach' : 'Später', what = sentence(main(then.claims)!, true);
     why = /^Du schlägst/.test(what) ? what.replace(/^Du schlägst/, `${when} schlägst du`) : `${when} ${verb(deed(then.pos, then.line[0]!), true)}. ${what}`;
   }
-  const end = loot && !told(top, loot) ? `${up(deal(loot, 'du gewinnst', true))}.` : '';
+  const end = loot && !told(then ? main(then.claims) : top, loot) ? result(loot, 'gewinnst', true, why) : '';
   return { motif: motif(claims), why, loot, text: [why, end].filter(Boolean).join(' '), about: top ? [top] : [] };
 }
 /** What this one move of a longer line does, for the moment it is on the board. The result is left out, it is still to come. */
@@ -304,7 +334,7 @@ export function blame(claims: readonly Claim[]): Said {
   const cause = claims.find((c) => c.k === 'stepped' || c.k === 'left' || c.k === 'ignored'), m = claims.find((c) => c.k === 'mate' || c.k === 'mating'), loot = lootOf(claims);
   const { why: how, top } = reason(claims.filter((c) => !['stepped', 'left', 'ignored', 'free', 'dear', 'wins'].includes(c.k)), false);
   // The own part in it comes first. How the answer does it only stands there when there is none.
-  const why = m ? how : cause ? sentence(cause, false) : how, end = !m && loot ? `${up(deal(loot, 'du verlierst', false))}.` : '';
+  const why = m ? how : cause ? sentence(cause, false) : how, end = !m && loot ? result(loot, 'verlierst', false, why) : '';
   const why0: Cause = m ? 'mate' : cause ? ({ stepped: 'offered', left: 'unguarded', ignored: 'overlooked' } as const)[cause.k as 'left'] : how || loot ? 'answer' : 'other';
   // Only what is really gone in the end, not a piece that was traded for one of the same worth.
   return { motif: motif(claims), why, loot: m ? null : loot, text: [why, end].filter(Boolean).join(' '), about: [cause && !m ? cause : null, !cause || m ? top : null].filter((c): c is Claim => Boolean(c)), cause: why0, costs: m ? 'king' : loot ? loot.won.find((r) => !loot.lost.some((x) => VALUE[x] >= VALUE[r])) ?? null : null };

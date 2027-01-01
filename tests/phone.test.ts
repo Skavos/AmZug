@@ -215,6 +215,17 @@ describe.runIf(HAS)('Am Handy', () => {
     // The next time there are other positions, and no example any more.
     const was = await p.evaluate(() => (window as any).app.save.basics.grundreihe.at); await p.evaluate(() => { const a = (window as any).app; a.home(); a.do({ do: 'basic', id: 'grundreihe' }); }); await ready(p); expect(was).toBeGreaterThanOrEqual(4); expect(await say(p)).toMatch(/am Zug$/);
   }), 60_000);
+  it('eine Lektion nennt nur den Gewinn, der auf dem Brett zu sehen ist, sonst steht „am Ende“ da', () => on(async (p) => {
+    await settle(p); const gain = () => p.locator('.trade').getAttribute('aria-label'), next = p.getByLabel('Nächster Zug');
+    // Paging through, every label but the last one says that it is still to come.
+    const walk = async (): Promise<string[]> => { const list = [(await gain())!]; expect(await say(p)).not.toContain('gewinnst'); while (await next.isVisible() && await next.isEnabled()) { await next.tap(); list.push((await gain())!); } return list; };
+    for (const [id, moves] of [['ungedeckt', 1], ['gabel', 3]] as const) {
+      await p.evaluate((id) => { const a = (window as any).app; a.home(); a.do({ do: 'basic', id }); }, id); await p.locator('.go', { hasText: 'Beispiel zeigen' }).tap(); await p.waitForSelector('.trade:not([hidden])');
+      const shown = [await walk()]; await p.locator('.go').tap(); await p.locator('.go', { hasText: 'Jetzt du' }).tap(); await ready(p); expect(await p.locator('.trade').isVisible()).toBe(false);
+      await move(p, (await answers(p)).right); await p.waitForSelector('[data-is=weiter]'); expect(await say(p)).toMatch(/^Richtig/); shown.push(await walk());
+      for (const l of shown) { expect(l.length, id).toBeGreaterThanOrEqual(moves); expect(l.at(-1), id).toMatch(/^gewinnt (?!am Ende)/); for (const x of l.slice(0, -1)) expect(x, id).toMatch(/^gewinnt/); if (moves > 1) expect(l[0], id).toMatch(/^gewinnt am Ende /); else expect(l, id).toHaveLength(1); }
+    }
+  }));
   it('gemischte Aufgaben eines Kapitels: vorher steht nicht da, worum es geht, danach, was man noch einmal ansehen kann', () => on(async (p) => {
     await settle(p); await p.evaluate(() => (window as any).app.chapter('motive')); await p.getByText('8 gemischte Aufgaben').tap(); const names = ['Gabel', 'Fesselung', 'Spieß', 'Abzug', 'Verteidiger', 'fangen', 'Opfer'], ids = new Set<string>(); let weak = '';
     for (let n = 0; n < 8; n++) {

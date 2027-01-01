@@ -26,7 +26,7 @@ export function untrue(text: string, all: readonly Played[], now: number, mine: 
   const bad: string[] = []; let pieces = 0, moves = 0;
   if (SIGNS.test(text)) bad.push(`${text}: Zug in Zeichen`);
   for (const sentence of text.split(/(?<=[.!?]) /).filter(Boolean)) {
-    const ahead = /\b(?:danach|dann|später|noch|durch|du (?:gewinnst|verlierst))\b|^Schlägt /i.test(sentence) || /^(?:Danach|Später)/.test(text), own = (x: string): C => (/^dein/i.test(x) ? mine : flip(mine));
+    const ahead = /\b(?:danach|dann|später|noch|durch|du (?:gewinnst|verlierst)|(?:gewinnst|verlierst) du)\b|^Schlägt /i.test(sentence) || /^(?:Danach|Später)/.test(text), own = (x: string): C => (/^dein/i.test(x) ? mine : flip(mine));
     const near = ahead ? all.slice(now) : all.slice(now, now + 1);
     for (const m of sentence.matchAll(new RegExp(`${A} ${F}(?! von)(?: auf ${S})?`, 'gi'))) {
       pieces++;

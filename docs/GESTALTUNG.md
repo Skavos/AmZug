@@ -21,7 +21,7 @@ Emailleschilder und Stelltisch einer alten Bahn: weiße Platten, dunkle Gleise, 
 | Signal mit rotem Arm waagerecht, mit Arm gehoben | Halt, freie Fahrt | nur, wo jemand antwortet: in Partien und Endspielen |
 | Runde Plakette an der Ecke eines Zuges: Haken, Kreuz, Ausrufezeichen, Fragezeichen | guter Zug, grober Fehler, starker Zug, ungenau | nie vor dem Zug. In einer ganzen Partie nur an den wichtigen Stellen, sonst hat ein Zug kein Zeichen |
 | Kleine Zeichnung neben der Überschrift, gefüllter Punkt und Ring | das Motiv: Der Punkt bist du, der Ring ist der Gegner, die Linie ein Angriff | nie vor dem Zug, außer bei Schwachstellen und in den Grundlagen |
-| „gewinnt“ oder „kostet“ mit Figuren daneben | was dabei vom Brett geht, in den echten Farben | nur wenn die Züge in der Leiste es auch zeigen |
+| „gewinnt“ oder „kostet“ mit Figuren daneben | was dieser Zug vom Brett holt, in den echten Farben. „gewinnt am Ende“: Es steht noch da, die nächsten Züge in der Leiste holen es | nie, was der Gegner danach ohne Not noch hergibt |
 | Leiste unter der Meldung: Figur und Zielfeld, rechts und links ein Pfeil | Züge zum Antippen, jeder mit seinem eigenen Satz. Eine Lücke heißt: Hier beginnt eine andere Zugfolge | läuft nie von selbst |
 | Zwei Pfeile neben „Beenden“ | frühere Züge der laufenden Partie ansehen | |
 | Kleine Figuren über und unter dem Brett, daneben etwa „+3“ | was geschlagen ist, und wer mehr hat (Bauer 1, Springer und Läufer 3, Turm 5, Dame 9) | nur in Partien |

@@ -4,7 +4,7 @@ import { GOOD, judge } from '../core/judge.ts';
 import { marks } from '../core/marks.ts';
 import { quizOf, type Item, type Try } from '../core/plan.ts';
 import { apart, refutation, single, solution, type Step, type Walk } from '../core/steps.ts';
-import { tell } from '../core/tell.ts';
+import { does, tell } from '../core/tell.ts';
 import { explain, glance, MEANS, NAME, warn } from '../core/why.ts';
 import { wait } from './bits.ts';
 import type { Desk, Head, Shown } from './desk.ts';
@@ -36,7 +36,7 @@ async function check(it: Item, pos: Chess, uci: string, step: number): Promise<J
 // ---- What there is to look at afterwards ----
 const under = (steps: readonly Step[], h: Head): Shown[] => steps.map((s) => ({ ...s, ...h }));
 /** A mistake and its answer, in the red of the opponent. */
-function wrong(w: Walk, h: Head): Shown[] { return under(w.steps, { ...h, trade: w.loot ? { loot: w.loot, mine: false } : null }).map((s, i) => (i % 2 ? { ...s, light: 'rot' } : s)); }
+function wrong(w: Walk, h: Head): Shown[] { return under(w.steps, h).map((s, i) => (i % 2 ? { ...s, light: 'rot' } : s)); }
 const TRAP: Head = { head: 'Die Falle', mark: 'fehler' };
 /** The own mistake right after it was made. Without a certain reason only the move itself is shown. */
 function missed(pos: Chess, uci: string, j: Judged): Shown[] {
@@ -48,10 +48,13 @@ function missed(pos: Chess, uci: string, j: Judged): Shown[] {
 function shown(it: Item, start: Chess): Shown[] {
   const q = quizOf(it), good = (text: string, drawn: Step['marks'] = []): Step => single(start, q.show, q.side, text, 'gut', drawn), fine: Head = { head: 'Die Lösung', mark: 'gut' };
   if (it.k === 'opening') return under([good(it.node.why)], { head: tell(start, q.show), mark: 'gut' });
-  if (it.k === 'basic') { const s = seen(it, start, q.show); return under([good(s?.text ?? '', s?.marks)], fine); }
+  if (it.k === 'basic') {
+    const s = seen(it, start, q.show), one = good(s?.text ?? '', s?.marks);
+    return under(s?.on ? solution(start, it.place.line).steps.map((x, i) => (i ? x : { ...x, ...one })) : [one], { ...fine, mine: true });
+  }
   if (it.k === 'own') {
     const o = it.own, was = `Gegen ${foeName(o.foe)} hast du gespielt: ${tell(start, o.played)}.`, line = o.line && isLegal(start, o.line[0] ?? '') ? solution(start, o.line) : null;
-    const h: Head = { head: o.motif && o.gain ? NAME[o.motif] : 'Die Lösung', mark: (o.gain && o.motif) || 'gut', trade: line?.loot ? { loot: line.loot, mine: true } : null };
+    const h: Head = { head: o.motif && o.gain ? NAME[o.motif] : 'Die Lösung', mark: (o.gain && o.motif) || 'gut', mine: true };
     const own = line ? line.steps.map((s, i) => (i ? s : { ...s, sign: 'gut' as const })) : [good(o.gain || `${was} ${o.why}`)];
     if (!isLegal(start, o.played)) return under(own, h);
     const back = refutation(start, o.played, o.reply ?? []), slip = wrong(back, { head: 'In der Partie', mark: 'fehler' });
@@ -60,7 +63,7 @@ function shown(it: Item, start: Chess): Shown[] {
   }
   if (it.task.kind === 'trap') return [...under([good(warn(start, it.task.line.slice(1)).text)], fine), ...apart(wrong(refutation(start, it.task.line[1]!, it.task.line.slice(2)), TRAP)) as Shown[]];
   const line = it.task.line.slice(1), w = solution(start, line, it.task.need * 2 - 1);
-  return under(w.steps.map((s, i) => (s.own && i < it.task.need * 2 - 1 ? { ...s, sign: 'gut' as const } : s)), { head: w.motif ? NAME[w.motif] : 'Die Lösung', mark: w.motif ?? 'gut', trade: w.loot ? { loot: w.loot, mine: true } : null });
+  return under(w.steps.map((s, i) => (s.own && i < it.task.need * 2 - 1 ? { ...s, sign: 'gut' as const } : s)), { head: w.motif ? NAME[w.motif] : 'Die Lösung', mark: w.motif ?? 'gut', mine: true });
 }
 function hint(it: Item): string {
   if (it.k === 'own') return 'Eine Stelle aus einer deiner Partien.';
@@ -151,7 +154,7 @@ function solved(it: Item, start: Chess, pos: Chess, uci: string, alternative: bo
   if (!alternative) return { list: shown(it, start).map((s) => (s.head === 'Die Lösung' || it.k === 'opening' ? { ...s, head: s.head === 'Die Lösung' ? 'Richtig' : s.head } : s)), at };
   // A different good move can leave a completely different board. What was meant stands behind it and starts from its own.
   const text = mate ? explain(pos, [uci]).text : own ? own.text : it.k === 'opening' ? `Geht auch. In deiner Eröffnung kommt hier: ${tell(start, q.show)}.` : `Geht auch. Gemeint war: ${tell(pos, lineOf(it)[at] ?? q.show)}.`;
-  const me: Shown = { ...single(pos, uci, q.side, text, 'gut', mate ? marks(glance(pos, [uci]).about, next, q.side) : own?.marks ?? []), ...right };
+  const me: Shown = { ...single(pos, uci, q.side, text, 'gut', mate ? marks(glance(pos, [uci]).about, next, q.side) : own?.marks ?? []), ...(own?.on ? { hand: solution(pos, [uci]).steps[0]!.hand } : {}), ...right, mine: true };
   return { list: mate || own ? [me] : [me, ...apart(shown(it, start)) as Shown[]], at: 0 };
 }
 /** A solved example: what the motif is, then how it looks on the board. */
@@ -168,14 +171,14 @@ export async function demo(d: Desk, it: Item & { k: 'task' }, open: () => boolea
 }
 /** The idea of a lesson on one position, before it is one's own turn. */
 export async function example(d: Desk, it: Item & { k: 'basic' }, open: () => boolean): Promise<void> {
-  const q = quizOf(it), l = it.lesson, move = it.place.line[0]!, rest = l.rules.slice(1);
+  const q = quizOf(it), l = it.lesson, rest = l.rules.slice(1);
   d.turn(q.side); d.clear(); d.board.set(read(q.fen));
   if (q.last) d.board.go(q.last);
-  const start = d.board.position!, see = seen(it, start, move)!;
+  const start = d.board.position!;
   d.say('Die Idee', l.rules[0]!);
   await d.press({ is: 'los', label: 'Beispiel zeigen', kind: 'go' });
   if (!open()) return;
-  d.walk([{ ...single(start, move, q.side, see.text, 'gut', see.marks), head: tell(start, move), mark: 'gut' }], 0); sound('zug');
+  d.walk(shown(it, start).map((s, i) => ({ ...s, head: tell(s.from, s.uci), mark: i ? s.from.turn : 'gut', ...(s.text === does(s.from, s.uci, s.own) ? { text: '' } : {}) })), 0); sound('zug');
   await d.press({ is: 'weiter', label: 'Weiter', kind: 'go' });
   if (!open()) return;
   d.say('Darauf kommt es an', rest.join(' '));

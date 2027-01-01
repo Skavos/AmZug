@@ -9,6 +9,7 @@ import { taken } from '../src/core/scenes.ts';
 import { refutation, SIGNS as KINDS, solution, upTo } from '../src/core/steps.ts';
 import { CALLED, entry, story } from '../src/core/story.ts';
 import { deed, does, SIGNS, tell } from '../src/core/tell.ts';
+import { explain } from '../src/core/why.ts';
 import { replay, untrue } from './told.ts';
 
 /** What can be stepped through: the moves, their names, the signs and the pieces that were taken. */
@@ -46,7 +47,7 @@ describe('Züge in Worten', () => {
 
 describe('Zugfolge zum Blättern', () => {
   it('geht Zug für Zug auf, abwechselnd, und endet, wo man den Gewinn sieht', () => {
-    let ends = 0, all = 0;
+    let all = 0, soon = 0;
     for (const t of tasks) {
       const pos = after(read(t.fen), t.line[0]!), line = t.line.slice(1), trap = t.kind === 'trap', w = trap ? refutation(pos, line[0]!, line.slice(1)) : solution(pos, line, line.length > 1 ? t.need * 2 - 1 : 1);
       const g = new Other(fenOf(pos)), us = g.turn();
@@ -59,11 +60,30 @@ describe('Zugfolge zum Blättern', () => {
       if (!trap) expect(w.steps.length, t.id).toBeGreaterThanOrEqual(Math.min(line.length, t.need * 2 - 1));
       expect(w.steps.length, t.id).toBeLessThanOrEqual(14);
       if (!w.loot) continue;
-      // What is shown as won or lost is what the board of some step says, usually the last one.
-      const told = sum(w.loot.won) - sum(w.loot.lost), at = [pos, ...w.steps.map((s) => s.to)].map((p) => (trap ? -1 : 1) * (count(new Other(fenOf(p)), us) - count(new Other(fenOf(pos)), us)));
-      all++; expect(at, t.id).toContain(told); if (at.at(-1) === told) ends++;
+      // What is shown as won or lost lies beside the board at that very move. Until then it says "am Ende", and the last move gets there.
+      expect(w.steps.at(-1)!.hand!.soon, t.id).toBe(false); all++; const first = new Other(fenOf(pos));
+      for (const [i, s] of w.steps.entries()) {
+        const { won, lost, soon: wait } = s.hand!, now = new Other(fenOf(s.to)); if (wait) { expect(sum(won) - sum(lost), t.id).toBe(sum(w.loot.won) - sum(w.loot.lost)); soon++; continue; }
+        expect(sum(won) - sum(lost), `${t.id} ${i}`).toBe((trap ? -1 : 1) * (count(now, us) - count(first, us)));
+        // Not only as many points, but these very pieces. Of two that are worth the same one may stand for the other.
+        const gone = (c: C): number[] => (['p', 'n', 'b', 'r', 'q'] as const).flatMap((k) => Array.from({ length: Math.max(0, first.findPiece({ type: k, color: c }).length - now.findPiece({ type: k, color: c }).length) }, () => V[k]));
+        const theirs = gone(trap ? us : us === 'w' ? 'b' : 'w'), mine = gone(trap ? us === 'w' ? 'b' : 'w' : us); for (const r of won) expect(theirs, `${t.id} ${i} ${r}`).toContain(V[P[r]]); for (const r of lost) expect(mine, `${t.id} ${i} ${r}`).toContain(V[P[r]]);
+      }
     }
-    expect(all).toBeGreaterThan(1000); expect(ends / all).toBeGreaterThan(0.9);
+    expect(all).toBeGreaterThan(1000); expect(soon).toBeGreaterThan(1000);
+  });
+  it('ein Zug gewinnt nur, was er selbst nimmt, auch wenn der Gegner danach noch mehr hergibt', () => {
+    // The king takes a knight that nobody guards. Afterwards White gives up the rook as well, but that is another matter.
+    const p = read('8/pp3r2/8/2p5/8/P6k/1PP1KpN1/5R2 b - - 0 55'), line = 'h3g2 f1f2 f7f2 e2d3 g2f1 d3c3'.split(' '), w = solution(p, line);
+    expect(w.steps.map((s) => s.uci)).toEqual(['h3g2']); expect(w.steps[0]).toMatchObject({ text: 'Du schlägst den Springer auf g2. Er war nicht gedeckt.', hand: { won: ['knight'], lost: [], soon: false } });
+    expect(explain(p, line).text).toBe('Du schlägst den Springer auf g2. Er war nicht gedeckt.');
+    // A task in which both moves have to be found counts both.
+    expect(solution(p, line, 3).steps.at(-1)!.hand).toMatchObject({ won: ['rook', 'knight'], lost: ['pawn'], soon: false });
+  });
+  it('was erst noch kommt, heißt auch so', () => {
+    const p = read('4k3/8/8/1N6/8/8/r7/4K3 w - - 0 1'), q = read('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1'), line = ['b5c7', 'e8d7', 'c7a8'], w = solution(q, line);
+    expect(solution(p, ['b5c7']).loot).toBeNull(); expect(w.steps.map((s) => s.hand)).toEqual([{ won: ['rook'], lost: [], soon: true }, { won: ['rook'], lost: [], soon: true }, { won: ['rook'], lost: [], soon: false }]);
+    expect(explain(q, line).text).toBe('Dein Springer greift den König und den Turm gleichzeitig an. So gewinnst du den Turm.');
   });
   it('ohne sicheren Grund steht nur die Antwort da, sonst nichts', () => {
     const p = read(START), w = refutation(p, 'a2a3', ['e7e5', 'e2e4', 'g8f6']);

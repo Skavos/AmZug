@@ -12,6 +12,7 @@ import { fresh, read as readSave, type Save } from '../src/core/save.ts';
 import { newSkill } from '../src/core/skill.ts';
 import { GOOD } from '../src/core/judge.ts';
 import { win } from '../src/core/win.ts';
+import { solution } from '../src/core/steps.ts';
 import { Stock } from '../tools/engines.ts';
 import { DAY, MON } from './helpers.ts';
 
@@ -39,6 +40,16 @@ describe('Die Lektionen', () => {
       expect(shown(p), `${p.lesson} ${p.fen}`).toContain(p.line[0]); for (const m of p.good) expect(legal, p.fen).toContain(m); for (const m of shown(p)) { expect(told(p, m), `${p.lesson} ${p.fen} ${m}`).toMatch(/^[A-ZÄÖÜa-h].*\.$/); expect(told(p, m)).not.toMatch(/undefined|NaN/); }
       let q = pos; for (const m of p.line) { expect(moves(q), `${p.fen} ${m}`).toContain(m); q = after(q, m); }
     }
+  });
+  it('kein Satz verspricht mehr als der Zug auf dem Brett', () => {
+    let on = 0;
+    for (const p of all) {
+      expect(told(p), p.fen).not.toMatch(/gewinnst/); if (!lessonById(p.lesson)!.see(at(p), p.line, read(p.fen))!.on) continue;
+      // What comes of it is shown as pieces, move by move, and lies beside the board at the last one.
+      const steps = solution(at(p), p.line).steps, h = steps.at(-1)!.hand, a = new Other(fenOf(at(p))), b = new Other(fenOf(steps.at(-1)!.to)), us = a.turn(), sum = (g: Other): number => g.board().flat().reduce((s, x) => s + (x ? (x.color === us ? 1 : -1) * VALUE[x.type] : 0), 0);
+      on++; if (h) { expect(h.soon, p.fen).toBe(false); expect([...h.won.map((r) => VALUE[r === 'knight' ? 'n' : r[0] as PieceSymbol]), ...h.lost.map((r) => -VALUE[r === 'knight' ? 'n' : r[0] as PieceSymbol])].reduce((x, y) => x + y, 0), p.fen).toBe(sum(b) - sum(a)); }
+    }
+    expect(on).toBeGreaterThan(500);
   });
   it('kein Satz ist länger als 17 Wörter', () => { expect(all.flatMap((p) => told(p).split(/(?<=[.!?]) /).filter((s) => s.split(' ').length > 17))).toEqual([]); });
 });
