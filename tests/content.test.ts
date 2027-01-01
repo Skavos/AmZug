@@ -34,5 +34,5 @@ describe('Endspiele vor dem Motor', () => {
       if (e.goal === 'win') expect(v, `${s} ${JSON.stringify(l[0])}`).toBeGreaterThan(85);
       else { expect(v, `${s} ${l[0]!.cp}`).toBeGreaterThan(40); expect(v).toBeLessThan(60); }
     }
-  }, 120_000);
+  }, 300_000);
 });

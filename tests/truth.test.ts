@@ -27,7 +27,7 @@ describe('Der Rückblick sagt die Wahrheit', () => {
       const p: Play = { start: START, moves, side, times: moves.filter((_, i) => (i % 2 === 0) === (side === 'white')).map(() => 9) }, v = await evaluate(positions(p), e);
       all.push({ p, h: positions(p), v, r: await review(p, level, e, v), level });
     } }));
-  }, 200_000);
+  }, 300_000);
   afterAll(() => sf.forEach((x) => x.quit()));
   const deep = async (fen: string): Promise<number> => win((await sf[0]!.lines(fen, 'nodes 400000'))[0]?.cp ?? 0);
 
@@ -38,7 +38,7 @@ describe('Der Rückblick sagt die Wahrheit', () => {
       expect(good, `${fenOf(g.h[m.ply]!)} ${m.better} statt ${m.played}`).toBeGreaterThan(bad + 6); expect(top - good, `${fenOf(g.h[m.ply]!)} ${m.better}`).toBeLessThan(11); n++;
     }
     expect(n).toBeGreaterThanOrEqual(9); for (const g of all) expect(g.r.moments.length).toBeLessThanOrEqual(3);
-  }, 120_000); // Up to 54 independent 400,000-node searches, not an app response-time measurement.
+  }, 300_000); // Up to 54 independent 400,000-node searches, not an app response-time measurement.
   it('die Bilanz zählt richtig: grobe Fehler, Geschenke des Gegners, fehlerfreie Strecken', () => {
     for (const { p, r, level } of all) {
       const c = r.curve, own = p.moves.map((_, i) => i).filter((i) => (i % 2 === 0) === (p.side === 'white') && c[i]! > 8 && c[i]! < 95), limit = slip(level);

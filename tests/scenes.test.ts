@@ -46,5 +46,5 @@ describe('Kurzpartien vor dem Motor', () => {
     await Promise.all(sf.map(async (e) => { for (let x = list.pop(); x; x = list.pop()) { const v = win((await e.lines(x.fen, 'depth 16'))[0]!.cp); if (Math.abs(v - x.from) > 14 || (x.mood === 'vorn' && v < 62) || (x.mood === 'hinten' && v > 40)) off.push(`${x.id} ${x.mood} ${x.from} jetzt ${v.toFixed(0)}`); } }));
     // The two versions of the engine never agree on everything.
     expect(off.length, off.join('\n')).toBeLessThan(all.length * 0.03);
-  }, 120_000);
+  }, 300_000); // Alone it takes 40 seconds. Beside the other searches on the same machine it needs room.
 });
