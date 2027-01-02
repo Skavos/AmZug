@@ -20,19 +20,19 @@ const ONE_WORD: [RegExp, string][] = [
   [/Backup|Speicherstand|Spielstand/, 'Sicherung'], [/\bPuzzles?\b|Rätsel|Übungsaufgabe/, 'Aufgabe'], [/\bElo\b|\bRating\b|\bLevel\b|Wertungszahl|DWZ/, 'Spielstärke oder Stärke'],
   [/\bMatch\b|\bSpiel gegen|Duell/, 'Partie'], [/Taktik|\bThema\b/, 'Motiv'], [/Analyse|Durchsicht/, 'Rückblick'], [/Hinweis|Hilfestellung/, 'Tipp'], [/\bRating|Ranking/, 'Spielstärke'],
   [/\bStop\b|\bStopp\b|Warnung/, 'Halt'], [/Unentschieden/, 'Remis'], [/Schwäche[n]?\b/, 'Schwachstellen'], [/Schnellpartie|Blitz|Kurzspiel/, 'Kurzpartie'], [/\bfork\b|\bpin\b|Pferd\b/i, 'Gabel, Fesselung, Springer'],
-  [/\bMotor\b|\bEngine\b|Computer/, 'Gegner'], [/\bKonto\b|Profil|Statistik|\bDashboard\b/, 'Stand'], [/\bRunden?\b|Training|Einheit\b|Session|Übung\b/, 'Aufgaben, Lektion, Eröffnung, Endspiel'], [/Patzer|Schnitzer|Bock\b/, 'grober Fehler'], [/\bZiel(?:e|setzung)?\b(?!: )|Fokus|Mission/, 'Vorsatz'],
-  [/Bahnhof|Lokomotive|Gleis\b|Weiche|Abfahrt|einsteigen/, 'nur im Aussehen, nie im Text'], [/Eröffnungslinie|Variante|Zugfolge/, 'Linie'],
+  [/\bMotor\b|\bEngine\b|Computer/, 'Gegner'], [/\bKonto\b|Profil|Statistik|\bDashboard\b/, 'Fortschritt'], [/\bRunden?\b|Training|Einheit\b|Session|Übung\b/, 'Aufgaben, Lektion, Eröffnung, Endspiel'], [/Patzer|Schnitzer|Bock\b/, 'grober Fehler'], [/\bZiel(?:e|setzung)?\b(?!: )|Fokus|Mission/, 'Vorsatz'],
+  [/Bahnhof|Lokomotive|Gleis\b|Weiche|Abfahrt|einsteigen|Station|\bStrecke/, 'Gegner, Liste'], [/Eröffnungslinie|Variante|Zugfolge/, 'Linie'],
 ];
 const PLAIN = /\b(?:Super|Klasse|Toll|Prima|Bravo|Schade)\b|Weiter so|Leider|Oh nein|Streng dich|du musst\b|verpasst|versagt|dumm|peinlich/;
 
 /** What texts from a machine sound like: grand words, promises, rows of three. */
 const HOLLOW = /nahtlos|mühelos|kinderleicht|entdecke|tauch\w* ein|nächste[ns]? (?:Level|Stufe)|maßgeschneidert|personalisiert|individuell|optimal|perfekt|ganzheitlich|\bReise\b|entfessel|revolution|innovativ|smart\b|intelligent|\bKI\b|künstliche|einzigartig|spannend|Herausforderung|meister(?:e|n) |Potenzial|gemeinsam|Geheimnis|mehr als nur|nicht nur|[Ee]gal ob|[Ll]ass uns|[Bb]ereit\?|Willkommen|Tipps und Tricks|effektiv|effizient|nachhaltig|Erlebnis|Fähigkeiten|Fortschritte|auf Kurs|[Kk]ein\w* [^,.]+, kein\w* [^,.]+, /i;
 /** Every button. The same word always does the same, and a new one is a decision. */
-const BUTTONS = ['8 Aufgaben lösen', '8 gemischte Aufgaben', 'Antwort zeigen', 'Aufgeben', 'Beenden', 'Beispiel zeigen', 'Damit spielen', 'Datei wählen', 'Einfügen', 'Einstufung fortsetzen', 'Figur zeigen', 'Genug für jetzt', 'Gleich damit spielen', 'Jetzt du', 'Kopieren', 'Kurzpartie, 4 Min.', 'Laden', 'Lektion starten', 'Lernen', 'Nächste Lektion', 'Los', 'Lösung zeigen', 'Neu beginnen', 'Noch einmal', 'Nächste Regel', 'Partie ansehen', 'Partie fortsetzen', 'Regel zeigen', 'Remis anbieten', 'Rückblick', 'Rückgängig', 'Tipp', 'Trotzdem spielen', 'Weiter', 'Weiter üben', 'Weiterspielen', 'Zu Ende spielen', 'Zug zeigen', 'Zum Ergebnis', 'Zurück', 'Zurücknehmen'];
+const BUTTONS = ['8 Aufgaben lösen', '8 gemischte Aufgaben', 'Antwort zeigen', 'Aufgeben', 'Beenden', 'Beispiel zeigen', 'Damit spielen', 'Datei wählen', 'Einfügen', 'Einstufung fortsetzen', 'Fertig', 'Figur zeigen', 'Gleich damit spielen', 'Jetzt du', 'Kopieren', 'Kurzpartie, 4 Min.', 'Laden', 'Lektion starten', 'Lernen', 'Nächste Lektion', 'Lösung zeigen', 'Neu beginnen', 'Noch einmal', 'Nächste Regel', 'Partie ansehen', 'Partie fortsetzen', 'Regel zeigen', 'Remis anbieten', 'Rückblick', 'Rückgängig', 'Starten', 'Tipp', 'Trotzdem spielen', 'Verwerfen', 'Weiter', 'Weiter üben', 'Weiterspielen', 'Zu Ende spielen', 'Zug zeigen', 'Zum Ergebnis', 'Zurück', 'Zurücknehmen'];
 /** Words of this app, and the sentence that says what is meant where they come up first. */
 const MEANT: [string, RegExp][] = [
-  ['Halt', /Bei groben Fehlern sagt die App „Halt“/], ['Vorsatz', /Gegen deinen häufigsten Fehler/], ['Wertungspartie', /ohne Hilfe\. Zählt für Spielstärke/], ['Übungspartie', /dann kannst du den Zug zurücknehmen/], ['Kurzpartie', /Züge aus der Mitte einer Partie/],
-  ['Station', /Besiege einen Gegner in einer Wertungspartie, dann gehört dir seine Station/], ['Spielstärke', /Es zählt das Ergebnis und wie gut deine Züge waren/], ['Rückblick', /es besser ging/], ['Schwachstellen', /sind hier deine Schwachstellen ausgewählt/], ['Lektion', /Jede Lektion erklärt eine Idee/],
+  ['Halt', /Siehst du, was X jetzt hat\?/], ['Vorsatz', /Gegen deinen häufigsten Fehler/], ['Wertungspartie', /Ohne Hilfe, zählt für deine Spielstärke/], ['Übungspartie', /Mit Hilfe bei groben Fehlern/], ['Kurzpartie', /Züge aus der Mitte einer Partie/],
+  ['Als Nächstes', /Gewinnst du gegen X eine Wertungspartie, kommt der nächste dran/], ['Spielstärke', /Es zählt das Ergebnis und wie gut deine Züge waren/], ['Rückblick', /es besser ging/], ['Schwachstellen', /sind hier deine Schwachstellen ausgewählt/], ['Lektion', /Jede Lektion erklärt eine Idee/],
 ];
 
 describe('Texte', () => {
@@ -56,7 +56,7 @@ describe('Texte', () => {
   });
   it('Sätze sind kurz', () => { expect(texts.flatMap((x) => (x.file === 'studies.ts' ? [] : x.t.split(/(?<=[.!?]) /).filter((s) => s.split(' ').length > 17).map((s) => `${x.file}: ${s}`)))).toEqual([]); });
   it('jedes Motiv hat einen eigenen Namen und eine Erklärung', () => { expect(Object.keys(MEANS)).toEqual(Object.keys(NAME)); expect(new Set(Object.values(NAME)).size).toBe(Object.keys(NAME).length); for (const m of Object.values(MEANS)) { expect(m.endsWith('.')).toBe(true); expect(m.length).toBeLessThan(110); } });
-  it('jede Station hat einen eigenen Namen und Anfangsbuchstaben', () => { expect(new Set(STATIONS.map((s) => s.name)).size).toBe(STATIONS.length); expect(new Set(STATIONS.map((s) => s.note)).size).toBe(STATIONS.length); });
+  it('jeder Gegner hat einen eigenen Namen und Anfangsbuchstaben', () => { expect(new Set(STATIONS.map((s) => s.name)).size).toBe(STATIONS.length); expect(new Set(STATIONS.map((s) => s.note)).size).toBe(STATIONS.length); });
 });
 describe('Studien', () => {
   const doc = readFileSync(new URL('docs/GRUNDLAGEN.md', root), 'utf8'), all = STUDIES.flatMap((t) => t.list);
@@ -67,12 +67,18 @@ describe('Studien', () => {
 describe('Aussehen', () => {
   const css = readFileSync(new URL('src/ui/style.css', root), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1]!.trim(), m[2]!] as const);
   const uses = (v: RegExp): string[] => rules.filter(([s, b]) => v.test(b) && !s.startsWith(':root')).map(([s]) => s);
-  it('Schrift kommt nur in den Größen der Leiter vor', () => { const z = new Set([...css.matchAll(/font(?:-size)?: [^;]*?(\d+)px/g)].map((m) => Number(m[1]))); expect([...z].filter((x) => ![12, 15, 17, 20, 24, 30, 38, 44].includes(x))).toEqual([]); });
-  it('Blau heißt überall „hier geht es weiter“: Hauptaktion, laufend, empfohlen, eigene Stelle, eingeschaltet', () => { expect(uses(/var\(--here\)|#8db8ff/).filter((s) => !/^\.go|naechste|\.lit|jetzt|aria-checked=true|\.line em|circle/.test(s))).toEqual([]); });
-  it('ein helles Licht heißt überall „darum geht es gerade“: letzter Zug, gewählte Figur', () => { expect(uses(/var\(--lamp\)/).filter((s) => !/\.from|hell|\.promote/.test(s))).toEqual([]); });
-  it('kein gelber Knopf, das haben schon andere Apps', () => { expect(css).not.toMatch(/--(?:here|lamp): #f[a-f]c/i); expect(uses(/#ffc400/).filter((s) => !/\.face/.test(s))).toEqual([]); });
-  it('Rot gibt es nur für Halt, Schach und das Signal', () => { expect(uses(/--red|#ff5a45/).filter((s) => !/check|\.rot|halt\]|\.edge|\.face/.test(s))).toEqual([]); });
-  it('Grün gibt es nur für den guten Zug, das Signal und besser als sonst', () => { expect(uses(/--green|#4fe39a/).filter((s) => !/gruen|frei\]|\.face|\.sums \.tick|\.ring|\.grown/.test(s))).toEqual([]); });
+  it('Schrift kommt nur in den Größen der Leiter vor', () => { const z = new Set([...css.matchAll(/font(?:-size)?: [^;]*?(\d+)px/g)].map((m) => Number(m[1]))); expect([...z].filter((x) => ![12, 14, 15, 17, 23, 26, 30, 34, 44, 60].includes(x))).toEqual([]); });
+  it('Blau heißt überall „hier geht es weiter“: Hauptaktion, Antippen, Gewähltes, das Nächste und der eigene Stand', () => { expect(uses(/var\(--(?:go|tint|hint)\)|#56a7ff/).filter((s) => !/^\.go|^\.plain|\[aria-|\.lit|\.tag|\.gut|\.ring|\.track|\.chart|^\.dot|\.motif|\.bar-row|\.grown|\.walk \.icon|^\.kind \.tick$|data-aspect=zeit|^a$|^:focus-visible$/.test(s))).toEqual([]); });
+  it('ein helles Blau auf dem Brett heißt überall „darum geht es gerade“: letzter Zug, gewählte Figur', () => { expect(uses(/#(?:6fb0ff|9ccaff|cfe2fb|a4cbfb)/).filter((s) => !/\.from|\.over|hell/.test(s))).toEqual([]); });
+  it('kein gelber Knopf, das haben schon andere Apps', () => { expect(css).not.toMatch(/--(?:go|tint|hint): #f[a-f]c/i); expect(css).not.toMatch(/#ffc400/); });
+  it('Rot gibt es nur für Halt, Schach und Fehler', () => { expect(uses(/--red|#d42a20|#e0352b|#ff[6-d][0-9a-f]{3}\b/).filter((s) => !/check|\.rot|=rot|='rot|halt\]|\.fehler/.test(s))).toEqual([]); });
+  it('Grün gibt es nur für den guten Zug, Geschafftes, Gewonnenes und einen Schalter, der an ist', () => { expect(uses(/--green|--ok|#34c759|#30d158|#1f9440/).filter((s) => !/gruen|frei\]|^\.badge$|\.tick|\.wave|\.grown|\.hinter|\.num$|\.mark \.motif|\.switch\[aria-checked=true\]/.test(s))).toEqual([]); });
   it('jede Rolle eines Knopfes sieht anders aus', () => { const of = (s: string): string => rules.filter(([x]) => x === s).map(([, b]) => ['background', 'border', 'text-decoration'].map((k) => b.match(new RegExp(`(?:^|[; ])${k}: ([^;]+)`))?.[1] ?? '').join('|')).join(); expect(new Set(['.go', '.alt', '.plain'].map(of)).size).toBe(3); });
-  it('Bewegung ist kurz und lässt sich abschalten', () => { for (const m of css.matchAll(/(?:transition|animation): [^;]*?(\d+)ms/g)) expect(Number(m[1])).toBeLessThanOrEqual(400); expect(css).toMatch(/prefers-reduced-motion: reduce/); });
+  // Three things fade out after the move is long done: the ring round a good move, the bar at the edge, the bar of a motif.
+  it('Bewegung ist kurz und lässt sich abschalten', () => {
+    const long = [...css.matchAll(/(?:transition|animation): ([^;]*)/g)].map((m) => m[1]!).filter((x) => x.split(/,(?![^(]*\))/).some((y) => parseInt(y.match(/(\d+)ms/)?.[1] ?? '0', 10) > 400));
+    expect(long.map((x) => x.match(/^\S+ \d+ms/)![0]).sort()).toEqual(['height 600ms', 'more 600ms', 'wave 600ms']);
+    for (const [f, src] of code('src/ui/')) for (const m of src.matchAll(/duration: ([^,}]+)/g)) for (const n of m[1]!.match(/\d+/g) ?? []) expect(Number(n), f).toBeLessThanOrEqual(400);
+    expect(css).toMatch(/prefers-reduced-motion: reduce/);
+  });
 });

@@ -28,11 +28,13 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | „Nimm dir Zeit“ an heiklen Stellen, ohne zu sagen, warum | Nutzer: weiß nicht, wie lange er nachdenken soll. Der Hinweis auf die Stelle half in einem Versuch auch danach noch, der Zug selbst nicht. |
 | Kein Tipp-Knopf in Partien (vorher kurz drei je Partie, davor beliebig viele) | Nutzer, die Studien sprechen dafür: Wer im Versuch jederzeit Hilfe holen konnte, lernte weniger als halb so viel, und nach einem gezeigten Zug spielten Leute schlechter weiter. Seit Halt jeden entscheidenden Fehler abfängt, fehlt der Tipp auch nicht. In den Aufgaben bleibt er, dort kommt die Aufgabe dann wieder. |
 | Halt bei jedem groben Fehler, nach dem man schlechter steht, auch ohne sicheren Grund (seit 27. Dezember 2026) | Nutzer: „Schon wieder verloren“, ein einziger Zug hatte entschieden. Vorher schwieg Halt, wenn die App keinen Grund wusste oder wenn auch Stärkere dort meist danebenliegen. So gingen 60 von 157 solchen Fehlern durch. Ohne Grund steht jetzt nur die Antwort da und wie man danach steht. Bleibt es ausgeglichen und fehlt der Grund, läuft die Partie weiter. |
-| „Nimm dir Zeit“ steht auf einem Schild und klingt leise | Der Nutzer hat es übersehen. Es sah aus wie jedes andere „Du bist am Zug“. |
-| Der Start sagt, warum etwas dran ist und was danach kommt | Nutzer: fühlt sich nicht gut geführt. |
+| „Nimm dir Zeit“ hat eine blaue Scheibe vor der Meldung und klingt leise | Der Nutzer hat es übersehen. Es sah aus wie jedes andere „Du bist am Zug“. |
+| Der Start zeigt genau eine Sache und sagt, warum sie dran ist | Nutzer: erst nicht gut geführt, später „echt voll“ und überfordert. Was danach kommt und die übrige Auswahl stehen darum nicht mehr dort. |
 | Schwierigkeit der Aufgaben von echten Leuten gemessen (Lichess) | Die Schätzung mit Maia lag um etwa 430 Punkte daneben. |
 | Keine Uhr | Nachdenken verbessert die Züge auf jeder Stufe. |
-| Ein Blau in Stufen, kein Gelb | Nutzer: keine seltsamen Farben. Kreativ ist die Form. |
+| Ein Blau, kein Gelb | Nutzer: keine seltsamen Farben. |
+| Aussehen und Bedienung wie bei Apple | Nutzer: „Ich will schon, dass es sehr, sehr stark nach Apple aussieht.“ Alles soll zusammenpassen. |
+| Zug, Geräusch und sofort sichtbare Wirkung bleiben, wie sie sind | Nutzer mag genau das am meisten. |
 | Der Grund wird auf dem Brett eingezeichnet, nie vor dem Zug | Markieren hilft beim Behalten, vorher wäre es verraten. |
 | Die eigenen Partien wählen die nächste Eröffnungslinie | Eine Antwort nützt nur, wenn die Frage auch kommt. Ob es schneller hilft, hat niemand geprüft. |
 | „Durchspielen“ zählt nur einmal am Tag | Verteilt üben hält länger als oft am selben Tag. |
@@ -43,7 +45,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Nachschub in kleinen Dateien, die die App holt, bevor die Aufgaben ausgehen | Nutzer. Alles auf einmal mitzuliefern hätte das erste Laden um ein Mehrfaches vergrößert. |
 | Fallen behalten ihren Platz: Passt keine neue, darf sie etwas leichter oder schwerer sein, danach kommt eine, die 45 Tage her ist | Nachgerechnet über ein Jahr: Neue Fallen gehen viel früher aus als neue Chancen. Ohne sie gäbe es in jeder Aufgabe etwas zu gewinnen, und das zu wissen ist die halbe Lösung. |
 | „8 Aufgaben“ statt „Runde“ | Nutzer: „Runde starten“ sagt nicht, was kommt. Im Code heißt es weiter `round`. |
-| Grundlagen mit Kapiteln, Endspiele sind eines davon | Nutzer: Kapitel wie bei Chess.com. Der Start behält sechs Zeilen und passt weiter auf einen Bildschirm. |
+| Grundlagen mit Kapiteln, Endspiele sind eines davon | Nutzer: Kapitel wie bei Chess.com. |
 | Stellungen der Grundlagen aus echten Partien, nur wo die Idee wirklich der beste Zug ist | Gebaute Beispiele zeigen eine Regel, aber nicht, wann sie gilt. |
 | Kapitel „Motive“ (Gabel, Fesselung, Spieß, Abzug, Verteidiger schlagen, Figur fangen, Opfer), dazu ungedeckte Figuren und Umwandeln | Nutzer: drei Lektionen im Kapitel sind zu wenig. Die Motive kamen in den Aufgaben vor, wurden aber nirgends erklärt. |
 | „Weiter üben“ nach einer Lektion und „8 gemischte Aufgaben“ je Kapitel | Nutzer: Übungsaufgaben zu den Lektionen. Gemischt, weil einem in der Partie auch niemand sagt, welche Idee gerade passt. |
@@ -64,7 +66,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Aufgaben live über die Schnittstelle von Lichess holen | Nutzer hat gefragt. Es wäre ein fremder Server, ginge nicht ohne Netz und brächte nichts Neues: Dieselbe Sammlung liegt schon geprüft in der App. |
 | Aufgaben auf dem Handy selbst erzeugen | Nutzer hat gefragt. Wie schwer eine neue Stellung für Menschen ist, lässt sich nur schätzen, die Schätzung lag früher um etwa 430 Punkte daneben. Fallen aus echten Partien werden vorher auf dem Rechner geprüft. |
 | Absichtlich stärkere Gegner | in einer Auswertung sogar mit weniger Zuwachs verbunden |
-| Abzeichen, Ranglisten, Münzen, Serien | Für diese App genügt die Strecke mit festen Gegnern. Die Wirkung von Belohnungen hängt vom Kontext ab. |
+| Abzeichen, Ranglisten, Münzen, Serien | Für diese App genügen die festen Gegner. Die Wirkung von Belohnungen hängt vom Kontext ab. |
 | Etiketten für jeden Zug der Partie | lenken auf Kleinigkeiten. Der Rückblick hat höchstens drei Stellen, „Partie ansehen“ zeigt Zeichen nur dort, wo wirklich etwas war. |
 | Lange Eröffnungslinien auswendig | Partien hängen auf dieser Stufe selten daran, Gegner weichen früh ab |
 | Leiste wie bei chess.com, die sich nach jedem Zug bewegt | verrät Fehler des Gegners und zieht den Blick vom Brett |
@@ -73,6 +75,29 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Übungspartie ganz ohne Hilfe | Nutzer hat gefragt. Dafür gibt es die Wertungspartie, sie wechselt sich mit der Übungspartie ab. |
 | Fragen zum Ankreuzen | wirken schwächer als selbst ziehen |
 | Einschätzen, ob jemand nach Niederlagen schlechter spielt („Tilt“) | zwei große Auswertungen widersprechen sich |
+
+## Neues Aussehen und Bedienung, 2. Januar 2027
+
+Der Nutzer wollte ein Aussehen wie von Apple und gab ausdrücklich Freiheit bei Funktionen. Geprüft wurde jede Seite einzeln, dazu eine Recherche zu guten iPhone-Apps und die Lösungen von Chess.com, Lichess, Chessable, ChessTempo, Duolingo und Brilliant.
+
+**Ergebnis für die Funktionen:** Es fehlte keine große. Was beim Lernen nachweislich hilft (selbst suchen, sofort der Grund, gemischt, verteilt, eigene Fehler, gleich anwenden), war schon da und bleibt. Verbessert wurde, was zwischen dem Nutzer und dem Üben stand:
+
+| Was vorher war | Was jetzt ist | Warum |
+|---|---|---|
+| Stellwerk, Schilder, Strecke mit Stationen | Karten, Listen, eine Leiste mit vier Seiten, eine Liste mit 13 Gegnern | Nutzer: „sperrig“, die Tasten „komisch“ |
+| Wer acht Aufgaben liegen ließ, bekam neue | Sie gehen an derselben Stelle weiter, 20 Stunden lang. Jede Antwort zählte schon vorher sofort | Ein Handy wird ständig unterbrochen. Partien und Einstufung konnten das schon. Am nächsten Tag passen neue besser |
+| Das Handy wurde beim Nachdenken dunkel | Auf Brettseiten bleibt der Bildschirm an, nach fünf Minuten ohne Berührung nicht mehr | Ohne Uhr soll man lange nachdenken dürfen. Firefox für Android kann das seit Version 126 |
+| Schalter „Vibrieren“, der in Firefox nichts tat | steht nur da, wo es geht | Firefox für Android meldet die Funktion, führt sie seit Version 79 aber nicht aus |
+| „Starten“ führte zu einer Seite, auf der man noch einmal „Los“ tippte | startet sofort, die ganze Karte ist ein Knopf | Ein Knopf tut, was darauf steht |
+| Auf der Seite „Partie“ startete eine Zeile sofort, mit anderer Stärke als daneben stand | eine Karte: Gegner, Art wählen, Farbe und Stärke lesen, starten | Man sieht vorher, was kommt |
+| Eine versehentlich begonnene Partie ließ sich nur aufgeben | „Verwerfen“, solange man nicht gezogen hat | Ein Tipp daneben soll die Spielstärke nicht senken |
+| Wer zurückging, stand oben auf der Seite | steht wieder dort, wo man war | gewohnt von jeder anderen App |
+| Gesperrtes und die Buchstaben am Brett im Dunkeln zu blass | mindestens 7 zu 1 wie alles andere | vom Test gefunden |
+| Beim Seitenwechsel wurde die Seite kurz doppelt so breit | nie breiter als der Schirm | vom Test gefunden, manche Browser zoomen dann |
+| „Doppelschach“ ragte auf schmalen Handys aus seinem Feld | lange Wörter trennen sich an festen Stellen (`breaks` in `bits.ts`) | auf Bildern aus Firefox gefunden |
+| „Los“, „Genug für jetzt“, „Stand“ | „Starten“, „Fertig“, „Fortschritt“ | die Wörter, die man vom Handy kennt |
+
+**Geprüft und nicht übernommen:** Ringe zum Schließen, Serien, Tagesziele und Erinnerungen wie bei Fitness und Duolingo (Verbot, und sie belohnen das Öffnen und nicht das Können). Ein Zeichen an jedem Zug und eine Genauigkeit in Prozent wie bei Chess.com (siehe unten). Widgets und Live-Anzeigen (kann eine Web-App nicht). Eine Uhr. Durchsichtige Flächen über dem Brett (stören beim Erkennen der Figuren). Tipps, die beim ersten Öffnen die Bedienung erklären: Was so etwas braucht, ist noch nicht fertig gestaltet.
 
 ## Abwägungen vom 31. Dezember 2026
 
@@ -95,6 +120,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 - **Zu schwere Aufgaben:** Die geschätzte Schwierigkeit lag im Schnitt viel zu hoch, denn in einer Partie sieht man weniger als in einer Aufgabe.
 - **Einstufung:** Wer sich stark verschätzte, wurde schlecht gefunden.
 - **Kleiner Bildschirm:** Der Hauptknopf rutschte aus dem Bild.
+- **Zurück-Geste und Rollen:** Der Browser merkt sich für alle Seiten nur eine Stelle und setzt sie nach der Geste selbst. Das ist abgeschaltet (`scrollRestoration`), die App merkt sich jede Seite für sich.
 
 ## Nicht geprüft
 

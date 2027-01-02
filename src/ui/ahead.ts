@@ -1,7 +1,7 @@
 import { after, read, START, uciOf, parseSan, type Chess, type Color, type NormalMove } from '../core/chess.ts';
 import { CLASSICS } from '../core/classics.ts';
 import { ENDINGS } from '../core/endings.ts';
-import { leadOf, openingLesson, placesOf, quizOf, runs, type Step } from '../core/plan.ts';
+import { itemsOf, leadOf, openingLesson, placesOf, quizOf, runs, type Step } from '../core/plan.ts';
 import { placeOf } from '../core/repertoire.ts';
 import { positions } from '../core/review.ts';
 import type { App } from './app.ts';
@@ -15,6 +15,7 @@ export async function ahead(app: App, x: Step): Promise<HTMLElement | null> {
   const s = app.save;
   switch (x.do) {
     case 'round': case 'focus': { const r = await prepare(app, x.do === 'focus' ? x.motifs : undefined, x.ease), it = r.show ?? r.items[0]; if (!it) return null; const q = quizOf(it), p = read(q.fen); return board(q.last ? after(p, q.last) : p, q.side); }
+    case 'rest': { const r = s.paused, items = r && itemsOf(s, await app.bank(), r), it = items?.[r!.marks.length]; if (!it) return null; const q = quizOf(it), p = read(q.fen); return board(q.last ? after(p, q.last) : p, q.side); }
     case 'resume': return s.live ? board(positions(s.live).at(-1)!, s.live.side) : null;
     case 'look': { const g = s.games.at(-1), t = g?.stops?.find((y) => y.turning) ?? g?.stops?.[0]; if (!g) return null; if (!t) return face(g.foe); const p = read(t.own.fen); return board(t.own.last ? after(p, t.own.last) : p, g.side); }
     case 'game': { const l = x.kind === 'short' ? leadOf(s, Date.now()) : null; return l?.foe === x.foe ? board(read(l.fen), l.side) : face(x.foe); }

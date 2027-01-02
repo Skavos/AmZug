@@ -9,6 +9,15 @@ npm test -- --exclude 'tests/{sight,phone,offline}.test.ts'
 npm test -- tests/sight.test.ts tests/phone.test.ts tests/offline.test.ts --no-file-parallelism
 ```
 
+## Neues Aussehen und Bedienung, 2. Januar 2027
+
+- **Vom Test gefunden und behoben:** Beim Seitenwechsel wurde die Seite bis zu 824 statt 412 Pixel breit. Nach der Zurück-Geste stand sie am Anfang. Gesperrte Meisterpartien hatten 5,2 zu 1, die Wörter in Rot und Grün 6,6 und 6,8, die Buchstaben am dunklen Brett 4,4. Bei 320 × 568 war die Brettseite zwei Pixel zu hoch.
+- **Erst auf Bildern aus Firefox gefunden:** „Doppelschach“ ragte bei 360 Pixeln aus seinem Feld, und der Punkt am Ende der Kurve war ein Oval. Die Prüfung der Ränder sah nur auf die ganze Seite. Jetzt misst sie auch jedes Wort in seinem Knopf und fällt am alten Stand durch.
+- **Firefox 162 am Rechner**, 412 × 860, 360 × 780 und 360 × 640, auch dunkel, und 320 × 568: alle Hauptseiten, zwei Aufgaben lösen, neu laden, an derselben Aufgabe weitermachen, ein Zug in einer Übungspartie mit Antwort nach 1,6 bis 2,2 Sekunden, Zurück an die alte Stelle. Kein Fehler, nichts breiter als der Schirm. Der Schalter „Vibrieren“ fehlt dort. Das ist nicht das Handy selbst: Wischen, Ton und das wach gehaltene Display lassen sich nur dort prüfen.
+- **Angefangene Aufgaben** (`rest.test.ts`, `phone.test.ts`): gleiche Stellungen, gleiche Häkchen, jede Antwort zählt genau einmal. Nach 20 Stunden, mit einer unbekannten Aufgabe oder einem beschädigten Eintrag kommen neue, der übrige Spielstand bleibt.
+- **468 gelöste Aufgaben** bei 412, 360 und 320 Pixeln: Die Erklärung passt immer über die Knöpfe.
+- **Geänderte Erwartungen:** neue Wörter auf den Knöpfen, der Weg über die Seite „Partie“, zwei gleich breite Knöpfe nebeneinander statt eines breiteren. Dafür prüft der Test jetzt, dass nur die Hauptaktion blau gefüllt ist.
+
 ## Eigene Partien, Motive und kleine Bretter, 1. Januar 2027
 
 - **Genug Aufgaben:** Jedes der zwölf Felder auf „Motive“ fünfmal hintereinander an einem Tag, bei Stärke 800, 1100, 1400 und 1800, locker, normal und fordernd. Immer hatten sechs von acht das gewählte Motiv. Nach der Schätzung der App gelingen dabei 81 bis 88, 72 bis 77 und 63 bis 68 von 100 (gerechnet, nicht mit Menschen gemessen).
@@ -66,7 +75,7 @@ Gezählt werden nur die gezielt eingefügten Aufgaben, die Chancen in der endgü
 | Ist der Nachschub in Ordnung? | Keine Aufgabe doppelt, alle Züge möglich, zu jeder ein Satz. Dazu spielen simulierte Leute ein halbes Jahr damit | `stock.test.ts` |
 | Stimmt „du stehst besser“ am Anfang einer Kurzpartie? | Tiefe Suche | `scenes.test.ts` |
 | Hält der Rat auch einem zweiten Blick stand? | Ein Motor, der sich irrt, darf keinen falschen Rat auslösen | `judge.test.ts` |
-| Stimmt, was auf dem Start als Grund dasteht? | Zahl der Fehler, Station, Eröffnung und „danach“ werden an vielen Spielständen nachgezählt | `guide.test.ts` |
+| Stimmt, was auf dem Start als Grund dasteht? | Zahl der Fehler, nächster Gegner und Eröffnung werden an vielen Spielständen nachgezählt | `guide.test.ts` |
 | Steht „Nimm dir Zeit“ an den richtigen Stellen? | Rechnung gegen das, was echte Leute dort taten, siehe unten | `guide.test.ts`, `tools/think.ts` |
 | Stimmt der Rückblick nach ganzen Partien? | 18 Partien von 700 bis 1700, danach tiefer nachgerechnet. Sechs davon laufen bei jedem Test mit | `truth.test.ts` |
 
@@ -116,7 +125,7 @@ Der Zufall macht je Wert etwa 0,5 aus.
 
 **Was noch nicht stimmt:** Spielen die Gegner gegeneinander, liegen sie oben enger beisammen, als ihre Zahlen sagen. Bei 400 Punkten Unterschied holt der Schwächere unter 1000 etwa jeden zehnten Punkt, wie erwartet. Zwischen 1000 und 1800 ist es jeder fünfte bis vierte. Wer über 1200 kommt, gewinnt dort also etwas leichter als gegen echte Leute.
 
-Die Eigenarten ändern die Stärke kaum: In 782 Partien mit den neuen Einstellungen lag jeder Gegner höchstens 61 Punkte neben seiner Zahl, der Zufall allein macht bei so vielen Partien etwa 40 aus. Zwischen zwei Stationen liegen 150.
+Die Eigenarten ändern die Stärke kaum: In 782 Partien mit den neuen Einstellungen lag jeder Gegner höchstens 61 Punkte neben seiner Zahl, der Zufall allein macht bei so vielen Partien etwa 40 aus. Zwischen zwei Gegnern liegen 150.
 
 Die Einstufung nimmt nur Aufgaben, deren Schwierigkeit an echten Leuten gemessen ist. Die Zahlen passen grob zu Lichess, auf etwa 150 Punkte genau. Bei Chess.com liegen dieselben Leute meist niedriger.
 
@@ -134,9 +143,9 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 
 ## Sieht es gut aus? (CRAP)
 `sight.test.ts` misst jede Seite in vier Fassungen: 412, 360 und 320 Pixel breit, hell und dunkel.
-- **Kontrast:** Text mindestens 7 zu 1, nichts unter 14 Pixel, höchstens sechs Schriftgrößen je Seite.
+- **Kontrast:** Text mindestens 7 zu 1, blaue Wörter und Wörter auf Blau mindestens 4,5, nichts unter 14 Pixel, höchstens sechs Schriftgrößen je Seite.
 - **Wiederholung:** Hauptaktionen in einer Farbe, allein überall gleich breit und neben einem zweiten Knopf auch, Brett und Meldung immer an derselben Stelle.
-- **Ausrichtung:** höchstens drei linke Kanten, nichts ragt hinaus.
+- **Ausrichtung:** höchstens drei linke Kanten, nichts ragt hinaus, auch kein langes Wort aus seinem Knopf.
 - **Nähe:** Zwischen Abschnitten ist mehr Platz als darin.
 
 ## Findet der Blick, was er braucht? (SEEV)
@@ -149,5 +158,5 @@ Echte Leute kann ein Test nicht ersetzen. Geprüft ist, dass die App sich so ver
 `words.test.ts`: ein Wort je Sache, eine Liste aller Knöpfe, keine Werbewörter, kein Lob, kein Tadel, kein Druck, kurze Sätze, Lesbarkeitsindex LIX unter 40, jedes eigene Wort wird dort erklärt, wo es zuerst steht, jede Studie der App steht auch in `GRUNDLAGEN.md`.
 
 ## Hält es am Handy?
-- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Eine Lektion der Grundlagen von Anfang bis Ende, weiter üben und gemischte Aufgaben. Neue Aufgaben werden geholt, bevor sie ausgehen, und bleiben ohne Netz da. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie. Züge blättern nach einer Aufgabe, in der laufenden und in der fertigen Partie, geschlagene Figuren. In Partien gibt es keinen Knopf für Hilfe, und Partien aus der Zeit mit Tipps gehen weiter.
+- `phone.test.ts`: zwei Tipps bis zum ersten Zug, Antwort sofort, Partien überstehen das Schließen, Zurück-Geste, Umwandeln, Halt, der ganze Weg einer Eröffnung. Angefangene Aufgaben gehen weiter, eine Partie ohne Zug lässt sich verwerfen, die Karte auf dem Start startet genau eine Sache, jede Seite merkt sich ihre Stelle. Eine Lektion der Grundlagen von Anfang bis Ende, weiter üben und gemischte Aufgaben. Neue Aufgaben werden geholt, bevor sie ausgehen, und bleiben ohne Netz da. Die Leiste bewegt sich nur nach eigenen Zügen und fehlt in Wertungspartien, die geübte Eröffnung kommt in der nächsten Übungspartie. Züge blättern nach einer Aufgabe, in der laufenden und in der fertigen Partie, geschlagene Figuren. In Partien gibt es keinen Knopf für Hilfe, und Partien aus der Zeit mit Tipps gehen weiter.
 - `offline.test.ts`: die fertige App, danach ist der Server weg. Einstufung und Partie laufen trotzdem. Keine fremde Adresse wird gefragt, der erste Aufruf braucht im langsamen Mobilfunknetz unter drei Sekunden.

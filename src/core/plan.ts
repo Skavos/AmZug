@@ -16,7 +16,7 @@ import { blame, explain, fails, type Motif, type Said } from './why.ts';
 import { share, type Mood } from './scenes.ts';
 import { AHEAD, leadOf } from './leads.ts';
 import { shuffle, type Rng } from './rng.ts';
-import { KEEP_DONE, kindOf, OWN, type Book, type Card, type Ease, type Game, type Kind, type Own, type Save } from './save.ts';
+import { KEEP_DONE, kindOf, OWN, type Book, type Card, type Ease, type Game, type Kind, type Left, type Own, type Paused, type Save } from './save.ts';
 import { chance, learn, newSkill, type Skill } from './skill.ts';
 import { trickOf, type Task } from './tasks.ts';
 
@@ -77,6 +77,21 @@ function itemOf(s: Save, bank: Bank, id: string): Item | null {
   const task = taskOf(bank, id, card);
   return task ? { k: 'task', id, task, back: true } : null;
 }
+/** The tasks of a round as they are kept while it is not finished. */
+export const leftOf = (items: readonly Item[]): Left[] => items.map((x) => ({ id: x.id, back: x.back, ...(x.k === 'task' ? { task: pack(x.task), ...(x.like ? { like: x.like } : {}), ...(x.transfer ? { transfer: x.transfer } : {}) } : {}) }));
+/** And back again. Null when one of them is no longer there, then new ones come. */
+export function itemsOf(s: Save, bank: Bank, run: Paused): Item[] | null {
+  const out: Item[] = [];
+  for (const { id, back, task, like, transfer } of run.items) {
+    if (task === undefined) { const it = s.cards[id] || id[0] === 'o' ? itemOf(s, bank, id) : null; if (!it || it.k === 'task') return null; out.push({ ...it, back }); continue; }
+    try { const t = bank.get(id.slice(2)) ?? { ...unpack(task), extra: true as const }; if (id !== `t:${t.id}` || readFen(t.fen).isEnd() || t.line.length < 2) return null; out.push({ k: 'task', id, task: t, back, ...(like ? { like } : {}), ...(transfer ? { transfer } : {}) }); } catch { return null; }
+  }
+  return out;
+}
+/** Tasks that were left wait for this long. After that new ones fit better than the rest of the old ones. */
+const WAITING = 20 * 3_600_000;
+export const waiting = (s: Save, now: number): Paused | null => (s.paused && now - s.paused.at < WAITING ? s.paused : null);
+
 /** What comes back in the next eight. */
 export const coming = (s: Save, now: number): string[] => due(s, now).slice(0, DUE_MOST);
 /**
@@ -610,7 +625,7 @@ const rated = (s: Save, now: number): Save['rating'] => (s.last ? rested(s.ratin
 
 // ---- What comes next ----
 export type Step =
-  | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'round'; /** Chosen for these eight only, otherwise it is the setting. */ ease?: Ease } | { do: 'focus'; motifs: Motif[]; ease?: Ease } | { do: 'game'; foe: string; kind: Kind }
+  | { do: 'place' } | { do: 'resume' } | { do: 'look' } | { do: 'rest' } | { do: 'round'; /** Chosen for these eight only, otherwise it is the setting. */ ease?: Ease } | { do: 'focus'; motifs: Motif[]; ease?: Ease } | { do: 'game'; foe: string; kind: Kind }
   | { do: 'opening'; id: string; line?: number } | { do: 'drill'; id?: string } | { do: 'basic'; id: string; /** Only further positions, right after the lesson. */ more?: true } | { do: 'ending'; id: string } | { do: 'classic'; id: string };
 /**
  * The one button. A round to warm up, a game, a look back at it, and now and then something new. After a game that ended
@@ -621,6 +636,7 @@ export function next(s: Save, now: number): Step {
   if (s.live) return { do: 'resume' };
   const g = s.games.at(-1), today = dayOf(now), done = s.done, last = done.at(-1);
   if (g && !g.looked) return { do: 'look' };
+  if (waiting(s, now)) return { do: 'rest' };
   if (!last || last.d !== today) return roundNext(s, now);
   const since = done.slice(done.findLastIndex((x) => x.k === 'game') + 1), rounds = since.filter((x) => x.k === 'round' || x.k === 'focus').length;
   const lessons = done.slice(-4).filter((x) => x.k === 'opening' || x.k === 'basic' || x.k === 'ending' || x.k === 'classic').length;
@@ -670,8 +686,8 @@ export function nextAfter(s: Save, x: Step, now: number): Step | null {
   const games = s.games.map((g) => ({ ...g, looked: true }));
   // The look back belongs to its game and is no step of its own.
   if (x.do === 'look') return next({ ...s, games }, now);
-  const k = x.do === 'resume' ? 'game' : x.do === 'drill' ? 'opening' : x.do;
-  return next(did({ ...s, live: null, games }, k, now), now);
+  const k = x.do === 'resume' ? 'game' : x.do === 'drill' ? 'opening' : x.do === 'rest' ? (s.paused?.motifs ? 'focus' : 'round') : x.do, { paused: _, ...rest } = s;
+  return next(did({ ...rest, live: null, games }, k, now), now);
 }
 export const did = (s: Save, k: Save['done'][number]['k'], now: number): Save => ({ ...s, done: [...s.done, { k, d: dayOf(now) }].slice(-KEEP_DONE), last: dayOf(now) });
 /** What can be chosen for practice, always in the same places. Smothered mate is a mate and too rare to stand alone. */

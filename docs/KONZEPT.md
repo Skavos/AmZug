@@ -3,24 +3,24 @@
 ## Der erste Einstieg und Unterbrechungen
 Die Einstufung merkt sich die erste Bewertung je Aufgabe zusammen mit der Schätzung. Wer zwischendurch schließt, kann ab der nächsten offenen Aufgabe weitermachen. Die neue Stellung kann eine andere sein. Nach der zehnten Bewertung führt „Zum Ergebnis“ direkt zur Schätzung. Ein ausdrücklicher Neustart lässt gesehene Aufgaben und Wiederholungen bestehen. Frühere Sicherungen enthalten keine verlässliche Liste der Einstufungsversuche.
 
-Bei den Aufgaben bleibt jeder bewertete Versuch gespeichert. Die genaue Reihenfolge der offenen Aufgaben wird beim nächsten Start neu gewählt. Bei einer beendeten Partie wird das Ergebnis vor der Analyse gespeichert. Eine unterbrochene Auswertung kann dadurch beim erneuten Öffnen abgeschlossen werden.
+Bei den Aufgaben zählt jede Antwort sofort. Wer die acht liegen lässt, macht an derselben Stelle weiter, mit denselben Stellungen und Häkchen. Das gilt 20 Stunden, danach kommen neue (`paused` in `save.ts`). Auf Brettseiten geht der Bildschirm beim Nachdenken nicht aus (`awake.ts`). Bei einer beendeten Partie wird das Ergebnis vor der Analyse gespeichert. Eine unterbrochene Auswertung kann dadurch beim erneuten Öffnen abgeschlossen werden.
 
 ## Der Kreislauf
 Jeder Schritt ist gezieltes Üben (deliberate practice): **ein klares Ziel, ein eigener Versuch, sofort eine Antwort mit Grund, noch einmal, dann gleich anwenden.**
 
-Die Karte auf dem Start wählt das Nützlichste, sagt in einem Satz, warum, und zeigt schon die Stellung, die als Nächstes kommt. In der Tafel darüber steht, was „jetzt“ und was „danach“ dran ist. Wer immer nur unten drückt, geht also den empfohlenen Weg. Antippen, und sie wird zum großen Brett:
+Die Karte auf dem Start wählt das Nützlichste, sagt in einem Satz, warum, und zeigt schon die Stellung, die als Nächstes kommt. Antippen, und sie wird zum großen Brett. Wer immer nur die Karte nimmt, geht also den empfohlenen Weg:
 1. **8 Aufgaben:** höchstens zwei, die schon da waren, der Rest neue Stellungen auf der eigenen Stufe, etwa 5 Minuten. Am Ende stehen alle acht als kleine Bretter da, ein Tipp zeigt die Lösung noch einmal.
-   Jedes vierte Mal gelten sie den **Schwachstellen**: den beiden Motiven, die gerade am meisten kosten. Auf der Seite **„Motive“** wählt man selbst, welche drankommen und wie schwer es wird. Die Schwachstellen sind dort schon gewählt, ohne Auswahl ist alles gemischt, und die Schwierigkeit gilt nur für diese acht. Jede vierte Aufgabe ist trotzdem etwas anderes. Ein einzelnes Motiv startet man auch auf der Seite „Stand“. Danach geht es gleich weiter: acht Züge ab einer gelösten Aufgabe, mit dem Vorteil, den man dort geholt hat.
+   Jedes vierte Mal gelten sie den **Schwachstellen**: den beiden Motiven, die gerade am meisten kosten. Auf der Seite **„Motive“** wählt man selbst, welche drankommen und wie schwer es wird. Die Schwachstellen sind dort schon gewählt, ohne Auswahl ist alles gemischt, und die Schwierigkeit gilt nur für diese acht. Jede vierte Aufgabe ist trotzdem etwas anderes. Ein einzelnes Motiv startet man auch auf der Seite „Fortschritt“. Danach geht es gleich weiter: acht Züge ab einer gelösten Aufgabe, mit dem Vorteil, den man dort geholt hat.
 2. **Partie** gegen jemanden, der passt, in drei Arten, die sich abwechseln:
    - **Übungspartie:** Bei jedem groben Fehler, nach dem man schlechter steht, kommt „Halt“. Bleibt es ausgeglichen, nur, wenn man ihn auf dieser Stufe sehen kann und der Grund feststeht. Der Gegner ist etwas schwächer als man selbst und spielt die Eröffnung, die man zuletzt geübt hat.
-   - **Wertungspartie:** ohne Hilfe gegen eine feste Stärke. Nur sie ändert die Spielstärke und öffnet Stationen.
+   - **Wertungspartie:** ohne Hilfe gegen eine feste Stärke. Nur sie ändert die Spielstärke und bringt den nächsten Gegner.
    - **Kurzpartie:** acht eigene Züge aus der Mitte einer Partie. Zuerst kommen Stellen aus **eigenen Partien**, in denen man besser stand und trotzdem nicht gewann: ab dem nächsten Tag, gegen denselben Gegner, höchstens drei eigene Züge, bevor der Vorteil zuletzt da war. Hält man ihn, ist die Stelle erledigt, sonst kommt sie einmal wieder (`leads.ts`). Gibt es keine, kommt eine fremde Stellung, mal ausgeglichen, mal mit Vorteil, mal im Nachteil. Wer klare Vorteile oft nicht gewinnt, bekommt mehr davon. Danach kann man zu Ende spielen.
 
    Nach einer verlorenen Partie ist zuerst eine Kurzpartie dran, dann das, was sonst gekommen wäre.
 3. **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen. Danach kommen sie als Aufgaben wieder. Davor steht eine Bilanz: grobe Fehler und übersehene Angriffe in dieser Partie, daneben, wie viele es sonst bei gleich vielen Zügen sind. So sieht man, was besser war, auch wenn die Partie verloren ging. Auf Wunsch geht es ab dieser Stelle noch einmal weiter. Mit **„Partie ansehen“** blättert man durch die ganze Partie. Ein Zeichen haben dort nur grobe Fehler, starke Antworten darauf und höchstens wenige ungenaue Züge.
 4. Dazwischen, wenn es passt: eine neue **Eröffnung**, eine Lektion oder ein Endspiel aus den **Grundlagen**, eine **Meisterpartie**. Was lange nicht dran war, wird dringender, so kommt alles einmal.
 
-Alles davon lässt sich auch selbst wählen.
+Alles davon lässt sich auch selbst wählen, unter „Üben“ und „Partie“. Dort wählt man Gegner und Art, liest Farbe und Stärke und startet. Wer noch nicht gezogen hat, kann eine Partie verwerfen, sie zählt dann nicht.
 
 ## Vorsatz
 Wiederholt sich eine Art von Fehler, schlägt die App **einen** Satz vor, zum Beispiel: „Wenn der Gegner gezogen hat, schaue ich, was er jetzt angreift.“ Nach jeder Partie steht, wie oft der Fehler diesmal kam. Ist er selten geworden, ist der Vorsatz fertig.
@@ -83,7 +83,7 @@ In allen Partien:
 ## Wie es steht und wie lange nachdenken
 Nur in Übungs- und Kurzpartien, nie in Wertungspartien:
 - **Leiste am Rand:** Die eigene Farbe wächst von unten. Sie bewegt sich nur nach eigenen Zügen, so verrät sie nie einen Fehler des Gegners. Bei Halt sinkt sie, nach dem Zurücknehmen steht sie wieder wie vorher.
-- **„Nimm dir Zeit“** steht auf einem dunklen Schild statt „Du bist am Zug“ und klingt leise, wo nach Rechnung mindestens 30 von 100 Leuten der eigenen Stufe einen groben Fehler machen, etwa an jeder achten Stelle. Das Übersehen eines Gewinns zählt genauso wie ein Verlust, also ist nichts verraten. Sonst reichen meist ein paar Sekunden. Eine Uhr gibt es nicht.
+- **„Nimm dir Zeit“** steht mit einer blauen Scheibe davor statt „Du bist am Zug“ und klingt leise, wo nach Rechnung mindestens 30 von 100 Leuten der eigenen Stufe einen groben Fehler machen, etwa an jeder achten Stelle. Das Übersehen eines Gewinns zählt genauso wie ein Verlust, also ist nichts verraten. Sonst reichen meist ein paar Sekunden. Eine Uhr gibt es nicht.
 - **Kein Tipp-Knopf in Partien.** Hilfe kommt nur von selbst: „Nimm dir Zeit“ vorher, „Halt“ danach. In Aufgaben gibt es den Tipp weiter, dort zählt die Aufgabe dann als nicht gewusst und kommt wieder.
 - **Danach** steht da, wie lange man an solchen Stellen nachgedacht hat und wie lange sonst. Das zählt auch in Wertungspartien, dort aber ohne Hinweis während der Partie.
 
@@ -95,6 +95,6 @@ Nur in Übungs- und Kurzpartien, nie in Wertungspartien:
 
 ## Fortschritt
 - **Spielstärke** aus Wertungspartien: Ergebnis und Zugwahl. Solange sie unsicher ist, steht „etwa“ davor.
-- **Strecke:** 13 Stationen, an jeder ein fester Gegner. Wer ihn in einer Wertungspartie schlägt, hat die Station und alle davor. Seine Stärke ändert sich nie, daran merkt man den Fortschritt.
+- **Gegner:** 13, jeder mit fester Stärke. Wer einen in einer Wertungspartie schlägt, hat ihn und alle davor geschafft. Ihre Stärke ändert sich nie, daran merkt man den Fortschritt.
 - **Motive:** was sitzt und was als Nächstes am meisten bringt.
-- **Meisterpartien** öffnen sich mit den Stationen.
+- **Meisterpartien** öffnen sich mit jedem geschlagenen Gegner.

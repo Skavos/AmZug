@@ -46,8 +46,8 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 
 ## Am Zug: was der Nutzer will
 - **Die Rückmeldung ist das Wichtigste.** Sie muss stimmen, einen Grund nennen und zur Stufe passen: Empfohlen wird der gute Zug, den Leute knapp über der eigenen Stufe finden, nicht der erste des Motors.
-- **Belohnen mit echtem Können:** gelernte Züge, Stationen, weniger Fehler als sonst. Gestiegene Spielstärke steht am Ende einer Partie, gesunkene nicht. Die Zahl auf dem Start stimmt trotzdem immer.
-- **Ein Vorschlag, aber alles frei wählbar**, auch die Eröffnungen. Die Karte auf dem Start wählt das Nützlichste, sagt in einem wahren Satz, warum (`reason` in `words.ts`), und zeigt schon die nächste Stellung. In der Tafel stehen „jetzt“ und „danach“.
+- **Belohnen mit echtem Können:** gelernte Züge, geschlagene Gegner, weniger Fehler als sonst. Gestiegene Spielstärke steht am Ende einer Partie, gesunkene nicht. Die Zahl auf dem Start stimmt trotzdem immer.
+- **Ein Vorschlag, aber alles frei wählbar**, auch die Eröffnungen. Die Karte auf dem Start wählt das Nützlichste, sagt in einem wahren Satz, warum (`reason` in `words.ts`), und zeigt schon die nächste Stellung. Die ganze Karte ist ein Knopf und startet sofort. Mehr Auswahl steht dort nicht (auf Wunsch, „sonst überfordert es“), sie liegt unter „Üben“ und „Partie“.
 - **Übungspartien sollen Lust machen:** etwa zwei von drei Punkten, nach einer Niederlage etwas Kurzes. Die Leiste am Rand zeigt, wie man steht, aber nur ohne Wertung und nur nach eigenen Zügen. Halt kommt bei jedem groben Fehler, nach dem man schlechter steht, auch ohne sicheren Grund (`halt.ts`). „Nimm dir Zeit“ steht, wo viele einen groben Fehler machen (`care.ts`), und verrät nie, ob Chance oder Gefahr. Einen Knopf für Hilfe gibt es in Partien nicht.
 - **Motive und Schwierigkeit selbst wählen** (Seite „Motive“), die Schwachstellen sind vorgewählt. Am Ende von Aufgaben und Lektionen stehen kleine Bretter, ein Tipp zeigt die Lösung (`solved.ts`).
 - **Eigene Partien zuerst:** Die Kurzpartie beginnt an einer Stelle, an der man besser stand und nicht gewann (`leads.ts`). Kein Einlesen von anderen Seiten, der Nutzer spielt nur hier.
@@ -58,17 +58,21 @@ Persönliches Schachtraining (Android-PWA, GitHub Pages) für **einen** Nutzer. 
 - **Immer neue Aufgaben:** Falsch Gelöstes kommt genau einmal wieder, danach derselbe Trick in neuen Stellungen (`trickOf`). Von acht sind höchstens zwei alte. Der Nachschub reicht, bevor etwas ausgeht (`stock.ts`).
 - **Grundlagen in Kapiteln**, jede Lektion eine Idee, wenige kurze Regeln, dann selbst ziehen in Stellungen aus echten Partien (`basics.ts`). Eine Regel steht nur dort, wo der gemeinte Zug wirklich der beste ist. Zum Üben gibt es „Weiter üben“ (dieselbe Lektion) und „8 gemischte Aufgaben“ (ganzes Kapitel, ohne die Idee zu nennen).
 - **Eröffnungen:** wenige, jeder Zug mit Grund, erst ansehen, dann aus dem Kopf, dann gleich damit spielen. Die eigenen Partien bestimmen, welche Linie als Nächstes kommt.
-- **Kreativ ist die Form, nicht die Farbe.** Schlicht, aber nicht langweilig.
+- **Ein Zug fühlt sich gut an** (der Nutzer mag das sehr): wie die Figur sich bewegt, ihr Geräusch, und dass man sofort sieht, was der Zug bewirkt. Daran nichts ändern.
+- **Angefangenes wartet:** Partien, Einstufung und Aufgaben gehen genau dort weiter, wo man aufgehört hat (`paused`, 20 Stunden). Eine Partie ohne eigenen Zug lässt sich verwerfen.
 
 ## Wörter
-Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe (nie „Runde“ oder „Rätsel“, im Code heißt eine Folge von acht `round`), Motiv, Schwachstellen (die Motive, die gerade am meisten kosten), Eröffnung, Grundlagen mit Kapiteln und Lektionen, Endspiel, Meisterpartie, Rückblick, Strecke mit Stationen, Spielstärke, Halt, Tipp (nur in Aufgaben), Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (Züge einer Eröffnung, nie „Zugfolge“), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge stehen in Worten da („Der Springer schlägt den Läufer auf e6“, `tell.ts`), nie als Kürzel wie Sxe6 (Test). „Zug“ heißt immer Schachzug, nie Eisenbahn. „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
+Partie (Übungspartie mit Halt, Wertungspartie ohne Hilfe, Kurzpartie mit 8 Zügen), Aufgabe (nie „Runde“ oder „Rätsel“, im Code heißt eine Folge von acht `round`), Motiv, Schwachstellen (die Motive, die gerade am meisten kosten), Eröffnung, Grundlagen mit Kapiteln und Lektionen, Endspiel, Meisterpartie, Rückblick, Gegner (13, nie „Strecke“ oder „Station“, im Code `station`), Fortschritt (die vierte Seite, nicht „Stand“), Spielstärke, Halt, Tipp (nur in Aufgaben), Vorsatz (ein Satz gegen den häufigsten Fehler), Linie (Züge einer Eröffnung, nie „Zugfolge“), Durchspielen (gelernte Linien aus dem Kopf), Sicherung. Auf der Hauptaktion steht „Starten“, „Fortsetzen“, „Weiter“ oder „Fertig“. Alle Knöpfe stehen in `BUTTONS` in `tests/words.test.ts`. Schachbegriffe wie im Verein: Gabel, Fesselung, Spieß, Abzug. Züge stehen in Worten da („Der Springer schlägt den Läufer auf e6“, `tell.ts`), nie als Kürzel wie Sxe6 (Test). „Noch nicht“ statt „falsch“, kein Lob und kein Tadel.
 
-## Gestaltung „Stellwerk“
-Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen hat eine Bedeutung.
-- Eine Farbfamilie: Bahnhofsblau von fast weiß bis fast schwarz. Kräftig blau gefüllt ist nur die eine Hauptaktion. Kein Gelb. Rot und Grün gehören dem Signal, den Zeichen für gut und Fehler und dem, was auf dem Brett dazu eingezeichnet ist (`marks.ts`), nie vor dem Zug. Das Signal steht nur, wo jemand antwortet, in Partien und Endspielen.
+## Gestaltung wie von Apple
+Der Nutzer will, dass diese App **sehr stark nach Apple aussieht** und alles zusammenpasst. Das geht den allgemeinen Regeln oben vor: Karten, runde Knöpfe und ein Schatten unter der Leiste sind hier richtig. Nichts mehr von Eisenbahn oder Stellwerk, das war ihm zu sperrig. Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen hat eine Bedeutung.
+- **Grau trägt Weiß:** grauer Grund, weiße Karten mit 22 px Rundung, dunkel Schwarz und Dunkelgrau. Brettseiten sind ganz weiß oder ganz schwarz, dort gibt es keine Karten.
+- **Ein Blau** heißt „hier geht es weiter“. Gefüllt ist nur die eine Hauptaktion, 52 px hoch. Grün heißt gelungen, Rot nur Halt, Schach und Fehler, nie vor dem Zug. Kein Gelb. Andere Farben tragen nur die Kacheln auf der Seite „Üben“.
+- **Die Bedienung erklärt sich selbst:** Bevor ein Satz dazukommt, erst Form, Platz und Wort verbessern. Erklärt wird nur Schach.
 - Jede Seite mit Brett hat dieselben Plätze, das Brett springt nie. Die Meldung steht direkt darunter, die Hauptaktion unten beim Daumen.
-- Bewegung nur mit Bedeutung, höchstens 400 ms. Schrift: Gidole.
-- Text ≥ 7:1, Umrisse ≥ 3:1, nichts unter 14 px, Tippziele ≥ 44 px, 320 bis 412 px Breite (`sight.test.ts`).
+- Bewegung nur mit Bedeutung, höchstens 400 ms, drei Ausnahmen mit 600 ms stehen im Test. Nichts macht die Seite dabei breiter als den Schirm (Test).
+- Schrift: Inter, als eigene kleine Datei. Kommt ein neues Zeichen dazu, sie neu schneiden (`docs/GESTALTUNG.md`).
+- Text ≥ 7:1, Blau als Wort und Wörter auf Blau ≥ 4,5:1, Umrisse ≥ 3:1, nichts unter 14 px außer den Buchstaben am Brettrand, Tippziele ≥ 44 px, 320 bis 412 px Breite (`sight.test.ts`).
 
 ## Programmieren mit Claude Code und Codex
 - **Einstieg.** Zweig, lokale Änderungen, betroffene Aufrufer und Tests prüfen. Fremde Arbeit erhalten. Bei größeren Änderungen vorab knapp festlegen, woran Erfolg und ein möglicher Irrtum erkennbar sind.
@@ -81,6 +85,7 @@ Vor neuen Elementen die Tabelle in `docs/GESTALTUNG.md` lesen: Jedes Aussehen ha
 ## Technik
 - Vite, TypeScript strict, ohne Framework (`h()` in `dom.ts`), chessops, ts-fsrs, Vitest. Motoren: Stockfish als WebAssembly, Maia über einen eigenen kleinen Rechenkern (`net.wasm`).
 - `src/core` reine Logik ohne Browser (Tests Pflicht), `src/ui` Oberfläche. Alles, was der Zufall entscheidet, bekommt ihn übergeben (`Rng`).
+- **Firefox auf dem Handy:** Vibrieren gibt es dort nicht, obwohl der Browser es meldet, darum fehlt der Schalter (`canBuzz`). Den Bildschirm wach halten geht (`awake.ts`).
 - `KEY` und `FORMAT` in `save.ts` nie ändern. Neue Felder bekommen beim Lesen einen Ersatz (`read`).
 - Chancen kommen aus der freien Sammlung von Lichess (`tools/lichess.ts`), Fallen aus denselben Partien einen Zug früher und aus Partien zwischen den Gegnern (`tools/tasks.ts`), `tools/pack.ts` bringt beide auf die Skala der Partien und mischt die Motive gleichmäßig. Ihre Kennung kommt aus der Stellung und bleibt gleich. Ein Satz, der nicht stimmt, gehört in `why.ts` behoben, nie in der Aufgabe. `tests/told.ts` liest jeden Satz und vergleicht ihn mit dem Brett: Neue Satzformen dort eintragen.
 - Ändert sich etwas daran, wie Gegner ziehen (`player.ts`, `foes.ts`): Maßstab sind echte Leute. `tools/heat.ts` vergleicht dieselben Stellungen, `tools/people.ts` ganze Partien, beide brauchen den Anfang einer Monatsdatei von `database.lichess.org`. Darin stehen Namen, darum nie ins Repo, nur die Summen. Danach `tools/matches.ts` und `tools/habits.ts`.

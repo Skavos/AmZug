@@ -4,15 +4,15 @@ Schachtraining fürs Handy: Aufgaben auf der eigenen Stufe, Grundlagen in kurzen
 
 ## Was die App kann
 
-- **Ein Vorschlag auf dem Start:** das Nützlichste, warum gerade das, und was danach kommt. Alles lässt sich auch selbst wählen.
-- **Aufgaben:** acht auf einmal, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt. Bevor sie ausgehen, holt die App neue nach.
+- **Ein Vorschlag auf dem Start:** das Nützlichste, schon mit der Stellung, und warum gerade das. Alles lässt sich auch selbst wählen.
+- **Aufgaben:** acht auf einmal, etwa 5 Minuten. Chancen, Fallen, eigene Fehler und Eröffnungszüge gemischt. Wer unterbricht, macht an derselben Stelle weiter. Bevor sie ausgehen, holt die App neue nach.
 - **Aus eigenen Fehlern lernen:** Wer die eigene Stellung später ohne Tipp löst, übt das Motiv auch an anderen Stellungen. Bei einer Gabel etwa erst selbst zugreifen und später eine gegnerische Gabel verhindern.
 - **Rückmeldung zum Ansehen:** das Motiv als kleines Bild, die gewonnene Figur daneben, und die Züge zum Durchblättern, jeder mit seinem Grund in einfachen Worten.
 - **Partien:** Übungspartie mit der zuletzt geübten Eröffnung, „Halt“ bei groben Fehlern, einer Leiste am Rand, die zeigt, wie man steht, und „Nimm dir Zeit“ an heiklen Stellen. Wertungspartie ohne Hilfe, Kurzpartie mit acht Zügen, zuerst ab Stellen aus eigenen Partien, an denen man besser stand und nicht gewann.
 - **Rückblick:** wo die Partie kippte, höchstens drei Stellen, jede selbst zu lösen. Dazu die ganze Partie zum Durchblättern.
 - **Grundlagen:** sieben Kapitel von den Figuren bis zu den Endspielen, jede Lektion eine Idee mit Stellungen aus echten Partien, dazu gemischte Aufgaben je Kapitel.
 - **Eröffnungen und Meisterpartien**, jeder Zug mit Grund. „Durchspielen“ übt gelernte Linien aus dem Kopf.
-- **Stand:** Spielstärke, Strecke mit 13 festen Gegnern, was sitzt und was am meisten bringt.
+- **Fortschritt:** Spielstärke, 13 feste Gegner, was sitzt und was am meisten bringt.
 - **Sicherung:** als Datei, oder von selbst in die eigene Nextcloud, wenn Klarheit im selben Browser verbunden ist.
 
 ## Entwickeln
@@ -51,9 +51,9 @@ Ein Push auf `main` testet und veröffentlicht über GitHub Actions.
 | [AGENTS.md](AGENTS.md) | Regeln und Wünsche, verbindlich für jede Änderung. `CLAUDE.md` bindet sie nur ein. |
 | [docs/KONZEPT.md](docs/KONZEPT.md) | Aufbau: Aufgaben, Grundlagen, Partien, Rückblick, Schwierigkeit |
 | [docs/GRUNDLAGEN.md](docs/GRUNDLAGEN.md) | Studien, wie sicher sie sind und was die App daraus macht |
-| [docs/GESTALTUNG.md](docs/GESTALTUNG.md) | Gestaltung „Stellwerk“, Bedeutung jedes Aussehens |
+| [docs/GESTALTUNG.md](docs/GESTALTUNG.md) | Gestaltung, Bedeutung jedes Aussehens, Maße und Farben |
 | [docs/PRUEFUNG.md](docs/PRUEFUNG.md) | was wie geprüft ist, mit Messwerten |
 | [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) | was entschieden und verworfen wurde, frühere Fehler |
 
 ## Lizenz
-GPL-3.0-or-later, siehe [LICENSE](LICENSE). Enthalten sind Stockfish und Maia Chess (GPL-3.0), chessops (GPL-3.0), ts-fsrs (MIT) und die Schrift Gidole (OFL). Links stehen in der App unter „Quellen und Lizenzen“.
+GPL-3.0-or-later, siehe [LICENSE](LICENSE). Enthalten sind Stockfish und Maia Chess (GPL-3.0), chessops (GPL-3.0), ts-fsrs (MIT) und die Schrift Inter (OFL). Links stehen in der App unter „Quellen und Lizenzen“.

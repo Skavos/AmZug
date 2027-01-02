@@ -28,6 +28,8 @@ describe.runIf(HAS)('Fertige App', () => {
   }, 60_000);
   afterAll(async () => { await b?.close(); server?.closeAllConnections(); server?.close(); rmSync(dir, { recursive: true, force: true }); });
 
+  /** The page that is there. While pages change places the old one is still seen leaving. */
+  const HERE = 'main:not(.ghost main)';
   const save = (p: Page): Promise<any> => p.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), KEY);
   /** Plays any legal move for the side below. If the board changes meanwhile, the next turn tries again. */
   const any = async (p: Page, n: number): Promise<void> => {
@@ -63,13 +65,13 @@ describe.runIf(HAS)('Fertige App', () => {
       if (await p.locator('[data-is=loesung]').count()) await p.locator('[data-is=loesung]').tap(); else if (await p.locator('.go').count()) await p.locator('.go').first().tap(); else if (await p.locator('.keys [data-is=tipp]').count()) await any(p, n++);
       await p.waitForTimeout(100);
     }
-    const s = await save(p); expect(await p.locator('.result').count(), `${turns}: ${await p.locator('main').innerText()}`).toBe(1); expect(s.rating.m).toBeLessThan(700); expect(s.tasks).toBe(10);
+    const s = await save(p); expect(await p.locator('.result').count(), `${turns}: ${await p.locator(HERE).innerText()}`).toBe(1); expect(s.rating.m).toBeLessThan(700); expect(s.tasks).toBe(10);
     // A whole move against an opponent: both engines work.
-    await p.reload(); await p.waitForSelector('.go'); await p.getByText('Partie', { exact: true }).first().tap(); await p.locator('.row', { hasText: 'Übungspartie' }).tap(); await p.waitForSelector('.keys [data-is=mehr]');
+    await p.reload(); await p.waitForSelector('.go'); await p.locator('.tabs button', { hasText: 'Partie' }).tap(); await p.getByText('Übungspartie', { exact: true }).tap(); await p.locator('.start .go').tap(); await p.waitForSelector('.keys [data-is=mehr]');
     const n = (await save(p)).live.moves.length;
     for (let k = 0; k < 40 && (await save(p)).live.moves.length < n + 2; k++) { if (await p.getByText('Trotzdem spielen').count()) await p.getByText('Trotzdem spielen').tap(); else if (await p.locator('.keys [data-is=mehr]').count()) await any(p, k); await p.waitForTimeout(400); }
     expect((await save(p)).live.moves.length).toBeGreaterThanOrEqual(n + 2);
-    const moves = (await save(p)).live.moves; await p.reload(); await p.waitForSelector('.go'); expect(await p.locator('.go').innerText()).toMatch(/fortsetzen/); expect((await save(p)).live.moves).toEqual(moves);
+    const moves = (await save(p)).live.moves; await p.reload(); await p.waitForSelector('.go'); expect(await p.locator('.next').innerText()).toMatch(/Fortsetzen$/); expect((await save(p)).live.moves).toEqual(moves);
     // The long texts lie in a file of their own. It is there as well.
     await p.getByLabel('Einstellungen').tap(); await p.getByText('Studien', { exact: true }).tap(); await p.waitForSelector('details'); expect(await p.locator('details').count()).toBeGreaterThan(20);
     expect(bad).toEqual([]); expect(foreign).toEqual([]); await c.close();

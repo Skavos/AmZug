@@ -1,21 +1,24 @@
 import { Bank } from '../core/bank.ts';
 import { readPlaces, type Place } from '../core/basics.ts';
-import { TARGET, tidy, type Step } from '../core/plan.ts';
+import { gameNext, TARGET, tidy, type Step } from '../core/plan.ts';
 import { rng, type Rng } from '../core/rng.ts';
 import { readScenes, type Scene } from '../core/scenes.ts';
-import { fresh, KEY, read, trim, type Ease, type Save } from '../core/save.ts';
+import { fresh, KEY, read, trim, type Ease, type Kind, type Save } from '../core/save.ts';
 import { wanted } from '../core/stock.ts';
 import type { Motif } from '../core/why.ts';
-import { ICON } from './bits.ts';
+import { awake, watchScreen } from './awake.ts';
+import { ICON, TAB } from './bits.ts';
 import { h, still, svg } from './dom.ts';
-import { again, choose, play } from './game.ts';
+import { again, begin, choose, play } from './game.ts';
 import { basic, classic, drill, endgame, mixed, opening } from './learn.ts';
 import * as pages from './pages.ts';
-import { round, welcome } from './round.ts';
+import { rest, round, welcome } from './round.ts';
 import { setSound, sleep, wake } from './sound.ts';
 
-export type Name = 'start' | 'brett' | 'partie' | 'ergebnis' | 'strecke' | 'eroeffnungen' | 'grundlagen' | 'motive' | 'endspiele' | 'meister' | 'stand' | 'einstellungen' | 'studien' | 'quellen';
+export type Name = 'start' | 'ueben' | 'brett' | 'partie' | 'ergebnis' | 'strecke' | 'eroeffnungen' | 'grundlagen' | 'motive' | 'endspiele' | 'meister' | 'stand' | 'einstellungen' | 'studien' | 'quellen';
 
+/** How deep a page lies. Going deeper it comes in from the right, going back it leaves to the right. The four of the bar lie side by side. */
+const LEVEL: Record<Name, number> = { start: 0, ueben: 0, partie: 0, stand: 0, strecke: 1, eroeffnungen: 1, grundlagen: 1, motive: 1, meister: 1, einstellungen: 1, endspiele: 2, studien: 2, quellen: 2, brett: 8, ergebnis: 9 };
 /** Where further tasks are kept. The other apps on this address have their own. */
 const SUPPLY = 'amzug-nachschub';
 
@@ -25,6 +28,10 @@ export class App {
   readonly rng: Rng = rng(Math.floor(Math.random() * 2 ** 31));
   private readonly host: HTMLElement;
   private now: Name = 'start';
+  private level = 0;
+  /** How far each page had been scrolled when it was left. */
+  private readonly spots = new Map<string, number>();
+  private readonly tabs: HTMLElement;
   private up: (() => void) | null = null;
   private tasks: Promise<Bank> | null = null;
   private starts: Promise<Scene[]> | null = null;
@@ -40,13 +47,19 @@ export class App {
 
   constructor(host: HTMLElement) {
     this.host = host;
+    const tab = (name: Name, label: string, pic: string, to: () => void): HTMLElement => h('button', { 'data-tab': name, onclick: () => { if (this.now === name) scrollTo({ top: 0, behavior: 'smooth' }); else to(); } }, svg(pic), label);
+    this.tabs = h('nav', { class: 'tabs', hidden: true, 'aria-label': 'Seiten' }, tab('start', 'Heute', TAB.heute, () => this.home()), tab('ueben', 'Üben', TAB.ueben, () => this.practice()), tab('partie', 'Partie', TAB.partie, () => this.games()), tab('stand', 'Fortschritt', TAB.stand, () => this.standing()));
+    host.after(this.tabs);
     let text: string | null = null;
     try { text = localStorage.getItem(KEY); } catch { this.full = true; }
     this.save = read(text) ?? fresh();
     setSound(this.save.sound, this.save.buzz);
+    // The pages remember for themselves where they were. The browser only knows one place for all of them.
+    history.scrollRestoration = 'manual';
     addEventListener('popstate', () => this.back());
     document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else wake(); });
     for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, wake, { capture: true });
+    watchScreen();
   }
   store(next: Save): void {
     this.save = trim(next, Date.now());
@@ -94,15 +107,21 @@ export class App {
     return this.starts;
   }
 
-  /** The address stays, only the back gesture gets something to go back from. */
-  show(name: Name, el: HTMLElement, up: (() => void) | null = null): void {
-    const deeper = this.now === 'start' && name !== 'start', home = this.now !== 'start' && name === 'start';
-    this.now = name; this.up = up; this.turn++;
+  /** The address stays, only the back gesture gets something to go back from. `extra`: a page inside one of the same name. */
+  show(name: Name, el: HTMLElement, up: (() => void) | null = null, extra = 0): void {
+    const deeper = this.now === 'start' && name !== 'start', home = this.now !== 'start' && name === 'start', same = this.now === name, level = LEVEL[name] + extra, was = this.level, root = level === 0 && !el.classList.contains('welcome');
+    const spot = (n: Name, l: number): string => `${n}${l}`, y = scrollY;
+    if (was < 8) this.spots.set(spot(this.now, was), y);
+    this.now = name; this.up = up; this.turn++; this.level = level;
     document.body.dataset.page = name;
+    awake(name === 'brett');
     const small = name === 'brett' ? this.host.querySelector('.mini')?.getBoundingClientRect() : undefined;
-    this.host.replaceChildren(el);
+    change(this.host, el, name === 'brett' ? 'brett' : same && level === was ? 'gleich' : level === was ? 'neben' : level > was ? 'vor' : was >= 8 ? 'zu' : 'zurueck');
+    this.tabs.hidden = !root;
+    for (const t of this.tabs.children) if ((t as HTMLElement).dataset.tab === name) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     if (small) grow(el.querySelector('.frame'), small);
-    scrollTo(0, 0);
+    // A choice on the same page leaves it where it is. Going back, or to another of the four, one finds it as it was left.
+    scrollTo(0, level >= 8 || level > was ? 0 : same && level === was ? y : this.spots.get(spot(name, level)) ?? 0);
     if (deeper) history.pushState({ deep: true }, '');
     // The browser reports this step back a moment later. By then another page may be open, and that one stays.
     else if (home && (history.state as { deep?: boolean } | null)?.deep) { this.own++; history.back(); }
@@ -139,9 +158,10 @@ export class App {
       case 'place': welcome(this); break;
       case 'resume': go(play(this)); break;
       case 'look': go(again(this)); break;
+      case 'rest': go(rest(this)); break;
       case 'round': go(round(this, undefined, x.ease)); break;
       case 'focus': go(round(this, x.motifs, x.ease)); break;
-      case 'game': choose(this, x.foe, x.kind); break;
+      case 'game': begin(this, x.foe, x.kind); break;
       case 'opening': go(opening(this, x.id, x.line)); break;
       case 'drill': go(drill(this, x.id)); break;
       case 'basic': go(basic(this, x.id, x.more)); break;
@@ -151,15 +171,19 @@ export class App {
   }
   private run(p: Promise<void>): Promise<void> { return p.catch((e: unknown) => { console.error(e); this.stuck(); }); }
   stuck(): void { this.show('ergebnis', pages.trouble(this)); }
-  line(): void { this.show('strecke', pages.line(this)); }
-  openings(): void { this.show('eroeffnungen', pages.openings(this)); }
-  opening(id: string): void { this.show('eroeffnungen', pages.opening(this, id), () => this.openings()); }
-  basics(): void { this.show('grundlagen', pages.basics(this)); }
-  chapter(id: string): void { this.show('grundlagen', pages.chapter(this, id), () => this.basics()); }
+  practice(): void { this.show('ueben', pages.practice(this)); }
+  /** A running game, or who is next. */
+  games(): void { const x = gameNext(this.save, Date.now()); choose(this, x.foe, x.kind); }
+  against(foe: string, kind?: Kind): void { choose(this, foe, kind); }
+  line(): void { this.show('strecke', pages.line(this), () => this.games()); }
+  openings(): void { this.show('eroeffnungen', pages.openings(this), () => this.practice()); }
+  opening(id: string): void { this.show('eroeffnungen', pages.opening(this, id), () => this.openings(), 1); }
+  basics(): void { this.show('grundlagen', pages.basics(this), () => this.practice()); }
+  chapter(id: string): void { this.show('grundlagen', pages.chapter(this, id), () => this.basics(), 1); }
   mixed(id: string): void { this.run(mixed(this, id)); }
   endings(): void { this.show('endspiele', pages.endings(this), () => this.basics()); }
-  classics(): void { this.show('meister', pages.classics(this)); }
-  motifs(): void { this.show('motive', pages.motifs(this)); }
+  classics(): void { this.show('meister', pages.classics(this), () => this.practice()); }
+  motifs(): void { this.show('motive', pages.motifs(this), () => this.practice()); }
   standing(): void { this.show('stand', pages.standing(this)); }
   /** The long texts behind it are fetched already, so they are there at the first tap. */
   settings(): void { this.show('einstellungen', pages.settings(this)); import('./papers.ts').catch(() => undefined); }
@@ -170,9 +194,32 @@ export class App {
     return this.run(import('./papers.ts').then((p) => { if (open()) this.show(name, p[page](this), () => this.settings()); }));
   }
 }
+/**
+ * The old page leaves while the new one comes, as sheets on a table. The new one can be used at once, the old one is
+ * only a picture by then. Two pages of the same depth just change places.
+ */
+type Way = 'vor' | 'zurueck' | 'zu' | 'brett' | 'neben' | 'gleich';
+const EASY = 'cubic-bezier(.32, .72, 0, 1)';
+function change(host: HTMLElement, el: HTMLElement, way: Way): void {
+  const old = host.firstElementChild, y = scrollY;
+  document.querySelector('.ghost')?.remove();
+  host.replaceChildren(el);
+  if (!old || still.matches || way === 'gleich') return;
+  if (way === 'neben') { el.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }); return; }
+  const ghost = h('div', { class: `ghost ${way}`, inert: true, 'aria-hidden': 'true' }, old), time = { duration: way === 'brett' ? 260 : 400, easing: EASY };
+  host.after(ghost); ghost.scrollTop = y;
+  const gone = (way === 'vor' ? ghost.animate([{ transform: 'none', filter: 'none' }, { transform: 'translateX(-28%)', filter: 'brightness(.92)' }], time)
+    : way === 'zurueck' ? ghost.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], time)
+    : way === 'zu' ? ghost.animate([{ transform: 'none', borderRadius: '0' }, { transform: 'translateY(100%)', borderRadius: '34px' }], time)
+    : ghost.animate([{ opacity: 1 }, { opacity: 0 }], time));
+  if (way === 'vor') el.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], time);
+  else if (way === 'zurueck') el.animate([{ transform: 'translateX(-28%)' }, { transform: 'none' }], time);
+  else if (way === 'zu') el.animate([{ transform: 'scale(.94)' }, { transform: 'none' }], time);
+  gone.onfinish = gone.oncancel = (): void => ghost.remove();
+}
 /** The small board on the start page becomes the big one, so it is plain that this is the same position. */
 function grow(el: HTMLElement | null, from: DOMRect): void {
   if (!el || still.matches) return;
   const to = el.getBoundingClientRect();
-  if (to.width) el.animate([{ transformOrigin: '0 0', transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  if (to.width) el.animate([{ transformOrigin: '0 0', transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 400, easing: EASY });
 }

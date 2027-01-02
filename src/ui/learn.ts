@@ -37,7 +37,7 @@ export async function opening(app: App, id: string, line?: number): Promise<void
     let pos = read(START);
     d.clear(); d.board.set(pos);
     label(turn === 1 ? 'Mit Hilfe' : 'Aus dem Kopf');
-    if (turn === 1 || !l.fresh) { d.say(o.name, turn === 1 ? (l.met ? metIn(l.met) : o.plan[0]) : 'Spiel die Züge aus dem Kopf.'); await d.press({ is: 'los', label: 'Los', kind: 'go' }); if (!open()) return; }
+    if (turn === 1 || !l.fresh) { d.say(o.name, turn === 1 ? (l.met ? metIn(l.met) : o.plan[0]) : 'Spiel die Züge aus dem Kopf.'); await d.press({ is: 'los', label: 'Starten', kind: 'go' }); if (!open()) return; }
     else { d.say('Noch einmal', 'Jetzt ohne Hilfe.'); await wait(900); }
     for (const [i, s] of steps.entries()) {
       if (i > last) break;
@@ -75,7 +75,7 @@ export async function opening(app: App, id: string, line?: number): Promise<void
     h('section', {}, h('h2', {}, 'So geht es danach weiter'), h('ul', {}, o.plan.map((x) => h('li', {}, x))))];
   // A game that is still open goes first, there is only ever one.
   if (s.live) { end(app, ...top); return; }
-  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go('Gleich damit spielen', () => playOpening(app, id, l.line), `${SHORT} Züge ab hier gegen ${foe.name}, etwa 4 Min.`), plain('Genug für jetzt', () => app.home()))));
+  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go('Gleich damit spielen', () => playOpening(app, id, l.line), `${SHORT} Züge ab hier gegen ${foe.name}, etwa 4 Min.`), plain('Fertig', () => app.home()))));
 }
 
 /** Positions one after the other, with the carriages at the top right. Null when somebody has left. */
@@ -109,7 +109,7 @@ export async function basic(app: App, id: string, more = false): Promise<void> {
   app.store(s); playTune();
   const page = (seen = false): void => app.show('ergebnis', h('main', { class: 'end' }, tally(app, items, marks, enough ? null : 'Diese Lektion kommt bald noch einmal, mit anderen Stellungen.', () => page(true), seen),
     h('section', {}, h('h2', {}, l.name), h('ul', {}, l.rules.map((y) => h('li', {}, y)))),
-    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), alt('Weiter üben', () => app.do({ do: 'basic', id, more: true })), on && on !== id && !(x.do === 'basic' && x.id === on) ? alt('Nächste Lektion', () => app.do({ do: 'basic', id: on })) : null, plain('Genug für jetzt', () => app.home()))));
+    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), alt('Weiter üben', () => app.do({ do: 'basic', id, more: true })), on && on !== id && !(x.do === 'basic' && x.id === on) ? alt('Nächste Lektion', () => app.do({ do: 'basic', id: on })) : null, plain('Fertig', () => app.home()))));
   page();
 }
 
@@ -122,7 +122,7 @@ export async function mixed(app: App, id: string): Promise<void> {
   app.store(s); playTune();
   const page = (seen = false): void => app.show('ergebnis', h('main', { class: 'end' }, tally(app, items, marks, null, () => page(true), seen),
     poor.length ? h('section', {}, h('h2', {}, 'Noch einmal ansehen'), h('div', { class: 'list' }, poor.map((l) => h('button', { class: 'row', onclick: () => app.do({ do: 'basic', id: l.id }) }, h('b', {}, l.name))))) : null,
-    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), plain('Genug für jetzt', () => app.home()))));
+    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, now)), plain('Fertig', () => app.home()))));
   page();
 }
 
@@ -181,7 +181,7 @@ export async function classic(app: App, id: string): Promise<void> {
   const c = CLASSICS.find((x) => x.id === id)!, me = c.players[c.side === 'white' ? 0 : 1], d = new Desk(c.side), open = app.board(d.el, c.name, d.top, () => app.classics());
   let pos = read(START), found = 0, of = 0;
   d.board.set(pos); d.say(`${c.players[0]} gegen ${c.players[1]}`, `${c.where[0]!.toUpperCase()}${c.where.slice(1)}. ${c.story}`);
-  await d.press({ is: 'los', label: 'Los', kind: 'go' });
+  await d.press({ is: 'los', label: 'Starten', kind: 'go' });
   if (!open()) return;
   const sans = c.moves.split(' ');
   d.say(' ');
@@ -264,5 +264,5 @@ export async function drill(app: App, id?: string): Promise<void> {
   app.store(s); sound('station');
   app.show('ergebnis', h('main', { class: 'end' },
     h('section', { class: 'result' }, flaps(`${good} von ${first.size}`, '', 'word'), h('p', {}, 'auf Anhieb gewusst'), wagons(marks), h('p', {}, good < first.size ? 'Was gefehlt hat, kommt morgen wieder.' : 'Am meisten bringt es, wenn du sie erst an einem anderen Tag wiederholst.')),
-    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, Date.now())), alt('Noch einmal', () => app.do({ do: 'drill', ...(id ? { id } : {}) })), plain('Genug für jetzt', () => app.home()))));
+    h('div', { class: 'keys' }, go(offer(s, x).start, () => app.do(x), because(s, x, Date.now())), alt('Noch einmal', () => app.do({ do: 'drill', ...(id ? { id } : {}) })), plain('Fertig', () => app.home()))));
 }

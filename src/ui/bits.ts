@@ -1,68 +1,75 @@
-import { STATIONS, type Station } from '../core/foes.ts';
-import { reached } from '../core/plan.ts';
-import type { Save } from '../core/save.ts';
+import type { Station } from '../core/foes.ts';
 import { h, still, svg } from './dom.ts';
 
 const i = (d: string): string => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 export const ICON = {
-  back: i('M15 5l-7 7 7 7'), close: i('M6 6l12 12M18 6L6 18'), gear: i('M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1'),
+  back: i('M14.5 5l-7 7 7 7'), close: i('M6 6l12 12M18 6L6 18'), gear: i('M9.45 4.73L10.17 1.97L13.83 1.97L14.55 4.73L15.33 5.06L17.80 3.61L20.39 6.20L18.94 8.67L19.27 9.45L22.03 10.17L22.03 13.83L19.27 14.55L18.94 15.33L20.39 17.80L17.80 20.39L15.33 18.94L14.55 19.27L13.83 22.03L10.17 22.03L9.45 19.27L8.67 18.94L6.20 20.39L3.61 17.80L5.06 15.33L4.73 14.55L1.97 13.83L1.97 10.17L4.73 9.45L5.06 8.67L3.61 6.20L6.20 3.61L8.67 5.06zM12 8.7a3.300 3.300 0 1 0 0 6.600a3.300 3.300 0 1 0 0-6.600z'),
   ok: i('M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10.500a3.800 3.800 0 0 1-.5 7.500zM9 13.500l2 2 4-4.200'), sync: i('M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10.500a3.800 3.800 0 0 1-.5 7.500zM12 16v-5M9.800 13l2.200-2.200 2.200 2.200'), off: i('M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10.500a3.800 3.800 0 0 1-.5 7.500zM4 4l16 16'),
   more: i('M9 5l7 7-7 7'), check: i('M5 13l4.500 4.500L19 7'),
 };
 
-/** The one main action of a page. */
-export const go = (label: string, onclick: () => void, sub = ''): HTMLButtonElement => h('button', { class: 'go', onclick }, h('b', {}, label), sub ? h('span', {}, sub) : null);
+/** Drawings for the bar at the bottom and for the rows of a list. */
+export const TAB = {
+  heute: i('M6 4.500h12a2.500 2.500 0 0 1 2.500 2.500v11a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 18V7A2.500 2.500 0 0 1 6 4.500zM8 2.500v4M16 2.500v4M3.500 10h17M8.700 15.200l2.300 2.300 4.300-4.500'),
+  ueben: i('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM12 11.900v.2'),
+  partie: i('M7 20.500h10M8.500 17h7M9 17c.900-1.800 1.300-3.800 1.400-6h3.200c.100 2.200.500 4.200 1.400 6M8.800 11h6.400M12 3.500a3.750 3.750 0 1 0 0 7.500 3.750 3.750 0 0 0 0-7.500z'),
+  stand: i('M5 20v-6M12 20V9.500M19 20V4'),
+};
+
+/** The one main action of a page. What it is about stands above it, so the key itself stays short. */
+export function go(label: string, onclick: () => void, sub = ''): HTMLElement {
+  const key = h('button', { class: 'go', onclick }, label);
+  return sub ? h('div', { class: 'main' }, h('p', {}, sub), key) : key;
+}
 /** An equal choice beside it. */
 export const alt = (label: string, onclick: () => void): HTMLButtonElement => h('button', { class: 'alt', onclick }, label);
 /** A way out. */
 export const plain = (label: string, onclick: () => void): HTMLButtonElement => h('button', { class: 'plain', onclick }, label);
-export const bar = (title: string, back: () => void, ...more: (HTMLElement | null)[]): HTMLElement => h('header', { class: 'bar' }, h('button', { class: 'icon', 'aria-label': 'Zurück', onclick: back }, svg(ICON.back)), h('h1', {}, title), ...more);
 
-/** Letters on flaps, as on an old departure board. They only turn when something has changed. */
-const WHEEL = ' ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789';
-export function flaps(text: string, from = text, cls = ''): HTMLElement {
-  const n = Math.max(text.length, from.length), a = from.toUpperCase().padStart(n), b = text.toUpperCase().padStart(n), el = h('span', { class: `flaps ${cls}`, role: 'img', 'aria-label': text });
-  [...b].forEach((c, k) => {
-    const cell = h('i', { 'aria-hidden': 'true' }, still.matches ? c : a[k]!);
-    el.append(cell);
-    let at = WHEEL.indexOf(a[k]!), left = 0;
-    const goal = WHEEL.indexOf(c);
-    if (still.matches || at === goal || at < 0 || goal < 0) { cell.textContent = c; return; }
-    // Digits turn within digits, so a small change is a small movement.
-    const digits = /\d/.test(a[k]!) && /\d/.test(c), low = digits ? 30 : 0, size = digits ? 10 : WHEEL.length, up = !digits || Number(b) >= Number(a), step = up ? 1 : -1;
-    left = (((goal - at) * step) % size + size) % size;
-    const skip = Math.max(1, Math.ceil(left / 12));
-    const tick = (): void => {
-      const s = Math.min(skip, left); left -= s;
-      at = low + (((at - low + step * s) % size) + size) % size;
-      cell.textContent = WHEEL[at]!;
-      cell.classList.remove('turn'); void cell.offsetWidth; cell.classList.add('turn');
-      if (left > 0) setTimeout(tick, 70);
-    };
-    setTimeout(tick, 500 + k * 60);
-  });
+/** The title is big until it has scrolled away, then it stands small at the top. */
+function titled(el: HTMLElement, line: HTMLElement): HTMLElement {
+  new IntersectionObserver(([x]) => line.classList.toggle('low', !x!.isIntersecting && x!.boundingClientRect.top < 60), { rootMargin: '-50px 0px 0px' }).observe(el);
   return el;
 }
-
-/** The arm of an old signal. Flat: stop. Raised: go. `zeit` leaves the arm alone: before a move it must not say which way it goes. */
-export type Aspect = 'halt' | 'frei' | 'ruhe' | 'zeit';
-export class Signal {
-  readonly el = svg('<svg viewBox="0 -9 64 97"><path class="mast" d="M20 88V8"/><path class="mast foot" d="M10 86h20"/><g class="arm"><path class="plate" d="M14 14h30v12H14z"/><circle class="plate" cx="50" cy="20" r="10"/><path class="edge" d="M20 20h22"/><circle class="edge" cx="50" cy="20" r="3"/></g><circle class="lamp" cx="20" cy="52" r="9"/></svg>', 'signal');
-  constructor() { this.set('ruhe'); }
-  set(a: Aspect): void { this.el.dataset.aspect = a; }
+/** The top of a page one went into: the way back, then the title. */
+export function bar(title: string, back: () => void, ...more: (HTMLElement | null)[]): HTMLElement {
+  const line = h('div', { class: 'over' }, h('button', { class: 'icon', 'aria-label': 'Zurück', onclick: back }, svg(ICON.back)), h('span', { class: 'small', 'aria-hidden': 'true' }, title), ...more);
+  return h('header', { class: 'bar' }, line, titled(h('h1', {}, title), line));
+}
+/** The top of one of the four main pages. */
+export function head(title: string, ...more: (HTMLElement | null)[]): HTMLElement {
+  const line = h('div', { class: 'over slim', 'aria-hidden': 'true' }, h('span', { class: 'small' }, title));
+  return h('header', { class: 'head' }, line, h('div', {}, titled(h('h1', {}, title), line), ...more));
 }
 
-/** Progress of a round: one wagon for each task. */
+/** A number or a few words in big. Only what has changed rolls in. */
+export function flaps(text: string, from = text, cls = ''): HTMLElement {
+  const was = from.padStart(text.length);
+  return h('span', { class: `figure ${cls}`, role: 'img', 'aria-label': text }, [...text].map((c, k) => h('i', { 'aria-hidden': 'true', class: c === was[k] ? '' : 'neu', style: `--d:${120 + k * 40}ms` }, c)));
+}
+
+/** How things stand in a game: go on, stop, or take a moment. `zeit` must not say which way it goes, so it has the colour of neither. */
+export type Aspect = 'halt' | 'frei' | 'ruhe' | 'zeit';
+const ASPECT: Record<Aspect, string> = { ruhe: '', frei: i('M7 12.500l3.400 3.400L17 9'), halt: i('M12 6.500v6.700M12 17.100v.1'), zeit: i('M12 7v5.300l3.400 2') };
+export class Signal {
+  readonly el = h('span', { class: 'signal', 'aria-hidden': 'true' });
+  constructor() { this.set('ruhe'); }
+  set(a: Aspect): void { if (this.el.dataset.aspect === a) return; this.el.dataset.aspect = a; this.el.replaceChildren(...(a === 'ruhe' ? [] : [svg(ASPECT[a])])); }
+}
+
+/** Progress of a round: one dot for each task. */
 export type Wagon = 'offen' | 'jetzt' | 'gut' | 'fehler';
-/** `fresh` is the one that has just been coupled on. */
+/** `fresh` is the one that has just been decided. */
 export function wagons(list: readonly Wagon[], label?: string, fresh = -1): HTMLElement {
   const good = list.filter((x) => x === 'gut').length, now = list.indexOf('jetzt');
   return h('div', { class: 'wagons', role: 'img', 'aria-label': label ?? (now >= 0 ? `Aufgabe ${now + 1} von ${list.length}` : `${good} von ${list.length} richtig`) }, list.map((x, i) => h('i', { class: i === fresh ? `${x} neu` : x })));
 }
 
-/** The own moves of an opening line as stops: filled are known, rings are still to come. New ones light up one after the other. */
+/** The own moves of an opening line, one piece of the bar for each. New ones fill one after the other. */
 export type Stop = 'da' | 'neu' | 'offen';
-export const track = (list: readonly Stop[]): HTMLElement => h('i', { class: 'track', 'aria-hidden': 'true' }, list.map((x, i) => h('i', { class: x, style: x === 'neu' ? `--d:${list.slice(0, i).filter((y) => y === 'neu').length * 220 + 350}ms` : '' })));
+export const track = (list: readonly Stop[]): HTMLElement => h('i', { class: 'track', 'aria-hidden': 'true' }, list.map((x, i) => h('i', { class: x, style: x === 'neu' ? `--d:${list.slice(0, i).filter((y) => y === 'neu').length * 160 + 350}ms` : '' })));
+/** How much of something is done. */
+export const ring = (a: number, b: number): HTMLElement => { const q = b ? a / b : 0; return svg(`<svg viewBox="0 0 30 30"><circle class="all" cx="15" cy="15" r="11.500"/>${q ? `<circle class="part" cx="15" cy="15" r="11.500" pathLength="100" stroke-dasharray="${Math.round(q * 100)} 100"/>` : ''}</svg>`, 'ring'); };
 
 /** Portraits as on a sign: a head and the one thing one knows this person by. */
 const HEAD = '<circle class="skin" cx="50" cy="44" r="19"/>', BODY = (c: string): string => `<path class="${c}" d="M14 100c0-22 14-33 36-33s36 11 36 33z"/>`;
@@ -83,11 +90,8 @@ const LOOK: Record<string, string> = {
 };
 export const face = (id: string): HTMLElement => svg(`<svg viewBox="0 0 100 100">${LOOK[id] ?? BODY('ink') + HEAD}</svg>`, 'face');
 
-/** Part of the line around the player: what lies behind, who is next. */
-export function lineStrip(s: Save, open: () => void): HTMLElement {
-  const n = reached(s), at = Math.max(0, Math.min(STATIONS.length - 4, n - 2));
-  return h('button', { class: 'strip', onclick: open, 'aria-label': `Strecke: ${n} von ${STATIONS.length} Stationen` }, STATIONS.slice(at, at + 4).map((x, k) => stop(x, at + k < n ? 'hinter' : at + k === n ? 'naechste' : 'vor')));
-}
 export type Place = 'hinter' | 'naechste' | 'vor';
 export const stop = (x: Station, p: Place): HTMLElement => h('span', { class: `halt ${p}` }, h('i', {}), h('b', {}, x.name), h('small', {}, String(x.strength)));
 export const wait = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, still.matches ? Math.min(ms, 120) : ms));
+/** Where a long word may break in a narrow field. */
+export const breaks = (t: string): string => t.replace('Doppelschach', 'Doppel\u00ADschach').replace('Umwandlung', 'Um\u00ADwand\u00ADlung').replace('Verteidiger', 'Vertei\u00ADdiger').replace('Grundreihe', 'Grund\u00ADreihe').replace('Ersticktes', 'Er\u00ADsticktes').replace('Ungedeckt', 'Unge\u00ADdeckt').replace('Fesselung', 'Fesse\u00ADlung').replace('Gefangen', 'Gefan\u00ADgen').replace('Eröffnung', 'Eröff\u00ADnung');

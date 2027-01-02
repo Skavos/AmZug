@@ -28,6 +28,10 @@ export async function open(): Promise<{ page: (s?: Partial<Size>) => Promise<Pag
     page: async ({ w = 412, h = 892, dark = false, calm = false } = {}) => {
       const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, colorScheme: dark ? 'dark' : 'light', reducedMotion: calm ? 'reduce' : 'no-preference' }), p = await c.newPage();
       p.setDefaultTimeout(25_000);
+      // While pages change places the old one is only a picture that leaves. It cannot be tapped, so nobody looks for anything in it.
+      const find = p.locator.bind(p), here = <T extends object>(l: T): T => (l as ReturnType<Page['locator']>).and(find(':not(.ghost *)')) as unknown as T;
+      p.locator = ((...a: Parameters<Page['locator']>) => here(find(...a))) as Page['locator'];
+      for (const k of ['getByText', 'getByLabel', 'getByRole'] as const) { const by = (p[k] as (...a: unknown[]) => object).bind(p); (p as unknown as Record<string, unknown>)[k] = (...a: unknown[]) => here(by(...a)); }
       await p.goto(url); await p.waitForSelector('main');
       return p;
     },
@@ -73,15 +77,15 @@ export async function lesson(p: Page, slip = -1): Promise<void> {
   for (let i = 0; i < 400 && (await p.locator('.desk').count()); i++) {
     const w = await p.evaluate(async () => {
       const { app, desk, part } = window as any, { nodeAt } = await part('src/core/repertoire.ts'), { keyOf } = await part('src/core/chess.ts'), b = desk.board;
-      return { free: Boolean(b.onMove && b.position), go: Boolean(document.querySelector('.go')), uci: b.position ? nodeAt(b.side, keyOf(b.position), app.save.play)?.move : undefined };
+      return { free: Boolean(b.onMove && b.position), go: Boolean(document.querySelector('main:not(.ghost main) .go')), uci: b.position ? nodeAt(b.side, keyOf(b.position), app.save.play)?.move : undefined };
     });
     if (w.go) await p.locator('.go').tap(); else if (w.free && w.uci) { if (n++ === slip) await p.getByText('Zug zeigen').tap(); await move(p, w.uci); }
     await p.waitForTimeout(90);
   }
 }
 const sq = (s: string): number => (s.charCodeAt(1) - 49) * 8 + s.charCodeAt(0) - 97;
-/** The small board from the start page grows into the big one. Measured in between, the square would be somewhere else a moment later. */
-export async function tap(p: Page, s: string): Promise<void> { await p.waitForFunction(() => !document.querySelector('.frame')?.getAnimations().length); const r = (await p.locator(`[data-sq="${sq(s)}"]`).boundingBox())!; await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); }
+/** Pages slide, and the small board from the start page grows into the big one. Measured in between, the square would be somewhere else a moment later. */
+export async function tap(p: Page, s: string): Promise<void> { await p.waitForFunction(() => ['.frame', 'main', '.ghost'].every((x) => !document.querySelector(x)?.getAnimations().length)); const r = (await p.locator(`[data-sq="${sq(s)}"]`).boundingBox())!; await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); }
 export async function move(p: Page, uci: string): Promise<void> { await tap(p, uci.slice(0, 2)); await tap(p, uci.slice(2, 4)); if (uci[4]) await p.locator('.promote button').first().tap(); }
 /** Start a round with a known mistake. A move missing from the answer key could still be good. */
 export async function mistakeRound(p: Page): Promise<void> {

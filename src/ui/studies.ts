@@ -50,7 +50,7 @@ export const STUDIES: { topic: string; list: Study[] }[] = [
   { topic: 'Dranbleiben', list: [
     { so: 'Es gibt keine Serien und keine Tagesziele', found: 'Eine gerissene Serie nimmt Lust, am meisten, wenn man sich selbst die Schuld gibt.', but: 'Kurze Serien im Versuch.', by: 'Silverman und Barasch 2023', url: 'https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions' },
     { so: 'Nach einer Niederlage steht etwas Kurzes bereit', found: 'Viele hören gerade nach einer Niederlage auf, andere spielen dann, bis sie gewinnen.', but: 'Daten von Chess.com, kein Versuch.', by: 'Avoyan u. a. 2020', url: 'https://www.cesifo.org/DocDL/cesifo1_wp8603.pdf' },
-    { so: 'Der Abstand zur nächsten Station ist immer zu sehen', found: 'Kurz vor einem Bestwert spielen Leute länger, danach hören sie eher auf. Das zeigen 133 Millionen Schachpartien.', by: 'Anderson und Green 2018', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5828569' },
+    { so: 'In der Liste steht, wie stark der nächste Gegner ist', found: 'Kurz vor einem Bestwert spielen Leute länger, danach hören sie eher auf. Das zeigen 133 Millionen Schachpartien.', by: 'Anderson und Green 2018', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5828569' },
     { so: 'Belohnung ist, was du wirklich kannst', found: 'Angekündigte Preise nehmen Lust an einer Sache, die ohnehin Spaß macht. Das zeigen 128 Versuche.', but: 'Es ging um Preise außerhalb von Spielen.', by: 'Deci u. a. 1999', url: 'https://pubmed.ncbi.nlm.nih.gov/10589297/' },
     { so: 'Es gibt keine Abzeichen und keine Rangliste', found: 'Ein Kurs mit Abzeichen und Rangliste machte mit der Zeit weniger Lust als derselbe Kurs ohne.', but: 'Nur 71 Studierende. Eine Übersicht findet für Spielelemente im Mittel kleine Vorteile.', by: 'Hanus und Fox 2015', url: 'https://www.smhp.psych.ucla.edu/pdfdocs/gamil.pdf' },
     { so: 'Du wählst selbst, welche Eröffnung du lernst', found: 'Selbst wählen zu können macht mehr Lust auf die Sache. Das zeigen 41 Studien.', by: 'Patall u. a. 2008', url: 'https://pubmed.ncbi.nlm.nih.gov/18298272/' },
@@ -78,5 +78,5 @@ export const CREDITS: { name: string; what: string; license: string; url: string
   { name: 'Aufgaben von Lichess', what: 'Die meisten Aufgaben, und wie schwer sie für Menschen sind.', license: 'CC0', url: 'https://database.lichess.org/#puzzles' },
   { name: 'Partien von Lichess', what: 'Daraus kommen die Stellungen der Grundlagen und viele Aufgaben.', license: 'CC0', url: 'https://database.lichess.org/#standard_games' },
   { name: 'Eröffnungsnamen von Lichess', what: 'Die Namen der Eröffnungen.', license: 'CC0', url: 'https://github.com/lichess-org/chess-openings' },
-  { name: 'Gidole', what: 'Die Schrift.', license: 'SIL Open Font License', url: 'https://github.com/larsenwork/Gidole' },
+  { name: 'Inter', what: 'Die Schrift.', license: 'SIL Open Font License', url: 'https://github.com/rsms/inter' },
 ];

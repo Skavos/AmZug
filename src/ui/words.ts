@@ -2,11 +2,12 @@ import type { Color } from '../core/chess.ts';
 import { lessonById } from '../core/basics.ts';
 import { ENDINGS } from '../core/endings.ts';
 import { CLASSICS } from '../core/classics.ts';
-import { stationById } from '../core/foes.ts';
+import { stationById, STATIONS } from '../core/foes.ts';
 import { isDue } from '../core/memory.ts';
 import { OPENINGS } from '../core/openings.ts';
 import { against, CHOICES, coming, lead, leadOf, nextStation, openingLesson, runs, sideNext, type Met, type Step } from '../core/plan.ts';
-import type { Kind, Save } from '../core/save.ts';
+import { positions } from '../core/review.ts';
+import { kindOf, type Kind, type Save } from '../core/save.ts';
 import { SHORT, stands } from '../core/scenes.ts';
 import { NAME, type Motif } from '../core/why.ts';
 
@@ -37,9 +38,10 @@ export const chosen = (motifs: readonly Motif[]): string => {
 /** A step as it stands on the button and in the list. */
 export function offer(s: Save, x: Step): { detail: string; minutes: number; start: string } {
   switch (x.do) {
-    case 'place': return { detail: '10 Aufgaben', minutes: 5, start: 'Los' };
+    case 'place': return { detail: '10 Aufgaben', minutes: 5, start: 'Starten' };
     case 'resume': return s.live?.pending ? { detail: 'Partie beendet', minutes: 1, start: 'Zum Ergebnis' } : { detail: `Gegen ${foeName(s.live?.foe ?? '')}`, minutes: s.live?.short ? 3 : 10, start: 'Partie fortsetzen' };
     case 'look': return { detail: `Partie gegen ${foeName(s.games.at(-1)?.foe ?? '')}`, minutes: 3, start: 'Rückblick ansehen' };
+    case 'rest': { const r = s.paused, n = r ? r.items.length - r.marks.length : 0; return { detail: `Noch ${n} von ${r?.items.length ?? 0}`, minutes: Math.max(1, Math.ceil(n * 0.6)), start: 'Aufgaben fortsetzen' }; }
     case 'round': return { detail: 'Alle Motive gemischt', minutes: 5, start: '8 Aufgaben lösen' };
     case 'focus': return { detail: chosen(x.motifs), minutes: 5, start: 'Motive üben' };
     case 'game': return { detail: x.kind === 'short' ? `${SHORT} Züge gegen ${foeName(x.foe)}` : `Gegen ${foeName(x.foe)}`, minutes: x.kind === 'short' ? 4 : 15, start: `${GAME[x.kind]} starten` };
@@ -51,6 +53,8 @@ export function offer(s: Save, x: Step): { detail: string; minutes: number; star
   }
 }
 
+/** Who comes after this one. */
+const after = (foe: string): string => { const n = STATIONS[STATIONS.findIndex((x) => x.id === foe) + 1]; return n ? `Nach einem Sieg kommt ${n.name}.` : 'Der stärkste Gegner von allen.'; };
 const COUNT = ['', '', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht'];
 const many = (n: number, one: string, more: string): string => (n === 1 ? one : `${COUNT[n] ?? n} ${more}`);
 /**
@@ -63,13 +67,14 @@ export function reason(s: Save, x: Step, now: number): string {
     case 'place': return 'Danach weiß die App, wie schwer es für dich sein soll.';
     case 'resume': return s.live?.pending ? 'Deine Partie ist beendet.' : `Deine Partie gegen ${foeName(s.live?.foe ?? '')} läuft noch.`;
     case 'look': return g?.stops?.some((y) => y.turning) ? 'Hier kippte deine letzte Partie.' : many(g?.stops?.length ?? 1, 'Eine Stelle aus deiner letzten Partie.', 'Stellen aus deiner letzten Partie.');
+    case 'rest': { const r = s.paused, n = r ? r.items.length - r.marks.length : 0; return `${n === 1 ? 'Die letzte' : `Noch ${n}`} von ${r?.items.length ?? 0}${r?.motifs ? `, ${chosen(r.motifs)}` : ''}.`; }
     case 'round': {
       const back = coming(s, now), own = back.filter((id) => id[0] === 'm').length;
       return own ? many(own, 'Ein Fehler aus deinen Partien kommt wieder.', 'Fehler aus deinen Partien kommen wieder.') : back.length ? many(back.length, 'Eine Aufgabe von früher kommt wieder.', 'Aufgaben von früher kommen wieder.') : 'Neue Stellungen, alle Motive gemischt.';
     }
     case 'focus': return `${chosen(x.motifs)} ${choices(x.motifs).length === 1 ? 'kostet' : 'kosten'} dich gerade am meisten.`;
     case 'game': {
-      if (x.kind === 'rated') return nextStation(s)?.id === x.foe ? `Gewinnst du, bist du an ${foeName(x.foe)} vorbei.` : 'Zeigt, wie stark du gerade bist.';
+      if (x.kind === 'rated') return nextStation(s)?.id === x.foe ? after(x.foe) : 'Zeigt, wie stark du gerade bist.';
       const l = x.kind === 'short' ? leadOf(s, now) : null;
       if (l?.foe === x.foe) return `Aus deiner Partie gegen ${foeName(l.foe)}. Hier standest du ${stands(l.from)}.`;
       if (x.kind === 'short') return g?.score === 0 ? 'Etwas Kurzes nach dieser Partie, mit Hilfe.' : 'Aus der Mitte einer Partie, mit Hilfe.';
@@ -88,6 +93,27 @@ export function reason(s: Save, x: Step, now: number): string {
     }
     case 'ending': return s.endings[x.id] && isDue(s.endings[x.id]!.slip, now) ? `Wieder dran: ${endingName(x.id)}.` : g && g.moves.length > 70 ? 'Deine letzte Partie war lang. Da zählt das Endspiel.' : `Neu: ${endingName(x.id)}.`;
     case 'classic': return 'Du suchst die Züge eines Meisters.';
+  }
+}
+/** The same step on the start page: what it is, by the name it has everywhere, which one and why, and the word on its key. */
+export function heading(s: Save, x: Step, now: number): { title: string; about: string; key: string } {
+  const why = reason(s, x, now), of = (title: string, about = why, key = 'Starten'): { title: string; about: string; key: string } => ({ title, about, key });
+  switch (x.do) {
+    case 'place': return of('Einstufung');
+    case 'resume': {
+      const l = s.live!, title = `${GAME[kindOf(l)]} gegen ${foeName(l.foe)}`, pos = positions(l).at(-1)!, first = (l.start.split(' ')[1] === 'w') === (l.side === 'white') ? 0 : 1, n = l.moves.filter((_, i) => i % 2 === first).length;
+      return l.pending ? of(title, why, 'Zum Ergebnis') : of(title, `${n ? `${moves(n)} gespielt.` : 'Gerade begonnen.'} ${pos.turn === l.side ? 'Du bist' : `${foeName(l.foe)} ist`} am Zug.`, 'Fortsetzen');
+    }
+    case 'look': return of('Rückblick', why, 'Ansehen');
+    case 'rest': return of(s.paused?.motifs ? 'Motive' : 'Aufgaben', why, 'Fortsetzen');
+    case 'round': return of('8 Aufgaben');
+    case 'focus': return of('Motive');
+    case 'game': return of(GAME[x.kind], why.includes(foeName(x.foe)) ? why : `Gegen ${foeName(x.foe)}. ${why}`);
+    case 'opening': return of('Eröffnung', `${openingName(x.id)}. ${why}`);
+    case 'drill': return of('Eröffnungen');
+    case 'basic': return of('Lektion');
+    case 'ending': return of('Endspiel');
+    case 'classic': return of('Meisterpartie', `${classicName(x.id)}. ${why}`);
   }
 }
 /** The same with the time it takes, where that is not written beside it. */

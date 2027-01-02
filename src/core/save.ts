@@ -38,6 +38,14 @@ export interface Stopped { n: number; cause: Cause }
 export interface Live extends Played { pending?: { end: string; score: number; at: number }; lead?: string; hard?: number[]; /** From when there were tips in games. Still read, no longer written. */ tips?: number[]; short?: Short; foe: string; /** Fixed before the first move. */ strength: number; rated: boolean; /** Seed of the opponent, so a restart does not change its mind. */ seed: number; helped: number; /** What Halt stopped, one for each move, and what it kept. */ halts?: Stopped[]; saved?: Role[] }
 export type Doing = 'round' | 'focus' | 'game' | 'opening' | 'basic' | 'ending' | 'classic';
 
+/** One of the eight tasks of a round: its card or its text, see `itemsOf` in `plan.ts`. */
+export interface Left { id: string; back: boolean; like?: true; transfer?: string; /** The task itself, its file may be gone by then. */ task?: string }
+/**
+ * Eight tasks that were left before the end. Every answer in it has counted already, this only says where to go on.
+ * `marks`: what has been answered, solved at once or not. `other`: solved with another good move than the one meant.
+ */
+export interface Paused { at: number; ease: Ease; motifs: Motif[] | null; items: Left[]; marks: boolean[]; other: number[]; /** The skill before the first of them, for the end page. */ before: Skill }
+
 export interface Save {
   format: typeof FORMAT;
   v: 1;
@@ -45,7 +53,7 @@ export interface Save {
   placed: number | null;
   /** First, graded attempts only. Absent in older backups. */
   placement?: boolean[];
-  /** Station the line starts at for this player. */
+  /** The first opponent that fits this player. In the code an opponent is a station, the saved names stay. */
   entry: string;
   ease: Ease;
   skill: Skill;
@@ -72,6 +80,8 @@ export interface Save {
   stations: Record<string, { tries: number; won: number | null }>;
   games: Game[];
   live: Live | null;
+  /** Absent when no tasks are waiting, and in older backups. */
+  paused?: Paused;
   /** What was done last, newest at the end. */
   done: { k: Doing; d: number }[];
   /** Usual seconds for a task, a slow average. */
@@ -99,6 +109,12 @@ function playable(g: Live): boolean {
 }
 const isSlip = (x: unknown): x is Slip => isRecord(x) && ['due', 's', 'd', 'n', 'lapses', 'last'].every((k) => num(x[k]));
 const keep = <T>(o: unknown, ok: (x: T) => boolean): Record<string, T> => (isRecord(o) ? Object.fromEntries(Object.entries(o as Record<string, T>).filter(([, x]) => ok(x))) : {});
+
+/** Anything odd in it, and the tasks simply start anew. Nothing is lost by that, every answer has counted. */
+const isPaused = (x: unknown): x is Paused => isRecord(x) && num(x.at) && ['locker', 'normal', 'fordernd'].includes(x.ease as string) && isRecord(x.before) && belief(x.before.all) && isRecord(x.before.by) && Object.values(x.before.by).every(belief)
+  && (x.motifs === null || (Array.isArray(x.motifs) && x.motifs.every((m: unknown) => typeof m === 'string' && Object.hasOwn(NAME, m))))
+  && Array.isArray(x.items) && x.items.length <= 20 && x.items.every((i: unknown) => isRecord(i) && typeof i.id === 'string' && typeof i.back === 'boolean' && ['task', 'transfer'].every((k) => i[k] === undefined || typeof i[k] === 'string'))
+  && Array.isArray(x.marks) && x.marks.length > 0 && x.marks.length < x.items.length && x.marks.every((m: unknown) => typeof m === 'boolean') && Array.isArray(x.other) && x.other.every(num);
 
 /** Reads a stored or pasted state. Broken parts fall back one by one, null when it is something else entirely. */
 export function read(text: string | null): Save | null {
@@ -146,6 +162,7 @@ export function read(text: string | null): Save | null {
   const result = s.live?.pending;
   if (s.live && result !== undefined && (!isRecord(result) || !num(result.at) || !num(result.score) || result.score < 0 || result.score > 1 ||
       !['mate', 'stalemate', 'material', 'repetition', 'fifty', 'resign', 'short', 'draw'].includes(result.end))) delete s.live.pending;
+  if (!isPaused(s.paused)) delete s.paused;
   for (const k of ['last', 'pace', 'tasks'] as const) if (!num(s[k])) s[k] = f[k];
   return s;
 }

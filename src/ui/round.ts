@@ -1,8 +1,8 @@
 import { STATIONS } from '../core/foes.ts';
 import { dayOf } from '../core/memory.ts';
 import { shown } from '../core/rating.ts';
-import { did, example, leadOf, quizOf, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, stated, type Item } from '../core/plan.ts';
-import type { Ease } from '../core/save.ts';
+import { did, example, itemsOf, leadOf, leftOf, quizOf, LEVELS, makeFocus, makeRound, next, place, placing, PLACING, solved, stated, waiting, type Item } from '../core/plan.ts';
+import type { Ease, Paused } from '../core/save.ts';
 import { increased } from '../core/skill.ts';
 import { NAME, type Motif } from '../core/why.ts';
 import type { App } from './app.ts';
@@ -43,19 +43,33 @@ export async function round(app: App, motifs?: readonly Motif[], ease: Ease = ap
   const prepared = await prepare(app, motifs, ease).catch((error: unknown) => { if (current()) throw error; return null; });
   if (!prepared || !current()) return;
   const { show, items } = prepared;
-  ready = null; newTune();
+  ready = null;
   if (show) app.store({ ...app.save, seen: { ...app.save.seen, [show.task.id]: dayOf(Date.now()) } });
   if (!items.length) { app.home(); return; }
-  const d = new Desk(quizOf(show ?? items[0]!).side), marks: Wagon[] = items.map(() => 'offen'), before = app.save.skill, missed: Item[] = [];
-  const alternatives = new Set<Item>();
+  await solve(app, items, { at: 0, ease, motifs: motifs ? [...motifs] : null, items: leftOf(items), marks: [], other: [], before: app.save.skill }, show);
+}
+/** Goes on with tasks that were left before the end, at the one that had no answer yet. */
+export async function rest(app: App): Promise<void> {
+  const current = app.current(), bank = await app.bank(), run = waiting(app.save, Date.now()), items = run && itemsOf(app.save, bank, run);
+  if (!current()) return;
+  if (run && items) { await solve(app, items, run, null); return; }
+  const { paused: _, ...s } = app.save; app.store(s); app.home();
+}
+async function solve(app: App, items: Item[], run: Paused, show: (Item & { k: 'task' }) | null): Promise<void> {
+  const { motifs, before } = run, from = run.marks.length, d = new Desk(quizOf(show ?? items[from]!).side), marks: Wagon[] = items.map((_, i) => (run.marks[i] === undefined ? 'offen' : run.marks[i] ? 'gut' : 'fehler'));
+  const missed: Item[] = items.filter((_, i) => run.marks[i] === false), alternatives = new Set<Item>(run.other.flatMap((i) => items[i] ?? []));
   const open = app.board(d.el, motifs ? 'Motive' : 'Aufgaben', d.top);
+  newTune(); for (const good of run.marks) if (good) addNote();
   if (show) { d.top.lastElementChild!.replaceChildren(h('b', {}, 'Beispiel')); await demo(d, show, open); if (!open()) return; }
   for (const [i, it] of items.entries()) {
+    if (i < from) continue;
     marks[i] = 'jetzt'; d.top.lastElementChild!.replaceChildren(wagons(marks));
     const t = await ask(d, it, (attempt) => {
       if (!open()) return;
-      app.store(solved(app.save, it, attempt, Date.now()));
-      const good = attempt.right && !attempt.helped;
+      const good = attempt.right && !attempt.helped, now = Date.now(), { paused: _, ...s } = solved(app.save, it, attempt, now);
+      run = { ...run, at: now, marks: [...run.marks, good], other: attempt.alternative ? [...run.other, i] : run.other };
+      // With the last answer the round is done, whatever happens to the page after that.
+      app.store(i === items.length - 1 ? did(s, motifs ? 'focus' : 'round', now) : { ...s, paused: run });
       marks[i] = good ? 'gut' : 'fehler';
       if (good) addNote();
       d.top.lastElementChild!.replaceChildren(wagons(marks, undefined, i));
@@ -64,7 +78,6 @@ export async function round(app: App, motifs?: readonly Motif[], ease: Ease = ap
     if (t.alternative) alternatives.add(it);
     if (!(t.right && !t.helped)) missed.push(it);
   }
-  app.store(did(app.save, motifs ? 'focus' : 'round', Date.now()));
   // Once more after some others came in between: finding it now is worth more than having read it.
   for (const it of missed) {
     d.top.lastElementChild!.replaceChildren(h('b', {}, 'Noch einmal von vorhin'));
@@ -72,7 +85,7 @@ export async function round(app: App, motifs?: readonly Motif[], ease: Ease = ap
     if (!open()) return;
   }
   playTune();
-  roundEnd(app, marks, items, before, motifs !== undefined, alternatives);
+  roundEnd(app, marks, items, before, motifs !== null, alternatives);
 }
 
 /** `seen`: the page comes back after a look at one of the tasks. */
@@ -110,7 +123,7 @@ function grown(m: Motif, was: number, now: number): HTMLElement {
 interface Other { start: string; detail: string; minutes: number; run: () => void }
 export function end(app: App, ...all: (HTMLElement | Other | null)[]): void {
   const x = next(app.save, Date.now()), own = all.find((y): y is Other => y !== null && 'run' in y), o = own ?? offer(app.save, x), sub = own ? `${own.detail}, etwa ${own.minutes} Min.` : because(app.save, x, Date.now()), nodes = all.filter((y): y is HTMLElement => y instanceof HTMLElement), side = nodes.find((y) => y.matches('.alt')) ?? null, top = nodes.filter((y) => y !== side);
-  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => { if (own) own.run(); else app.do(x); }, sub), side, plain('Genug für jetzt', () => app.home()))));
+  app.show('ergebnis', h('main', { class: 'end' }, ...top, h('div', { class: 'keys' }, go(o.start, () => { if (own) own.run(); else app.do(x); }, sub), side, plain('Fertig', () => app.home()))));
 }
 
 /** First start: one question, ten tasks, then a place on the line. */
@@ -158,5 +171,5 @@ async function placement(app: App): Promise<void> {
 function complete(app: App): void {
   app.store(did(place(app.save), 'round', Date.now()));
   const s = app.save, about = String(shown(s.rating).value), first = STATIONS.find((x) => x.id === s.entry)!;
-  end(app, h('section', { class: 'result' }, h('p', {}, 'Deine Spielstärke ist etwa'), flaps(about, '1000'), h('p', {}, `Deine Strecke beginnt bei ${first.name}. Besiege einen Gegner in einer Wertungspartie, dann gehört dir seine Station.`), h('p', { class: 'soft' }, 'Die Zahl ist eine erste Schätzung. Nach ein paar Partien stimmt sie genauer.')));
+  end(app, h('section', { class: 'result' }, h('p', {}, 'Deine Spielstärke ist etwa'), flaps(about, '1000'), h('p', {}, `Dein erster Gegner ist ${first.name}. Gewinnst du gegen ${first.name} eine Wertungspartie, kommt der nächste dran.`), h('p', { class: 'soft' }, 'Die Zahl ist eine erste Schätzung. Nach ein paar Partien stimmt sie genauer.')));
 }

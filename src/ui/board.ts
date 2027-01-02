@@ -9,7 +9,7 @@ import { touch } from './sound.ts';
 export type Light = 'hell' | 'rot' | 'gruen';
 const NS = 'http://www.w3.org/2000/svg';
 const NAMES: Record<Role, string> = { pawn: 'Bauer', knight: 'Springer', bishop: 'Läufer', rook: 'Turm', queen: 'Dame', king: 'König' };
-export const SLIDE = 170;
+export const SLIDE = 260;
 
 /**
  * The board as part of the control panel: every square a tile, and the tiles of the last move are lit.
@@ -110,6 +110,11 @@ export class Board {
     // At the edge of the screen it stays inside.
     if (x === 7) el.classList.add('edge');
     this.badge?.remove(); this.badge = el; this.el.append(el);
+    // A good move spreads from its square once, then it is quiet again.
+    if (still.matches || (is !== 'gut' && is !== 'stark')) return;
+    const wave = h('i', { class: 'wave', 'aria-hidden': 'true' });
+    wave.style.left = `${x * 12.5}%`; wave.style.top = `${y * 12.5}%`;
+    wave.addEventListener('animationend', () => wave.remove()); this.el.append(wave);
   }
   /** The found move. */
   good(uci: string): void { this.trace(uci, 'gruen'); this.sign(uci, 'gut'); }
@@ -121,11 +126,11 @@ export class Board {
       if (from !== undefined) {
         // From the edge of the piece to the ring, so neither is painted over.
         const a = this.at(from), u = a.x * 100 + 50, v = a.y * 100 + 50, len = Math.hypot(x - u, y - v), k = (t: number): string => `${u + ((x - u) * t) / len} ${v + ((y - v) * t) / len}`;
-        for (const c of ['ray under', `ray ${light}`]) { const l = document.createElementNS(NS, 'path'); l.setAttribute('d', `M${k(34)}L${k(Math.max(35, len - 45))}`); l.setAttribute('pathLength', '1'); l.setAttribute('class', c); l.setAttribute('style', late); this.layer.append(l); }
+        for (const c of ['ray under', `ray ${light}`]) { const l = document.createElementNS(NS, 'path'); l.setAttribute('d', `M${k(34)}L${k(Math.max(35, len - 46))}`); l.setAttribute('pathLength', '1'); l.setAttribute('class', c); l.setAttribute('style', late); this.layer.append(l); }
       }
       if (seen.has(at)) return;
       seen.add(at);
-      for (const c of ['aim under', `aim ${light}`]) { const o = document.createElementNS(NS, 'circle'); for (const [n, w] of Object.entries({ cx: x, cy: y, r: 45, class: c, style: late })) o.setAttribute(n, String(w)); this.layer.append(o); }
+      for (const c of ['aim under', `aim ${light}`]) { const o = document.createElementNS(NS, 'circle'); for (const [n, w] of Object.entries({ cx: x, cy: y, r: 44, class: c, style: late })) o.setAttribute(n, String(w)); this.layer.append(o); }
     });
   }
   /** Lights single tiles, for hints. */

@@ -49,11 +49,16 @@ export function playTune(): void {
   if (got === TUNE.length) { bell(got * 0.13 + 0.05, TUNE[0]! * 2, 0.12); bell(got * 0.13 + 0.05, TUNE[2]! * 2, 0.1); }
   got = 0;
 }
+/**
+ * Firefox says yes and does nothing: it has kept phones still since version 79 (bugzil.la/1653318). A switch that
+ * changes nothing would be a lie, so there it is not shown.
+ */
+export const canBuzz = 'vibrate' in navigator && !CSS.supports('-moz-appearance', 'none');
 /** The lightest touch there is, when a piece is picked up or put down. */
-export function touch(): void { if (buzzing) try { navigator.vibrate?.(8); } catch { /* not every phone */ } }
+export function touch(): void { if (buzzing && canBuzz) try { navigator.vibrate(8); } catch { /* not every phone */ } }
 
 export function sound(n: Name, silent = false): void {
-  if (buzzing && (n === 'halt' || n === 'frei' || n === 'zeit')) try { navigator.vibrate?.(n === 'halt' ? [24, 60, 24] : 14); } catch { /* not every phone */ }
+  if (buzzing && canBuzz && (n === 'halt' || n === 'frei' || n === 'zeit')) try { navigator.vibrate(n === 'halt' ? [24, 60, 24] : 14); } catch { /* not every phone */ }
   if (silent || !on || !ctx || !out || ctx.state !== 'running') return;
   if (n === 'zug') knock(0, 900, 0.5);
   else if (n === 'schlag') { knock(0, 620, 0.7, 0.07); knock(0.045, 1300, 0.3); }

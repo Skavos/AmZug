@@ -3,13 +3,15 @@ import { HARD, pace, risk } from '../src/core/care.ts';
 import { after, fenOf, read as readFen, START, type Chess } from '../src/core/chess.ts';
 import { halt, WORSE } from '../src/core/halt.ts';
 import { LOOK } from '../src/core/judge.ts';
+import { CLASSICS } from '../src/core/classics.ts';
+import { ENDINGS } from '../src/core/endings.ts';
 import { dayOf } from '../src/core/memory.ts';
 import { OPENINGS } from '../src/core/openings.ts';
 import { did, finished, gameNext, kindNext, lead, leadKey, leadMove, learned, lineNodes, makeRound, next, nextAfter, nextStation, openingLesson, place, practiceStrength, sideNext, type Step } from '../src/core/plan.ts';
 import { rng } from '../src/core/rng.ts';
 import { fresh, kindOf, read, type Game, type Kind, type Save } from '../src/core/save.ts';
 import { newSkill } from '../src/core/skill.ts';
-import { because, offer, reason } from '../src/ui/words.ts';
+import { because, GAME, heading, offer, reason } from '../src/ui/words.ts';
 import { both, maia, Stock } from '../tools/engines.ts';
 import { DAY, MON } from './helpers.ts';
 import { big, career } from './people.ts';
@@ -71,7 +73,7 @@ describe('Nach einer Niederlage', () => {
 describe('Der Start sagt, was jetzt dran ist und warum', () => {
   const all = career({ m: 1050, by: { pin: -200 } }, 950, 3, 11).s, tasks = big;
   /** Every state on the way through some weeks, as they really come. */
-  const states: Save[] = []; for (let seed = 0; seed < 6; seed++) for (const m of [700, 1000, 1500]) { let s = career({ m, by: { fork: -150 } }, 950, 0.2 + seed * 0.3, 40 + seed).s; for (let i = 0; i < 5; i++) { states.push(s); const x = next(s, MON + 200 * DAY); s = did({ ...s, live: null, games: s.games.map((g) => ({ ...g, looked: true })) }, x.do === 'drill' ? 'opening' : x.do === 'place' || x.do === 'resume' || x.do === 'look' ? 'game' : x.do, MON + 200 * DAY); } }
+  const states: Save[] = []; for (let seed = 0; seed < 6; seed++) for (const m of [700, 1000, 1500]) { let s = career({ m, by: { fork: -150 } }, 950, 0.2 + seed * 0.3, 40 + seed).s; for (let i = 0; i < 5; i++) { states.push(s); const x = next(s, MON + 200 * DAY); s = did({ ...s, live: null, games: s.games.map((g) => ({ ...g, looked: true })) }, x.do === 'drill' ? 'opening' : x.do === 'place' || x.do === 'resume' || x.do === 'look' || x.do === 'rest' ? 'game' : x.do, MON + 200 * DAY); } }
   const now = MON + 200 * DAY;
   it('immer mit einem ganzen, kurzen Satz', () => {
     const seen = new Set<string>();
@@ -89,7 +91,21 @@ describe('Der Start sagt, was jetzt dran ist und warum', () => {
     expect(hit).toBeGreaterThan(5);
   });
   it('dass man vorankommt, verspricht er nur, wenn ein Sieg wirklich weiterbringt', () => {
-    for (const s of states) { const x: Step = { ...gameNext(s, now), kind: 'rated' }, t = reason(s, x, now); expect(/vorbei/.test(t), t).toBe(nextStation(s)?.id === x.foe); }
+    for (const s of states) { const x: Step = { ...gameNext(s, now), kind: 'rated' }, t = reason(s, x, now); expect(/^Nach einem Sieg kommt|stärkste/.test(t), t).toBe(nextStation(s)?.id === x.foe); }
+  });
+  it('der Gegner, der nach einem Sieg kommt, kommt dann auch', () => {
+    for (const s of states) {
+      const foe = nextStation(s); if (!foe) continue;
+      const t = reason(s, { do: 'game', foe: foe.id, kind: 'rated' }, now), live = { start: START, moves: ['e2e4'], side: 'white' as const, times: [], foe: foe.id, strength: 1000, rated: true, seed: 1, helped: 0 }, after = nextStation(finished({ ...s, live }, { score: 1, end: 'mate', accuracy: null }, now));
+      expect(t, foe.id).toBe(after ? `Nach einem Sieg kommt ${after.name}.` : 'Der stärkste Gegner von allen.');
+    }
+  });
+  it('die Karte nennt beim Namen, was dann kommt: den Gegner, die Eröffnung, die Lektion', () => {
+    const list: Step[] = [{ do: 'place' }, { do: 'round' }, { do: 'focus', motifs: ['fork'] }, ...(['short', 'practice', 'rated'] as const).map((kind): Step => ({ do: 'game', foe: 'karin', kind })), { do: 'opening', id: FIRST.id, line: 0 }, { do: 'basic', id: 'wert' }, { do: 'ending', id: ENDINGS[0]!.id }, { do: 'classic', id: CLASSICS[0]!.id }];
+    for (const x of list) {
+      const t = heading(placed(), x, now); expect(t.title, x.do).toMatch(/^[A-ZÄÖÜ8][\wäöüß ]{4,24}$/); expect(t.about, x.do).toMatch(/^[A-ZÄÖÜ].*\.$/); expect(t.about.length, t.about).toBeLessThanOrEqual(90); expect(t.about).not.toMatch(/undefined|NaN| {2}/); expect(t.key).toBe('Starten');
+      if (x.do === 'game') { expect(t.title).toBe(GAME[x.kind]); expect(t.about).toContain('Karin'); } if (x.do === 'opening') expect(t.about).toContain(FIRST.name);
+    }
   });
   it('die genannte Eröffnung ist die, die dann kommt', () => {
     let s = study(placed(), SECOND.id, 0, MON); const x: Step = { do: 'game', foe: 'karin', kind: 'practice' };
@@ -105,7 +121,7 @@ describe('Der Start sagt, was jetzt dran ist und warum', () => {
   it('was danach kommt, kommt danach auch, und nach jedem Schritt etwas anderes', () => {
     for (const s0 of [...states, all]) {
       const s = { ...s0, live: null, games: s0.games.map((g) => ({ ...g, looked: true })) }, x = next(s, now), y = nextAfter(s, x, now)!;
-      const k = x.do === 'drill' ? 'opening' : x.do; if (k === 'place' || k === 'resume' || k === 'look') continue;
+      const k = x.do === 'drill' ? 'opening' : x.do; if (k === 'place' || k === 'resume' || k === 'look' || k === 'rest') continue;
       expect(next(did(s, k, now), now)).toEqual(y); expect(y.do).not.toBe(x.do);
     }
     expect(nextAfter(fresh(), { do: 'place' }, now)).toBeNull();
