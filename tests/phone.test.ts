@@ -403,7 +403,7 @@ describe.runIf(HAS)('Am Handy', () => {
   }), 60_000);
   it('Motive: die Schwachstellen sind gewählt, alles lässt sich umstellen und gilt nur für diese acht', () => on(async (p) => {
     await settle(p); await p.locator('.tabs button', { hasText: 'Üben' }).tap(); await p.locator('.row').filter({ has: p.getByText('Motive', { exact: true }) }).tap(); await p.waitForSelector('.choices');
-    const on = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.choices [aria-pressed=true]')].map((x) => x.textContent!)), tile = (t: string): Promise<void> => p.locator('.choices button').filter({ hasText: t }).tap();
+    const on = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.choices [aria-pressed=true]')].map((x) => x.textContent!.replaceAll('\u00AD', ''))), tile = (t: string): Promise<void> => p.locator('.choices button').filter({ hasText: t }).tap();
     expect(await on()).toEqual(['Fesselung', 'Abzug']); expect(await main(p)).toMatch(/^Fesselung und Abzug, etwa 5 Min\.\s+8 Aufgaben lösen$/);
     await tile('Fesselung'); await tile('Abzug'); expect(await on()).toEqual([]); expect(await main(p)).toContain('Alle Motive gemischt'); await tile('Spieß'); expect(await main(p)).toContain('Spieß, etwa');
     await p.getByRole('radio', { name: 'Locker' }).tap(); expect(await p.locator('.page').innerText()).toContain('Etwa 85 von 100 Aufgaben gelingen. Gilt nur für diese acht.');
@@ -571,7 +571,8 @@ describe.runIf(HAS)('Am Handy', () => {
     expect(await p.evaluate(() => [...document.querySelectorAll('.chip')].findIndex((c) => c.hasAttribute('aria-current')))).toBe(8); // It opens where the sign is.
     await p.locator('.chip').first().scrollIntoViewIfNeeded(); await p.locator('.chip').first().tap(); expect(await p.locator('.board .badge').count()).toBe(0);
     for (let i = 1; i < 12; i++) { await p.getByLabel('Nächster Zug').tap(); expect(await p.locator('.board .badge').count(), `${i}`).toBe(i === 8 ? 1 : 0); }
-    expect(await p.evaluate(() => { const r = document.querySelector('.chip[aria-current]')!.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })).toBe(true);
+    // The row glides there, on a slow machine it is still on its way after the last tap.
+    await expect.poll(() => p.evaluate(() => { const r = document.querySelector('.chip[aria-current]')!.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), { timeout: 2000 }).toBe(true);
     await p.evaluate(() => history.back()); await p.waitForSelector('.end'); expect(await p.evaluate(() => document.body.dataset.page)).toBe('ergebnis');
   }));
   it('beim Spielen rollt nichts, auf keinem Schirm', () => Promise.all([[412, 892], [360, 640], [320, 568]].map(([w, h]) => on(async (p) => { await settle(p); await live(p, START); await mine(p); const d = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]); expect(d[0]!, `${w}`).toBeLessThanOrEqual(d[1]!); }, { w, h }))).then(() => undefined));
